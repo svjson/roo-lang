@@ -169,6 +169,23 @@ namespace Roo
    * @endcode
    */
   FUNC(HomeDirectoryBangFunction, home_directory)
+
+  /*!
+   * @brief Return the path to the system's temporary directory.
+   * @since 0.1.0
+   *
+   * Returns the directory designated for temporary files by the active
+   * filesystem. The returned directory is not created or modified.
+   *
+   * Usage:
+   * @code
+   * (roo.io/tmp-dir!) => "/tmp"
+   * @endcode
+   *
+   * @return The path to the temporary directory.
+   */
+  FUNC(TmpDirBangFunction, tmp_dir)
+
 } // namespace Roo
 
 #endif

@@ -366,4 +366,13 @@ namespace Roo
   {
     return Value::string(ctx.file_system().home_directory());
   }
+
+  /** TmpDirBangFunction - roo.io/tmp-dir! */
+  FUNC_IMPL(TmpDirBangFunction,
+            SIG((NO_ARGS, EXEC_DISPATCH(&TmpDirBangFunction::exec_tmp_dir))))
+
+  EXEC_BODY(TmpDirBangFunction, exec_tmp_dir)
+  {
+    return Value::string(ctx.file_system().tmp_dir());
+  }
 } // namespace Roo

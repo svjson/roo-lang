@@ -39,6 +39,7 @@ namespace Roo
     symbols.emplace("stat!", StatBangFunction::make());
     symbols.emplace("symlink!", SymlinkBangFunction::make());
     symbols.emplace("symlink?", SymlinkPFunction::make());
+    symbols.emplace("tmp-dir!", TmpDirBangFunction::make());
     symbols.emplace("walk!", WalkBangFunction::make());
 
     return Namespace::make_lang("roo.io", std::move(symbols));
