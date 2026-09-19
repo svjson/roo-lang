@@ -33,6 +33,7 @@ namespace Roo
   enum class ErrorCategory
   {
     GENERAL,
+    ARITHMETIC,
     PARSE,
     IDENTIFIER,
     INVOCATION,
@@ -142,6 +143,16 @@ namespace Roo
     std::shared_ptr<Value> seeded_error_map;
 
     friend class RaisedError;
+  };
+
+  /*! @brief Catchable native arithmetic failure exposed as `:roo/arithmetic-error`. */
+  class ArithmeticError : public RooException
+  {
+   public:
+    explicit ArithmeticError(const std::string& message);
+
+   protected:
+    void append_roo_error_types(std::vector<std::string>& types) const override;
   };
 
   class ParseException : public RooException

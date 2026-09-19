@@ -671,6 +671,17 @@ namespace Roo
     diagnostic.cause = std::move(cause);
   }
 
+  ArithmeticError::ArithmeticError(const std::string& message)
+    : RooException(ErrorCategory::ARITHMETIC, message)
+  {
+  }
+
+  void ArithmeticError::append_roo_error_types(std::vector<std::string>& types) const
+  {
+    RooException::append_roo_error_types(types);
+    types.push_back("roo/arithmetic-error");
+  }
+
   ParseException::ParseException(const std::string& message)
     : RooException(ErrorCategory::PARSE, message)
   {

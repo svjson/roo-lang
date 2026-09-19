@@ -1,6 +1,8 @@
 
+#include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 
 #include <roo/exception.h>
 #include <roo/lang/operator.h>
@@ -321,7 +323,52 @@ namespace Roo
 
   EXEC_BODY(ModulusFunction, exec_modulus)
   {
-    return Value::number(args[0]->i64() % args[1]->i64());
+    const Value::Number& dividend = number_arg(args[0], "mod");
+    const Value::Number& divisor = number_arg(args[1], "mod");
+
+    if (dividend.num_type != Value::NumberType::FLOAT &&
+        divisor.num_type != Value::NumberType::FLOAT)
+    {
+      const std::int64_t a = integer_arg(args[0], "mod");
+      const std::int64_t b = integer_arg(args[1], "mod");
+      if (b == 0)
+      {
+        throw ArithmeticError("mod divisor must not be zero.");
+      }
+      if (a == std::numeric_limits<std::int64_t>::min() && b == -1)
+      {
+        return Value::number(0);
+      }
+      std::int64_t result = a % b;
+      if (result != 0 && (result < 0) != (b < 0))
+      {
+        result += b;
+      }
+      return Value::number(result);
+    }
+
+    const double a = dividend.get_double();
+    const double b = divisor.get_double();
+    if (!std::isfinite(a) || !std::isfinite(b))
+    {
+      throw TypeError("mod expects finite number arguments.");
+    }
+    if (b == 0.0)
+    {
+      throw ArithmeticError("mod divisor must not be zero.");
+    }
+
+    double result = std::fmod(a, b);
+    if (result != 0.0 && std::signbit(result) != std::signbit(b))
+    {
+      result += b;
+      if (std::abs(result) >= std::abs(b))
+      {
+        result = std::nextafter(b, 0.0);
+      }
+    }
+    return Value::number(Value::Number{.num_type = Value::NumberType::FLOAT,
+                                        .float_value = result});
   }
 
   /** LessThanFunction - roo/< */

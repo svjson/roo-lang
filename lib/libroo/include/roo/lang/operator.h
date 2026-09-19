@@ -62,7 +62,7 @@ namespace Roo
    *
    * Usage:
    * @code
-   * (* 80 2 10)
+   * (/ 80 2 10)
    * => 4
    * @endcode
    *
@@ -73,18 +73,29 @@ namespace Roo
   FUNC(DivideFunction, divide)
 
   /**
-   * @brief Divides the first numeric argument by the second, and then divides the
-   * result by each subsequent argument, returning the quotient.
+   * @brief Returns the floor-division modulo of a dividend and divisor.
+   *
+   * Accepts finite integers and floating-point numbers. A nonzero result has
+   * the divisor's sign and a magnitude smaller than the divisor's. The result
+   * is an integer when both arguments are integers, and a float otherwise.
+   * A zero divisor raises a catchable `:roo/arithmetic-error`.
    *
    * Usage:
    * @code
-   * (* 80 2 10)
-   * => 4
+   * (mod -5 3)
+   * => 1
+   *
+   * (mod 5 -3)
+   * => -1
+   *
+   * (mod -5.5 2)
+   * => 0.5
    * @endcode
    *
-   * | Arg        | Description                                                        |
-   * | ---------- | ------------------------------------------------------------------ |
-   * | numbers... | The numbers to divide. Must be at least one argument.              |
+   * | Arg      | Description                                      |
+   * | -------- | ------------------------------------------------ |
+   * | dividend | Finite numeric value to divide.                  |
+   * | divisor  | Finite, nonzero numeric value to divide by.      |
    */
   FUNC(ModulusFunction, modulus)
 

@@ -1,0 +1,65 @@
+#include <cstdint>
+#include <limits>
+
+#include <roo/exception.h>
+
+#include "runtime_fixture.h"
+#include <gtest/gtest.h>
+
+using ModulusFunction = RooTest::RuntimeTestFixture;
+
+TEST_F(ModulusFunction, integer_result_has_divisor_sign)
+{
+  EXPECT_EQ(runtime.eval("(mod 5 3)")->i64(), 2);
+  EXPECT_EQ(runtime.eval("(mod -5 3)")->i64(), 1);
+  EXPECT_EQ(runtime.eval("(mod 5 -3)")->i64(), -1);
+  EXPECT_EQ(runtime.eval("(mod -5 -3)")->i64(), -2);
+  EXPECT_EQ(runtime.eval("(mod -6 3)")->i64(), 0);
+  EXPECT_EQ(runtime.eval("(mod 6 -3)")->i64(), 0);
+}
+
+TEST_F(ModulusFunction, fractional_operands_produce_float_results)
+{
+  auto fractional_dividend = runtime.eval("(mod -5.5 2)");
+  auto fractional_divisor = runtime.eval("(mod 5 -2.0)");
+  auto exact_multiple = runtime.eval("(mod 6.0 -3)");
+
+  EXPECT_EQ(fractional_dividend->num().num_type, Roo::Value::NumberType::FLOAT);
+  EXPECT_DOUBLE_EQ(fractional_dividend->num().get_double(), 0.5);
+  EXPECT_EQ(fractional_divisor->num().num_type, Roo::Value::NumberType::FLOAT);
+  EXPECT_DOUBLE_EQ(fractional_divisor->num().get_double(), -1.0);
+  EXPECT_EQ(exact_multiple->num().num_type, Roo::Value::NumberType::FLOAT);
+  EXPECT_DOUBLE_EQ(exact_multiple->num().get_double(), 0.0);
+}
+
+TEST_F(ModulusFunction, floating_rounding_keeps_result_below_divisor)
+{
+  const double result =
+    runtime.eval("(mod -0.0000000000000001 2.5)")->num().get_double();
+  EXPECT_GT(result, 0.0);
+  EXPECT_LT(result, 2.5);
+}
+
+TEST_F(ModulusFunction, zero_divisor_raises_catchable_arithmetic_error)
+{
+  EXPECT_THROW(runtime.eval("(mod 5 0)"), Roo::ArithmeticError);
+  EXPECT_THROW(runtime.eval("(mod 5 0.0)"), Roo::ArithmeticError);
+  EXPECT_EQ(runtime.eval("(guard ((:roo/arithmetic-error [e] (:type e)))"
+                         " (mod 5 0))")
+              ->str(),
+            "roo/arithmetic-error");
+}
+
+TEST_F(ModulusFunction, nil_arguments_raise_type_error)
+{
+  EXPECT_THROW(runtime.eval("(mod nil 2)"), Roo::TypeError);
+  EXPECT_THROW(runtime.eval("(mod 2 nil)"), Roo::TypeError);
+}
+
+TEST_F(ModulusFunction, integer_extremes_do_not_overflow)
+{
+  const auto minimum = std::numeric_limits<std::int64_t>::min();
+  EXPECT_EQ(runtime.eval("(mod -9223372036854775808 -1)")->i64(), 0);
+  EXPECT_EQ(runtime.eval("(mod -9223372036854775808 3)")->i64(), 1);
+  EXPECT_EQ(runtime.eval("(mod 1 -9223372036854775808)")->i64(), minimum + 1);
+}
