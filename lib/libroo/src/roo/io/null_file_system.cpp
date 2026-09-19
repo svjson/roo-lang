@@ -98,4 +98,9 @@ namespace Roo
   {
     throw no_file_system_access("home-directory");
   }
+
+  std::string NullFileSystem::tmp_dir()
+  {
+    throw no_file_system_access("tmp-dir");
+  }
 } // namespace Roo

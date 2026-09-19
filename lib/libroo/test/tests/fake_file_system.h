@@ -37,6 +37,7 @@ namespace RooTest
     std::string absolute_path(const std::string& path) override;
     std::string current_directory() override;
     std::string home_directory() override;
+    std::string tmp_dir() override;
   };
 } // namespace RooTest
 

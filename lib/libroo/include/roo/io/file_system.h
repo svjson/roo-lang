@@ -53,6 +53,7 @@ namespace Roo
     virtual std::string absolute_path(const std::string& path);
     virtual std::string current_directory();
     virtual std::string home_directory();
+    virtual std::string tmp_dir();
   };
 } // namespace Roo
 

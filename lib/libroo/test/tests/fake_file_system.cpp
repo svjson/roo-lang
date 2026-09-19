@@ -260,4 +260,9 @@ namespace RooTest
   {
     return "/home/fake";
   }
+
+  std::string FakeFileSystem::tmp_dir()
+  {
+    return "/tmp";
+  }
 } // namespace RooTest

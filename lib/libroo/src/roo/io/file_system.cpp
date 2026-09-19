@@ -82,4 +82,9 @@ namespace Roo
   {
     throw IOException("File system does not support home directory lookup");
   }
+
+  std::string FileSystem::tmp_dir()
+  {
+    throw IOException("File system does not support tmp directory lookup");
+  }
 } // namespace Roo

@@ -426,4 +426,9 @@ namespace Roo
     return home;
   }
 
+  std::string DirRootFileSystem::tmp_dir()
+  {
+    return std::filesystem::temp_directory_path().string();
+  }
+
 } // namespace Roo
