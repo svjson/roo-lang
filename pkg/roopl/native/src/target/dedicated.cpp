@@ -19,30 +19,6 @@ namespace Roo::Roopl::Target
 {
   namespace
   {
-    std::string error_kind(ErrorCategory category)
-    {
-      switch (category)
-      {
-      case ErrorCategory::PARSE:
-        return "parse";
-      case ErrorCategory::FORM:
-        return "form";
-      case ErrorCategory::IDENTIFIER:
-        return "identifier";
-      case ErrorCategory::INVOCATION:
-        return "invocation";
-      case ErrorCategory::NAMESPACE:
-        return "namespace";
-      case ErrorCategory::TYPE:
-        return "type";
-      case ErrorCategory::IO:
-        return "io";
-      case ErrorCategory::GENERAL:
-        return "general";
-      }
-      return "general";
-    }
-
     sptr_val success(const std::string& namespace_name, const std::string& display)
     {
       return Value::map({
@@ -52,22 +28,6 @@ namespace Roo::Roopl::Target
         Value::string(namespace_name),
         Value::keyword("display"),
         Value::string(display),
-      });
-    }
-
-    sptr_val failure(const std::string& namespace_name,
-                     const std::string& kind,
-                     const std::string& message)
-    {
-      return Value::map({
-        Value::keyword("status"),
-        Value::keyword("error"),
-        Value::keyword("namespace"),
-        Value::string(namespace_name),
-        Value::keyword("kind"),
-        Value::keyword(kind),
-        Value::keyword("message"),
-        Value::string(message),
       });
     }
 
@@ -115,6 +75,20 @@ namespace Roo::Roopl::Target
 
   Dedicated::~Dedicated() = default;
 
+  void Dedicated::close()
+  {
+    state.reset();
+  }
+
+  std::string Dedicated::current_namespace()
+  {
+    if (!state)
+    {
+      throw RooException("The dedicated Roo target is closed.");
+    }
+    return state->application.runtime().get_current_namespace().get_name();
+  }
+
   sptr_val Dedicated::evaluate(const EvaluationRequest& request)
   {
     if (!state)
@@ -122,35 +96,15 @@ namespace Roo::Roopl::Target
       throw RooException("The dedicated Roo target is closed.");
     }
 
-    try
+    Runtime& runtime = state->application.runtime();
+    runtime.switch_namespace(request.namespace_name);
+    const auto value = runtime.eval(request.source, request.source_name);
+    Pretty::PrintOptions print_options;
+    if (request.print_width)
     {
-      Runtime& runtime = state->application.runtime();
-      runtime.switch_namespace(request.namespace_name);
-      const auto value = runtime.eval(request.source, request.source_name);
-      Pretty::PrintOptions print_options;
-      if (request.print_width)
-      {
-        print_options.width = *request.print_width;
-      }
-      return success(runtime.get_current_namespace().get_name(),
-                     Pretty::print(*value, print_options));
+      print_options.width = *request.print_width;
     }
-    catch (const RooException& e)
-    {
-      return failure(state->application.runtime().get_current_namespace().get_name(),
-                     error_kind(e.get_diagnostic().category),
-                     e.what());
-    }
-    catch (const std::exception& e)
-    {
-      return failure(state->application.runtime().get_current_namespace().get_name(),
-                     "general",
-                     e.what());
-    }
-  }
-
-  void Dedicated::close()
-  {
-    state.reset();
+    return success(runtime.get_current_namespace().get_name(),
+                   Pretty::print(*value, print_options));
   }
 } // namespace Roo::Roopl::Target

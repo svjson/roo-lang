@@ -1,80 +1,161 @@
 (ns roopl.target.local.dedicated-test
   (:require proof.core
-            [roopl.target :as target]
+            [proof.scenario :as s]
             [roopl.target.local.dedicated :as dedicated]))
 
-(deftest eval!/preserves-definitions-inside-the-dedicated-runtime
-  (let [evaluation-target (dedicated/make {})]
-    (target/eval! evaluation-target
-                  {:source "(def answer 42)"
-                   :namespace "user"
-                   :source-name "<dedicated-test:1>"})
+
+
+;; roopl.target.local.dedicated/eval!
+
+(deftest eval!/preserves-definitions-between-requests
+  (s/given {:target (dedicated/make {})})
+
+  (s/when [{:keys [target]}]
+    (@> target
+        (eval! {:source "(def answer 42)"
+                :namespace "user"
+                :source-name "<dedicated-test:define>"}))
+    (@> target
+        (eval! {:source "answer"
+                :namespace "user"
+                :source-name "<dedicated-test:lookup>"})))
+
+  (s/then [response {:keys [target]}]
+    (@> target (close!))
     (is (= {:status :ok
             :namespace "user"
             :display "42"}
-           (target/eval! evaluation-target
-                         {:source "answer"
-                          :namespace "user"
-                          :source-name "<dedicated-test:2>"})))
-    (target/close! evaluation-target)))
+           response))))
 
-(deftest eval!/reports-namespace-changes
-  (let [evaluation-target (dedicated/make {})]
-    (is (= "scratch"
-           (:namespace
-             (target/eval! evaluation-target
-                           {:source "(ns scratch)"
-                            :namespace "user"
-                            :source-name "<dedicated-test:namespace>"}))))
-    (target/close! evaluation-target)))
+(deftest eval!/reports-explicit-namespace-changes
+  (s/given {:target (dedicated/make {})})
 
-(deftest eval!/returns-errors-and-keeps-the-runtime-usable
-  (let [evaluation-target (dedicated/make {})
-        error-response
-        (target/eval! evaluation-target
-                      {:source "(+ 1 \"two\")"
-                       :namespace "user"
-                       :source-name "<dedicated-test:error>"})]
-    (is (= :error (:status error-response)))
-    (is (= :invocation (:kind error-response)))
-    (is (some? (:message error-response)))
-    (is (= "3"
-           (:display
-             (target/eval! evaluation-target
-                           {:source "(+ 1 2)"
-                            :namespace "user"
-                            :source-name "<dedicated-test:recovery>"}))))
-    (target/close! evaluation-target)))
-
-(deftest eval!/loads-namespaces-from-the-containing-package
-  (let [evaluation-target (dedicated/make {})]
-    (is (= "\"loaded from the roopl test package\""
-           (:display
-             (target/eval!
-               evaluation-target
-               {:source
-                "(ns project-check (:require [roopl.fixture.project-value :as project])) project/value"
+  (s/when [{:keys [target]}]
+    (@> target
+        (eval! {:source "(ns scratch)"
                 :namespace "user"
-                :source-name "<dedicated-test:project-package>"}))))
-    (target/close! evaluation-target)))
+                :source-name "<dedicated-test:namespace>"})))
 
-(deftest eval!/compacts-results-that-fit-the-print-width
-  (let [evaluation-target (dedicated/make {})]
-    (is (= "[1 2 3 4 5 6 7 8 9 10]"
-           (:display
-             (target/eval! evaluation-target
-                           {:source "(range 1 10)"
-                            :namespace "user"
-                            :source-name "<dedicated-test:print-width>"
-                            :print-width 80}))))
-    (target/close! evaluation-target)))
+  (s/then [response {:keys [target]}]
+    (@> target (close!))
+    (is (= {:status :ok
+            :namespace "scratch"
+            :display "nil"}
+           response))))
 
-(deftest close!/destroys-a-package-aware-runtime-after-native-namespace-use
-  (let [evaluation-target (dedicated/make {})]
-    (is (= ":loaded"
-           (:display
-             (target/eval! evaluation-target
-                           {:source "(ns native-check (:require inpoots.input)) :loaded"
-                            :namespace "user"
-                            :source-name "<dedicated-test:native-close>"}))))
-    (target/close! evaluation-target)))
+(deftest eval!/returns-errors-and-remains-usable
+  (s/given {:target (dedicated/make {})})
+
+  (s/when [{:keys [target]}]
+    {:error-response (@> target
+                         (eval! {:source "(+ 1 \"two\")"
+                                 :namespace "user"
+                                 :source-name "<dedicated-test:error>"}))
+     :recovery-response (@> target
+                            (eval! {:source "(+ 1 2)"
+                                    :namespace "user"
+                                    :source-name "<dedicated-test:recovery>"}))})
+
+  (s/then [{:keys [error-response recovery-response]} {:keys [target]}]
+    (@> target (close!))
+    (is (= {:status :error
+            :namespace "user"}
+           (select-keys error-response [:status :namespace])))
+    (is (= 3 (count error-response)))
+    (is (string? (:message error-response)))
+    (is (= {:status :ok
+            :namespace "user"
+            :display "3"}
+           recovery-response))))
+
+(deftest eval!/retains-explicit-namespace-changes-before-errors
+  (s/given {:target (dedicated/make {})})
+
+  (s/when [{:keys [target]}]
+    (@> target
+        (eval! {:source "(ns scratch) (+ 1 \"two\")"
+                :namespace "user"
+                :source-name "<dedicated-test:namespace-error>"})))
+
+  (s/then [response {:keys [target]}]
+    (@> target (close!))
+    (is (= {:status :error
+            :namespace "scratch"}
+           (select-keys response [:status :namespace])))
+    (is (= 3 (count response)))
+    (is (string? (:message response)))))
+
+(deftest eval!/restores-caller-namespace-after-function-errors
+  (s/given {:target (dedicated/make {})})
+
+  (s/when [{:keys [target]}]
+    (@> target
+        (eval! {:source "(ns failing) (defun fail [] (+ 1 \"two\"))"
+                :namespace "user"
+                :source-name "<dedicated-test:define-failure>"}))
+    (@> target
+        (eval! {:source "(failing/fail)"
+                :namespace "user"
+                :source-name "<dedicated-test:call-failure>"})))
+
+  (s/then [response {:keys [target]}]
+    (@> target (close!))
+    (is (= {:status :error
+            :namespace "user"}
+           (select-keys response [:status :namespace])))
+    (is (= 3 (count response)))
+    (is (string? (:message response)))))
+
+(deftest eval!/loads-namespaces-from-containing-package
+  (s/given {:target (dedicated/make {})})
+
+  (s/when [{:keys [target]}]
+    (@> target
+        (eval! {:source "(ns project-check (:require [roopl.fixture.project-value :as project])) project/value"
+                :namespace "user"
+                :source-name "<dedicated-test:project-package>"})))
+
+  (s/then [response {:keys [target]}]
+    (@> target (close!))
+    (is (= {:status :ok
+            :namespace "project-check"
+            :display "\"loaded from the roopl test package\""}
+           response))))
+
+(deftest eval!/honors-print-width
+  (s/given {:target (dedicated/make {})})
+
+  (s/when [{:keys [target]}]
+    (@> target
+        (eval! {:source "(range 1 10)"
+                :namespace "user"
+                :source-name "<dedicated-test:print-width>"
+                :print-width 80})))
+
+  (s/then [response {:keys [target]}]
+    (@> target (close!))
+    (is (= {:status :ok
+            :namespace "user"
+            :display "[1 2 3 4 5 6 7 8 9 10]"}
+           response))))
+
+
+
+;; roopl.target.local.dedicated/close!
+
+(deftest close!/releases-package-aware-runtime-after-native-use
+  (s/given {:target (dedicated/make {})})
+
+  (s/when [{:keys [target]}]
+    {:evaluation-response (@> target
+                              (eval! {:source "(ns native-check (:require inpoots.input)) :loaded"
+                                      :namespace "user"
+                                      :source-name "<dedicated-test:native-close>"}))
+     :close-result (@> target (close!))})
+
+  (s/then [result]
+    (is (= {:evaluation-response {:status :ok
+                                  :namespace "native-check"
+                                  :display ":loaded"}
+            :close-result nil}
+           result))))

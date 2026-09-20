@@ -29,8 +29,7 @@
         history (history-store/load! history-path)
         handle (session/add! widget-session
                              (prompt/make
-                               {:prompt (str (repl/current-namespace repl-state)
-                                             "=> ")
+                               {:prompt (str (:namespace repl-state) "=> ")
                                 :editor roopl-editor/default
                                 :history history}))
         running true]
@@ -73,8 +72,7 @@
                            (set! [handle]
                              (session/add! widget-session
                                            (prompt/make
-                                             {:prompt (str (repl/current-namespace repl-state)
-                                                           "=> ")
+                                             {:prompt (str (:namespace repl-state) "=> ")
                                               :editor roopl-editor/default
                                               :history history})))
                            (session/focus! widget-session handle)))))))

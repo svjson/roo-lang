@@ -1,11 +1,10 @@
-(ns roopl.repl
-  (:require [roopl.target :as target]))
+(ns roopl.repl)
 
 (defun make
   "Create REPL state for TARGET.
 
   Args:
-  - `target`: Evaluation target accepted by `roopl.target/eval!`.
+  - `target`: Map containing callable `:eval!` and `:close!` entries.
 
   Returns:
   Mutable REPL state beginning in the `user` namespace."
@@ -13,17 +12,6 @@
   {:target target
    :namespace "user"
    :next-submission 1})
-
-(defun current-namespace
-  "Return the namespace used for the next submission.
-
-  Args:
-  - `repl`: Mutable state returned by `make`.
-
-  Returns:
-  The current namespace name as a string. New REPL state starts in `user`."
-  [repl]
-  (:namespace repl))
 
 (defun submit!
   "Evaluate SOURCE and advance REPL submission and namespace state.
@@ -39,14 +27,14 @@
   `<repl:1>`, and the next request uses the namespace reported by this one."
   [repl source & options &rest]
   (let [submission (:next-submission repl)
-        response (target/eval! (:target repl)
-                               (merge
-                                 {:source source
-                                  :namespace (:namespace repl)
-                                  :source-name (str "<repl:" submission ">")}
-                                 (select-keys options [:print-width])))]
-    (assoc! repl :next-submission (inc submission))
-    (assoc! repl :namespace (:namespace response))
+        response (@> (:target repl)
+                     (eval! (merge
+                              {:source source
+                               :namespace (:namespace repl)
+                               :source-name (str "<repl:" submission ">")}
+                              (select-keys options [:print-width]))))]
+    (assoc! repl :next-submission (inc submission)
+                 :namespace (:namespace response))
     response))
 
 (defun close!
@@ -58,4 +46,4 @@
   Returns:
   The target close result, normally `nil`."
   [repl]
-  (target/close! (:target repl)))
+  (@> (:target repl) (close!)))

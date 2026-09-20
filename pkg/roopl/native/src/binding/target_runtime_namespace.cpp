@@ -82,15 +82,30 @@ namespace Roo::Roopl
 
   namespace Function
   {
-    FUNC_IMPL(OpenTargetFunction,
-              SIG((FN_ARGS((&Type::MAP)),
-                   EXEC_DISPATCH(&OpenTargetFunction::exec_open_target))))
+    /** CloseTargetFunction - roopl.target.runtime/close! */
+    FUNC_IMPL(CloseTargetFunction,
+              SIG((FN_ARGS((&ROOPL_DEDICATED_TARGET_TYPE)),
+                   EXEC_DISPATCH(&CloseTargetFunction::exec_close_target))))
 
-    EXEC_BODY(OpenTargetFunction, exec_open_target)
+    EXEC_BODY(CloseTargetFunction, exec_close_target)
     {
-      return DedicatedTargetAdapter::make_unique(target_options(args[0]));
+      args[0]->adapter<DedicatedTargetAdapter>().get_object().close();
+      return Constant::NIL;
     }
 
+    /** CurrentNamespaceTargetFunction - roopl.target.runtime/current-namespace */
+    FUNC_IMPL(CurrentNamespaceTargetFunction,
+              SIG((FN_ARGS((&ROOPL_DEDICATED_TARGET_TYPE)),
+                   EXEC_DISPATCH(
+                     &CurrentNamespaceTargetFunction::exec_current_namespace_target))))
+
+    EXEC_BODY(CurrentNamespaceTargetFunction, exec_current_namespace_target)
+    {
+      return Value::string(
+        args[0]->adapter<DedicatedTargetAdapter>().get_object().current_namespace());
+    }
+
+    /** EvalTargetFunction - roopl.target.runtime/eval! */
     FUNC_IMPL(EvalTargetFunction,
               SIG((FN_ARGS((&ROOPL_DEDICATED_TARGET_TYPE), (&Type::MAP)),
                    EXEC_DISPATCH(&EvalTargetFunction::exec_eval_target))))
@@ -101,14 +116,14 @@ namespace Roo::Roopl
         evaluation_request(args[1]));
     }
 
-    FUNC_IMPL(CloseTargetFunction,
-              SIG((FN_ARGS((&ROOPL_DEDICATED_TARGET_TYPE)),
-                   EXEC_DISPATCH(&CloseTargetFunction::exec_close_target))))
+    /** OpenTargetFunction - roopl.target.runtime/open! */
+    FUNC_IMPL(OpenTargetFunction,
+              SIG((FN_ARGS((&Type::MAP)),
+                   EXEC_DISPATCH(&OpenTargetFunction::exec_open_target))))
 
-    EXEC_BODY(CloseTargetFunction, exec_close_target)
+    EXEC_BODY(OpenTargetFunction, exec_open_target)
     {
-      args[0]->adapter<DedicatedTargetAdapter>().get_object().close();
-      return Constant::NIL;
+      return DedicatedTargetAdapter::make_unique(target_options(args[0]));
     }
   } // namespace Function
 
@@ -116,8 +131,9 @@ namespace Roo::Roopl
     : Roo::Namespace(std::string(NS__ROOPL__TARGET__RUNTIME))
   {
     set_origin(Namespace::Origin::native());
-    store("open!", Function::OpenTargetFunction::make());
-    store("eval!", Function::EvalTargetFunction::make());
     store("close!", Function::CloseTargetFunction::make());
+    store("current-namespace", Function::CurrentNamespaceTargetFunction::make());
+    store("eval!", Function::EvalTargetFunction::make());
+    store("open!", Function::OpenTargetFunction::make());
   }
 } // namespace Roo::Roopl

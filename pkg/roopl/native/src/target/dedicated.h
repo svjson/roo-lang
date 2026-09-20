@@ -34,8 +34,31 @@ namespace Roo::Roopl::Target
     Dedicated(const Dedicated&) = delete;
     Dedicated& operator=(const Dedicated&) = delete;
 
-    sptr_val evaluate(const EvaluationRequest& request);
+    /**
+     * @brief Release the runtime resources owned by this target.
+     *
+     * Closing an already closed target is a no-op.
+     */
     void close();
+
+    /**
+     * @brief Return the namespace currently selected in the dedicated runtime.
+     *
+     * @return The current namespace name.
+     * @throws RooException if the target is closed.
+     */
+    std::string current_namespace();
+
+    /**
+     * @brief Evaluate a source request in the dedicated runtime.
+     *
+     * Evaluation errors propagate to the caller without target-level handling.
+     *
+     * @param request Source, namespace, source name, and print options.
+     * @return A portable success response map.
+     * @throws RooException if evaluation fails or the target is closed.
+     */
+    sptr_val evaluate(const EvaluationRequest& request);
 
    private:
     struct State;
