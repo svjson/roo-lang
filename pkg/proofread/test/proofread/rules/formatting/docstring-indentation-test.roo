@@ -1,0 +1,126 @@
+(ns proofread.rules.formatting.docstring-indentation-test
+  (:require proof.core
+            [proofread.rules.formatting :as formatting]
+            [roo.ast :as ast]))
+
+(defun produce-summary
+  [source]
+  (for [diagnostic (flat-map (ast/read-string source)
+                             (fn [root]
+                               (formatting/check formatting/rules root)))]
+    {:rule (:rule diagnostic)
+     :start (-> diagnostic :source :start)
+     :message (:message diagnostic)}))
+
+
+
+;;; proofread.rules.formatting.docstring-indentation/check
+
+(deftest check/reports-under-indented-continuation-lines
+  (is (= [{:rule :docstring-indentation
+           :start {:line 2
+                   :column 3}
+           :message "Align docstring content"}]
+         (produce-summary
+           "(defun top-level
+  \"Summary.
+
+  Returns:
+  A value.\"
+  []
+  nil)"))))
+
+(deftest check/suggests-missing-indentation-for-each-affected-line
+  (let [diagnostic
+        (head (flat-map
+                (ast/read-string
+                  "(defun documented
+  \"Summary.
+ Under by two spaces.
+  Under by one space.
+No indentation.
+    Deliberately deeper.\"
+  []
+  nil)")
+                (fn [root]
+                  (formatting/check formatting/rules root))))]
+    (is (= [{:title "Align docstring content"
+             :kind :rewrite
+             :edits [{:source {:path "<string>"
+                               :line 3
+                               :column 1
+                               :start {:line 3 :column 1}
+                               :end {:line 3 :column 1}}
+                      :replacement "   "}
+                     {:source {:path "<string>"
+                               :line 4
+                               :column 1
+                               :start {:line 4 :column 1}
+                               :end {:line 4 :column 2}}
+                      :replacement "   "}
+                     {:source {:path "<string>"
+                               :line 5
+                               :column 1
+                               :start {:line 5 :column 1}
+                               :end {:line 5 :column 1}}
+                      :replacement "   N"}]}]
+           (:suggestions diagnostic)))))
+
+(deftest check/derives-indentation-from-the-opening-quote
+  (is (= [{:rule :docstring-indentation
+           :start {:line 3
+                   :column 5}
+           :message "Align docstring content"}]
+         (produce-summary
+           "(when enabled?
+  (defun nested
+    \"Summary.
+
+    Returns:
+    A value.\"
+    []
+    nil))"))))
+
+(deftest check/allows-required-and-deeper-indentation
+  (is (= []
+         (produce-summary
+           "(when enabled?
+  (defun nested
+    \"Summary.
+
+     Returns:
+       A deliberately indented value.\"
+    []
+    nil))"))))
+
+(deftest check/ignores-blank-lines
+  (is (= []
+         (produce-summary
+           "(defun documented
+  \"Summary.
+  
+   Returns:
+   A value.\"
+  []
+  nil)"))))
+
+(deftest check/checks-ns-and-def-docstrings
+  (is (= [:docstring-indentation :docstring-indentation]
+         (map (produce-summary
+                "(ns sample
+  \"Summary.
+  More.\")
+
+(def value
+  \"Summary.
+  More.\"
+  1)")
+              :rule))))
+
+(deftest check/ignores-single-line-docstrings-and-ordinary-strings
+  (is (= []
+         (produce-summary
+           "(defun documented \"Summary.\" [] nil)
+(render value
+        \"First line.
+No indentation required.\")"))))

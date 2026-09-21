@@ -1,0 +1,20 @@
+(ns proofread.rules.formatting
+  (:require [proofread.rules.registry :as registry]))
+
+(def rules
+  "Formatting rule descriptors."
+  (registry/descriptors
+    :formatting
+    {:docstring-indentation 'proofread.rules.formatting.docstring-indentation}))
+
+(defun check
+  "Find formatting diagnostics beneath one AST root.
+
+   Args:
+   - `active-rules`: Rule descriptors to run.
+   - `root`: A top-level `roo.ast` node map.
+
+   Returns:
+   A vector of diagnostic maps."
+  [active-rules root]
+  (registry/check active-rules root))

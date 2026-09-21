@@ -1,0 +1,72 @@
+(ns proofread.rules.formatting.docstring-indentation
+  (:require [proofread.inspect.forms :as forms]
+            [proofread.rules.diagnostics :as diagnostics]))
+
+(defun check
+  "Report docstring continuation lines that begin before the first-line content.
+
+   Args:
+   - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
+   - `node`: Current `roo.ast` node map.
+   - `_options`: Ignored effective rule options map, or `nil`.
+
+   Returns:
+   A `docstring-indentation` diagnostic when a nonblank continuation line is
+   under-indented, otherwise `nil`."
+  [parent node _options]
+  (when (and (= :string (:type node))
+             (= :list (:type parent))
+             (contains? ["ns" "def" "defun"] (forms/head-name parent))
+             (< 2 (count (:children parent)))
+             (= node (nth (:children parent) 2))
+             (not= (-> node :source :start :line)
+                   (-> node :source :end :line)))
+    (let [source (:source node)
+          opening-column (-> source :start :column)
+          start-line (-> source :start :line)
+          lines (split (:form node) "\n")
+          physical-line-count (inc (- (-> source :end :line) start-line))
+          required-indentation (apply str (repeat opening-column " "))
+          misaligned-lines
+          (when (= physical-line-count (count lines))
+            (keep (for-indexed [index line (tail lines)]
+                    {:index index
+                     :line line})
+                  (fn [entry]
+                    (let [line (:line entry)
+                          leading-spaces
+                          (find-index line
+                                      (fn [character]
+                                        (not= " " (str character))))]
+                      (when (and (not (blank? line))
+                                 (< leading-spaces opening-column))
+                        {:line line
+                         :line-number (+ start-line (:index entry) 1)
+                         :leading-spaces leading-spaces})))))
+          edits
+          (keep misaligned-lines
+                (fn [{:keys [line line-number leading-spaces]}]
+                  (let [first-character (str (head line))]
+                    (when (or (< 0 leading-spaces)
+                              (not (contains? ["\"" "\\" "\b" "\f" "\r" "\t"]
+                                              first-character)))
+                      {:source
+                       {:path (:path source)
+                        :line line-number
+                        :column 1
+                        :start {:line line-number :column 1}
+                        :end {:line line-number
+                              :column (max 1 leading-spaces)}}
+                       :replacement
+                       (case leading-spaces
+                         0 (str required-indentation first-character)
+                         :default required-indentation)}))))]
+      (when (not-empty? misaligned-lines)
+        (diagnostics/make-suggesting
+          node
+          :docstring-indentation
+          "Align docstring content"
+          (when (not-empty? edits)
+            [{:title "Align docstring content"
+              :kind :rewrite
+              :edits edits}]))))))

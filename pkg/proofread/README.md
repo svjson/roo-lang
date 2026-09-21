@@ -93,6 +93,8 @@ proofread --group-by package --group-by rule src
 
 Supported style warnings:
 
+- `docstring-indentation`: reports nonblank docstring continuation lines that
+  are misaligned against the opening quote.
 - `redundant-do`: reports unnecessary `do` forms, including single-expression
   wrappers and `do` forms that wrap a whole body where multiple expressions are
   already allowed.
