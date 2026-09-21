@@ -14,9 +14,9 @@
 
 (def status-column-width
   "Width of the status column in the simple reporter's output: every
-  status word (RUNNING, PASS, FAIL, ERROR) right-justified to this width
-  lines up in a single column. Driven by \"RUNNING\", the longest of
-  them, plus one leading space."
+   status word (RUNNING, PASS, FAIL, ERROR) right-justified to this width
+   lines up in a single column. Driven by \"RUNNING\", the longest of
+   them, plus one leading space."
   (+ 1 (count "RUNNING")))
 
 (defun pad-status-word
@@ -27,10 +27,10 @@
 
 (defun padded-status-label [status]
   "Like `status-label`, but right-justified to `status-column-width` so
-  RUNNING/PASS/FAIL/ERROR line up in a column. Used by the simple
-  reporter, which has the vertical space to spare now that a widget shows
-  a test's status while it runs; the tree reporter keeps `status-label`
-  unpadded."
+   RUNNING/PASS/FAIL/ERROR line up in a column. Used by the simple
+   reporter, which has the vertical space to spare now that a widget shows
+   a test's status while it runs; the tree reporter keeps `status-label`
+   unpadded."
   (let [label (pad-status-word (upper-case (name status)))]
     (case status
       :pass (soot/green label)
@@ -42,12 +42,12 @@
 (defun highlight-test-name [name]
   "Highlight the subject segment of a '<subject>/<description>' test name.
 
-  Args:
-  - `name`: Test name, e.g. from `(:name result)`.
+   Args:
+   - `name`: Test name, e.g. from `(:name result)`.
 
-  Returns:
-  `name` converted to text, with the part before the first '/' painted via
-  `soot`. Names with no '/' are returned as plain text, unstyled."
+   Returns:
+   `name` converted to text, with the part before the first '/' painted via
+   `soot`. Names with no '/' are returned as plain text, unstyled."
   [name]
   (let [text (str name)]
     (if-let [separator (index-of text '/')]
@@ -58,3 +58,17 @@
   (if (:durations? options)
     [(str "(" (get result :elapsed-ms 0) "ms)")]
     []))
+
+(defun diff-line-text [edit]
+  (case (:kind edit)
+    :equal (str "  " (:value edit))
+    :delete (soot/red (str "- " (:value edit)))
+    :insert (soot/green (str "+ " (:value edit)))))
+
+(defun diff-text [edits]
+  (apply join (concat ["\n"] (for [edit edits] (diff-line-text edit)))))
+
+(defun failure-text [failure]
+  (if-let [edits (:diff failure)]
+    (str (:message failure) "\n\nDiff:\n" (diff-text edits))
+    (:message failure)))

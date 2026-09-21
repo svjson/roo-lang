@@ -10,63 +10,63 @@
 (def deftest
   "Defines and registers a test.
 
-  The body runs when the test suite selects the test. An optional directive map
-  may supply per-test `:before` and `:after` forms, followed by a fixture vector
-  (which may be empty). A fixture vector may also follow the name directly.
-  Bare function symbols and literal lambdas are invoked with zero arguments;
-  other directive forms are evaluated inline.
-  Scenario tests may use
-  `proof.scenario/given`, `proof.scenario/when`, and `proof.scenario/then` as
-  top-level body phases.
+   The body runs when the test suite selects the test. An optional directive map
+   may supply per-test `:before` and `:after` forms, followed by a fixture vector
+   (which may be empty). A fixture vector may also follow the name directly.
+   Bare function symbols and literal lambdas are invoked with zero arguments;
+   other directive forms are evaluated inline.
+   Scenario tests may use
+   `proof.scenario/given`, `proof.scenario/when`, and `proof.scenario/then` as
+   top-level body phases.
 
-  Args:
-  - `name`: Symbol that identifies the test.
-  - `directives`: Optional map containing `:before` and/or `:after` forms.
-  - `fixtures`: Optional vector of declared fixture specs.
-  - `body...`: One or more forms evaluated as the test body.
+   Args:
+   - `name`: Symbol that identifies the test.
+   - `directives`: Optional map containing `:before` and/or `:after` forms.
+   - `fixtures`: Optional vector of declared fixture specs.
+   - `body...`: One or more forms evaluated as the test body.
 
-  Returns:
-  The test name.
+   Returns:
+   The test name.
 
-  Examples:
-  ```roo
-  (deftest addition
+   Examples:
+   ```roo
+   (deftest addition
     (is (= 4 (+ 2 2))))
 
-  (deftest service/responds
+   (deftest service/responds
     {:before start-service!
      :after stop-service!}
     []
     (is (= :ok (request-status))))
-  ```
+   ```
 
-  See Also:
-  - `is`
-  - `proof.scenario/given`
-  - `proof.scenario/when`
-  - `proof.scenario/then`"
+   See Also:
+   - `is`
+   - `proof.scenario/given`
+   - `proof.scenario/when`
+   - `proof.scenario/then`"
   proof.syntax/deftest)
 
 (def is
   "Asserts that an expression is truthy.
 
-  A passing assertion returns `true`. A failing assertion records the failure
-  and aborts the remaining test body. Equality expressions receive an
-  expected-versus-actual failure message.
+   A passing assertion returns `true`. A failing assertion records the failure
+   and aborts the remaining test body. Equality expressions receive an
+   expected-versus-actual failure message.
 
-  Args:
-  - `expr`: Expression to evaluate and test for truthiness.
+   Args:
+   - `expr`: Expression to evaluate and test for truthiness.
 
-  Returns:
-  `true` when the assertion passes.
+   Returns:
+   `true` when the assertion passes.
 
-  Examples:
-  ```roo
-  (is (= 4 (+ 2 2)))
-  ```
+   Examples:
+   ```roo
+   (is (= 4 (+ 2 2)))
+   ```
 
-  See Also:
-  - `deftest`"
+   See Also:
+   - `deftest`"
   proof.syntax/is)
 
 (def should proof.syntax/should)
@@ -92,25 +92,25 @@
 (defun record-failure!
   "Record one assertion failure for the test currently executing.
 
-  Args:
-  - `message`: Human-readable assertion diagnostic.
+   Args:
+   - `failure`: Failure map containing `:message` and any structured
+     diagnostics supplied by the assertion.
 
-  Returns:
-  The recorded failure map."
-  [message]
-  (let [failure {:message message}]
-    (set! [current-failures] (append current-failures failure))
-    failure))
+   Returns:
+   The recorded failure map."
+  [failure]
+  (set! [current-failures] (append current-failures failure))
+  failure)
 
 (defun run-test-body
   "Execute BODY while translating failures into Proof's body-result contract.
 
-  Args:
-  - `body`: Zero-argument executable containing a test body.
+   Args:
+   - `body`: Zero-argument executable containing a test body.
 
-  Returns:
-  The body's return value, `nil` after an aborting assertion, or an error result
-  map when a Roo error escapes the body."
+   Returns:
+   The body's return value, `nil` after an aborting assertion, or an error result
+   map when a Roo error escapes the body."
   [body]
   (guard
     ((:proof/assertion-abort [error] nil)
@@ -121,18 +121,18 @@
 (defun run-test-lifecycle
   "Execute one test's optional setup, body, and optional cleanup.
 
-  Setup and cleanup return values are ignored. A setup error or aborting
-  assertion prevents BODY from running. AFTER is still attempted exactly once;
-  its errors are retained separately and do not alter the primary test status.
+   Setup and cleanup return values are ignored. A setup error or aborting
+   assertion prevents BODY from running. AFTER is still attempted exactly once;
+   its errors are retained separately and do not alter the primary test status.
 
-  Args:
-  - `before`: Optional zero-argument executable run before BODY.
-  - `body`: Zero-argument executable containing the test body.
-  - `after`: Optional zero-argument executable run after setup and BODY.
+   Args:
+   - `before`: Optional zero-argument executable run before BODY.
+   - `body`: Zero-argument executable containing the test body.
+   - `after`: Optional zero-argument executable run after setup and BODY.
 
-  Returns:
-  An internal lifecycle envelope containing the primary body result and, when
-  cleanup raises an error, an `:after {:error ...}` diagnostic."
+   Returns:
+   An internal lifecycle envelope containing the primary body result and, when
+   cleanup raises an error, an `:after {:error ...}` diagnostic."
   [before body after]
   (let [before-outcome (if before
                          (guard
@@ -168,12 +168,12 @@
 (defun run-test
   "Execute TEST and materialize its result.
 
-  Args:
-  - `test`: Registered test map containing `:name` and executable `:body`.
+   Args:
+   - `test`: Registered test map containing `:name` and executable `:body`.
 
-  Returns:
-  A result map containing the test name, status, elapsed time, primary failure
-  details, and any non-failing cleanup diagnostic."
+   Returns:
+   A result map containing the test name, status, elapsed time, primary failure
+   details, and any non-failing cleanup diagnostic."
   [test]
   (set! [current-failures] [])
   (let [start-ms (epoch-ms)

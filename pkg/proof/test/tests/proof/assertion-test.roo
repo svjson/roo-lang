@@ -1,29 +1,66 @@
 (ns proof.assertion-test
   (:require proof.core
-            [proof.assertion :as assertion]
-            [soot :as soot]))
+            [proof.assertion :as assertion]))
 
-(def esc
-  "ANSI escape character derived from Soot's public SGR API."
-  (substr (soot/sgr ["0"]) 0 1))
+
+;; proof.assertion/failure
 
-(deftest keeps-single-line-equality-message
-  (is (= "Expected 5, got 4."
-         (assertion/format-failure-message :equality "(= 5 4)" 5 4))))
+(deftest failure/describes-a-single-line-equality-failure
+  (is (= {:message "Expected 5, got 4."}
+         (assertion/failure :equality "(= 5 4)" 5 4))))
 
-(deftest formats-multiline-equality-diff
-  (is (= (str "Expected {:a 1 :b [1 2]}, got {:a 1 :b [1 3]}.\n\n"
-              "Diff:\n"
-              "  {\n"
-              "    :a 1\n"
-              "    :b [\n"
-              "      1\n"
-              esc "[31m-     2" esc "[39m\n"
-              esc "[32m+     3" esc "[39m\n"
-              "    ]\n"
-              "  }")
-         (assertion/format-failure-message
-           :equality
-           "(= expected actual)"
-           {:a 1 :b [1 2]}
-           {:a 1 :b [1 3]}))))
+(deftest failure/includes-a-structured-diff-for-multiline-values
+  (is (= {:message "Expected {:a 1 :b [1 2]}, got {:a 1 :b [1 3]}."
+          :diff [{:kind :equal
+                  :value "{"}
+                 {:kind :equal
+                  :value "  :a 1"}
+                 {:kind :equal
+                  :value "  :b ["}
+                 {:kind :equal
+                  :value "    1"}
+                 {:kind :delete
+                  :value "    2"}
+                 {:kind :insert
+                  :value "    3"}
+                 {:kind :equal
+                  :value "  ]"}
+                 {:kind :equal
+                  :value "}"}]}
+         (assertion/failure :equality
+                            "(= expected actual)"
+                            {:a 1 :b [1 2]}
+                            {:a 1 :b [1 3]}))))
+
+(deftest failure/keeps-lines-after-an-insertion-equal
+  (is (= {:message "Expected [1 2 3], got [1 9 2 3]."
+          :diff [{:kind :equal
+                  :value "["}
+                 {:kind :equal
+                  :value "  1"}
+                 {:kind :insert
+                  :value "  9"}
+                 {:kind :equal
+                  :value "  2"}
+                 {:kind :equal
+                  :value "  3"}
+                 {:kind :equal
+                  :value "]"}]}
+         (assertion/failure :equality
+                            "(= expected actual)"
+                            [1 2 3]
+                            [1 9 2 3]))))
+
+
+
+;; proof.core/should
+
+(deftest should/accepts-a-passing-assertion
+  (should (= 4 (+ 2 2))))
+
+
+
+;; proof.core/assert
+
+(deftest assert/accepts-a-passing-assertion
+  (assert (= 4 (+ 2 2))))

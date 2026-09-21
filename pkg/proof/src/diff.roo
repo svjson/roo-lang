@@ -1,0 +1,119 @@
+(ns proof.diff
+  "Produce structured edit scripts for general sequences.
+
+   `make` compares two sequences and returns ordered `:equal`, `:delete`, and
+   `:insert` records containing the original values. This namespace does not
+   format those records or assign them presentation concerns such as colors.
+
+   The implementation builds a longest common subsequence table and backtracks
+   through it to produce a shortest insertion and deletion script. For input
+   lengths N and M, it uses O(NM) time and O(NM) memory.")
+
+(defun lcs-table [left right]
+  (reduce (range 0 (count left))
+          {}
+          (fn [lengths left-count]
+            (reduce (range 0 (count right))
+                    lengths
+                    (fn [lengths right-count]
+                      (assoc lengths
+                             [left-count right-count]
+                             (cond
+                               (or (= left-count 0) (= right-count 0))
+                               0
+
+                               (= (nth left (dec left-count))
+                                  (nth right (dec right-count)))
+                               (inc (get lengths [(dec left-count)
+                                                  (dec right-count)]))
+
+                               true
+                               (max (get lengths [(dec left-count) right-count])
+                                    (get lengths [left-count (dec right-count)])))))))))
+
+(defun backtrack [left right lengths left-count right-count edits]
+  (cond
+    (and (= left-count 0) (= right-count 0))
+    (reverse edits)
+
+    (= left-count 0)
+    (backtrack left
+               right
+               lengths
+               left-count
+               (dec right-count)
+               (append edits {:kind :insert
+                              :value (nth right (dec right-count))}))
+
+    (= right-count 0)
+    (backtrack left
+               right
+               lengths
+               (dec left-count)
+               right-count
+               (append edits {:kind :delete
+                              :value (nth left (dec left-count))}))
+
+    (= (nth left (dec left-count))
+       (nth right (dec right-count)))
+    (backtrack left
+               right
+               lengths
+               (dec left-count)
+               (dec right-count)
+               (append edits {:kind :equal
+                              :value (nth left (dec left-count))}))
+
+    (> (get lengths [(dec left-count) right-count])
+       (get lengths [left-count (dec right-count)]))
+    (backtrack left
+               right
+               lengths
+               (dec left-count)
+               right-count
+               (append edits {:kind :delete
+                              :value (nth left (dec left-count))}))
+
+    true
+    (backtrack left
+               right
+               lengths
+               left-count
+               (dec right-count)
+               (append edits {:kind :insert
+                              :value (nth right (dec right-count))}))))
+
+(defun make
+  "Produce a shortest ordered edit script for two sequences.
+
+   Values shared by both sequences produce `:equal` records. Values found only
+   in `left` produce `:delete` records, and values found only in `right`
+   produce `:insert` records. The values are retained without formatting so
+   callers can render or otherwise interpret the edit script themselves.
+
+   Args:
+   - `left`: First sequence to compare.
+   - `right`: Second sequence to compare.
+
+   Returns:
+   A vector of edit records in source order. Each record contains `:kind`, with
+   the value `:equal`, `:delete`, or `:insert`, and `:value`, containing the
+   corresponding sequence value.
+
+   Examples:
+   ```roo
+   (make [:a :b] [:a :c :b])
+   => [{:kind :equal
+        :value :a}
+       {:kind :insert
+        :value :c}
+       {:kind :equal
+        :value :b}]
+   ```"
+  [left right]
+  (backtrack left
+             right
+             (lcs-table left right)
+             (count left)
+             (count right)
+             []))

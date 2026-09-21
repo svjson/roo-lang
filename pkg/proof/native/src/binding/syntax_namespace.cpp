@@ -9,6 +9,7 @@
 #include <roo/form.h>
 #include <roo/io/file_system.h>
 #include <roo/reader.h>
+#include <roo/runtime/dict.h>
 #include <roo/runtime/exec_node.h>
 #include <roo/runtime/lower.h>
 
@@ -30,28 +31,33 @@ namespace Roo::Proof
              children[0]->as<AST::Symbol>().get_identifier() == "=";
     }
 
-    sptr_val record_failure(Context& ctx, const std::string& message)
+    sptr_val record_failure(Context& ctx, const sptr_val& failure)
     {
-      return ctx.call("proof.core/record-failure!", Value::string(message));
+      return ctx.call("proof.core/record-failure!", failure);
     }
 
-    std::string assertion_failure_message(Context& ctx,
-                                          const std::string& kind,
-                                          const std::string& expr,
-                                          const sptr_val& expected,
-                                          const sptr_val& actual)
+    sptr_val assertion_failure(Context& ctx,
+                               const std::string& kind,
+                               const std::string& expr,
+                               const sptr_val& expected,
+                               const sptr_val& actual)
     {
-      sptr_val message = ctx.call("proof.assertion/format-failure-message",
-                                  {
-                                    Value::keyword(kind),
-                                    Value::string(expr),
-                                    expected,
-                                    actual,
-                                  });
+      sptr_val failure =
+        ctx.call("proof.assertion/failure",
+                 {Value::keyword(kind), Value::string(expr), expected, actual});
+      if (failure->type != Value::Type::MAP)
+      {
+        throw InvocationException("proof.assertion/failure must return a map.");
+      }
+      return failure;
+    }
+
+    std::string failure_message(const sptr_val& failure)
+    {
+      sptr_val message = Dict::get_property(failure, *Value::keyword("message"));
       if (message->type != Value::Type::STRING)
       {
-        throw InvocationException(
-          "proof.assertion/format-failure-message must return a string.");
+        throw InvocationException("proof.assertion/failure must return a string :message.");
       }
       return message->str();
     }
@@ -130,7 +136,7 @@ namespace Roo::Proof
       const std::string& assertion_kind = snode.values[2]->str();
 
       bool passed = false;
-      std::string message;
+      sptr_val failure;
 
       if (assertion_kind == "equality")
       {
@@ -141,7 +147,10 @@ namespace Roo::Proof
         sptr_val expected = exec(ctx, *snode.exec_nodes[0]);
         sptr_val actual = exec(ctx, *snode.exec_nodes[1]);
         passed = *expected == *actual;
-        message = assertion_failure_message(ctx, assertion_kind, expr, expected, actual);
+        if (!passed)
+        {
+          failure = assertion_failure(ctx, assertion_kind, expr, expected, actual);
+        }
       }
       else
       {
@@ -151,7 +160,10 @@ namespace Roo::Proof
         }
         sptr_val value = exec(ctx, *snode.exec_nodes[0]);
         passed = is_truthy(*value);
-        message = assertion_failure_message(ctx, assertion_kind, expr, Constant::NIL, value);
+        if (!passed)
+        {
+          failure = assertion_failure(ctx, assertion_kind, expr, Constant::NIL, value);
+        }
       }
 
       if (passed)
@@ -159,7 +171,8 @@ namespace Roo::Proof
         return Constant::BOOL_TRUE;
       }
 
-      sptr_val failure = record_failure(ctx, message);
+      const std::string message = failure_message(failure);
+      sptr_val recorded_failure = record_failure(ctx, failure);
       if (should_abort)
       {
         return ctx.call("raise",
@@ -168,7 +181,7 @@ namespace Roo::Proof
                           Value::string(message),
                         });
       }
-      return failure;
+      return recorded_failure;
     }
 
     /** DefTestForm - proof.syntax/deftest */

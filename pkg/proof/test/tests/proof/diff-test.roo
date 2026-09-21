@@ -1,0 +1,62 @@
+(ns proof.diff-test
+  (:require proof.core
+            [proof.diff :as diff]))
+
+(deftest make/keeps-common-values-after-an-insertion
+  (is (= [{:kind :equal
+           :value "a"}
+          {:kind :insert
+           :value "extra"}
+          {:kind :equal
+           :value "b"}
+          {:kind :equal
+           :value "c"}]
+         (diff/make ["a" "b" "c"]
+                    ["a" "extra" "b" "c"]))))
+
+(deftest make/keeps-common-values-after-a-deletion
+  (is (= [{:kind :equal
+           :value "a"}
+          {:kind :delete
+           :value "missing"}
+          {:kind :equal
+           :value "b"}
+          {:kind :equal
+           :value "c"}]
+         (diff/make ["a" "missing" "b" "c"]
+                    ["a" "b" "c"]))))
+
+(deftest make/groups-a-replacement-between-common-values
+  (is (= [{:kind :equal
+           :value "a"}
+          {:kind :delete
+           :value "old"}
+          {:kind :insert
+           :value "new"}
+          {:kind :equal
+           :value "b"}]
+         (diff/make ["a" "old" "b"]
+                    ["a" "new" "b"]))))
+
+(deftest make/handles-empty-and-identical-sequences
+  (is (= [] (diff/make [] [])))
+  (is (= [{:kind :insert
+           :value "new"}]
+         (diff/make [] ["new"])))
+  (is (= [{:kind :delete
+           :value "old"}]
+         (diff/make ["old"] [])))
+  (is (= [{:kind :equal
+           :value "same"}]
+         (diff/make ["same"] ["same"]))))
+
+(deftest make/preserves-non-string-values
+  (is (= [{:kind :equal
+           :value 1}
+          {:kind :delete
+           :value 2}
+          {:kind :insert
+           :value 4}
+          {:kind :equal
+           :value 3}]
+         (diff/make [1 2 3] [1 4 3]))))

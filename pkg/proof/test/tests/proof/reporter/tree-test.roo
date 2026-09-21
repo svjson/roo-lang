@@ -63,6 +63,32 @@
                             :failures [{:message "Expected 1, got 2."}]}
                            {}))))
 
+(deftest result-text/renders-structured-failure-diffs
+  (is (= (str "├── " esc "[91mFAIL" esc "[39m - t1"
+              "\n    - Expected [1 2], got [1 3]."
+              "\n\nDiff:"
+              "\n  ["
+              "\n    1"
+              "\n" esc "[31m-   2" esc "[39m"
+              "\n" esc "[32m+   3" esc "[39m"
+              "\n  ]")
+         (tree/result-text
+           "├──"
+           {:name "t1"
+            :status :fail
+            :failures [{:message "Expected [1 2], got [1 3]."
+                        :diff [{:kind :equal
+                                :value "["}
+                               {:kind :equal
+                                :value "  1"}
+                               {:kind :delete
+                                :value "  2"}
+                               {:kind :insert
+                                :value "  3"}
+                               {:kind :equal
+                                :value "]"}]}]}
+           {}))))
+
 (deftest result-text/erroring-result-folds-in-its-message
   (is (= (str "├── " esc "[38;5;88mERROR" esc "[39m - t1"
               "\n    - boom")

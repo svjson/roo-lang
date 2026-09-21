@@ -52,3 +52,31 @@
 (deftest padded-status-label/colors-running-gray-and-pads-it
   (is (= (str esc "[90m RUNNING" esc "[39m")
          (common/padded-status-label :running))))
+
+
+
+;;; proof.reporter.common/failure-text
+
+(deftest failure-text/renders-a-structured-diff
+  (is (= (str "Expected [1 2 3], got [1 9 2 3].\n\n"
+              "Diff:\n"
+              "  [\n"
+              "    1\n"
+              esc "[32m+   9" esc "[39m\n"
+              "    2\n"
+              "    3\n"
+              "  ]")
+         (common/failure-text
+           {:message "Expected [1 2 3], got [1 9 2 3]."
+            :diff [{:kind :equal
+                    :value "["}
+                   {:kind :equal
+                    :value "  1"}
+                   {:kind :insert
+                    :value "  9"}
+                   {:kind :equal
+                    :value "  2"}
+                   {:kind :equal
+                    :value "  3"}
+                   {:kind :equal
+                    :value "]"}]}))))
