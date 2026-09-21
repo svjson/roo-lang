@@ -1,0 +1,29 @@
+(ns proofread.inspect.structures
+  (:require [proofread.inspect.forms :as forms]))
+
+(defun transformation
+  "Describe an immutable structure transformation call.
+
+   Args:
+   - `node`: A `roo.ast` node map.
+
+   Returns:
+   A map containing the call's `:operation`, `:target`, and remaining
+   `:arguments`, or `nil` when `node` is not a supported transformation."
+  [{:keys [children] :as node}]
+  (let [operation (forms/head-name node)]
+    (when (case operation
+            "assoc" (and (< 3 (count children))
+                         (even? (count children)))
+            "assoc-in" (and (< 3 (count children))
+                            (even? (count children)))
+            "dissoc" (< 2 (count children))
+            "dissoc-in" (< 2 (count children))
+            "update" (and (< 3 (count children))
+                          (even? (count children)))
+            "update-in" (and (< 3 (count children))
+                             (even? (count children)))
+            :default false)
+      {:operation operation
+       :target (nth children 1)
+       :arguments (slice children 2)})))

@@ -8,6 +8,7 @@
     {:use-head 'proofread.rules.simple-expressions.use-head
      :use-slice 'proofread.rules.simple-expressions.use-slice
      :flatten-struct-operations 'proofread.rules.simple-expressions.flatten-struct-operations
+     :use-thread-first 'proofread.rules.simple-expressions.use-thread-first
      :use-clamp 'proofread.rules.simple-expressions.use-clamp
      :use-for 'proofread.rules.simple-expressions.use-for
      :use-empty? 'proofread.rules.simple-expressions.use-empty
@@ -37,11 +38,11 @@
 (defun check
   "Find simple-expression diagnostics beneath one AST root.
 
-  Args:
-  - `active-rules`: Rule descriptors to run.
-  - `root`: A top-level `roo.ast` node map.
+   Args:
+   - `active-rules`: Rule descriptors to run.
+   - `root`: A top-level `roo.ast` node map.
 
-  Returns:
-  A vector of diagnostic maps."
+   Returns:
+   A vector of diagnostic maps."
   [active-rules root]
   (registry/check active-rules root))

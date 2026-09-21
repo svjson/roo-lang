@@ -114,6 +114,9 @@ Supported style warnings:
 - `flatten-struct-operations`: reports nested `assoc`, `assoc-in`, `dissoc`,
   `dissoc-in`, `update`, and `update-in` calls that can be written as one
   variadic call.
+- `use-thread-first`: reports mixed nested `assoc`, `assoc-in`, `dissoc`,
+  `dissoc-in`, `update`, and `update-in` transformations that can be written as
+  one `->` form.
 - `use-empty?`: reports count comparisons to zero that can be written as
   `empty?`.
 - `use-not-empty?`: reports positive count checks and negated `empty?` calls

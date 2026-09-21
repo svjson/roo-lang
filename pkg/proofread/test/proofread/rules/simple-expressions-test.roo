@@ -1,7 +1,8 @@
 (ns proofread.rules.simple-expressions-test
   (:require proof.core
             [proofread.rules.support :as support]
-            [proofread.rules.simple-expressions :as simple-expressions]))
+            [proofread.rules.simple-expressions :as simple-expressions]
+            [roo.ast :as ast]))
 
 
 
@@ -194,8 +195,88 @@
 
 (deftest flatten-struct-operations/ignores-non-candidates
   (is (= []
-         (produce-summary
-           "assets/rules/simple-expressions/flatten-struct-operations-non-candidates.roo"))))
+         (filter
+           (produce-summary
+             "assets/rules/simple-expressions/flatten-struct-operations-non-candidates.roo")
+           (fn [diagnostic]
+             (= :flatten-struct-operations (:rule diagnostic)))))))
+
+
+(deftest use-thread-first/reports-mixed-structure-transformations
+  (is (= [{:rule :use-thread-first
+           :start {:line 2
+                   :column 3}}
+          {:rule :use-thread-first
+           :start {:line 9
+                   :column 3}}
+          {:rule :use-thread-first
+           :start {:line 14
+                   :column 3}}
+          {:rule :use-thread-first
+           :start {:line 18
+                   :column 3}}]
+         (for [diagnostic
+               (flat-map
+                 (ast/read-string
+                   "(def prepared-data
+  (dissoc (assoc data
+                 :game-state game-state
+                 :canonical-world-map world-map
+                 :player player)
+          :world-map-generation))
+
+(def updated-data
+  (update (assoc-in data [:profile :name] \"Ada\")
+          :revision
+          inc))
+
+(def cleaned-data
+  (dissoc-in (update-in data [:stats :count] inc)
+             [:legacy]))
+
+(def fully-prepared-data
+  (update-in (dissoc (assoc data :ready? true)
+                     :temporary)
+             [:stats :count]
+             inc))")
+                 (fn [root]
+                   (simple-expressions/check simple-expressions/rules root)))]
+           {:rule (:rule diagnostic)
+            :start (-> diagnostic :source :start)}))))
+
+
+(deftest use-thread-first/ignores-non-candidates
+  (is (= []
+         (filter
+           (flat-map
+             (ast/read-string
+               "(def single-transformation
+  (assoc data :ready? true))
+
+(def flattenable-transformations
+  (assoc (assoc data :ready? true) :active? true))
+
+(def arbitrary-composition
+  (my-fun (do-thing value) other-value))
+
+(def arbitrary-input
+  (assoc (load-data path) :ready? true))
+
+(def arbitrary-consumer
+  (render (assoc data :ready? true)))
+
+(def nested-value
+  (assoc data :defaults (dissoc defaults :legacy)))
+
+(def namespaced-transformations
+  (maps/dissoc (maps/assoc data :ready? true) :temporary))
+
+(def sequence-operations
+  (sort (keep values present?)))")
+             (fn [root]
+               (simple-expressions/check simple-expressions/rules root)))
+           (fn [diagnostic]
+             (= :use-thread-first (:rule diagnostic)))))))
 
 
 (deftest use-contains?/reports-contains-and-append-candidates
@@ -361,6 +442,30 @@
 
 
 ;; Suggestions
+
+(deftest use-thread-first/reports-structured-suggestions
+  (let [diagnostic
+        (head (flat-map
+                (ast/read-string
+                  "(def prepared-data
+  (dissoc (assoc data
+                 :game-state game-state
+                 :canonical-world-map world-map
+                 :player player)
+          :world-map-generation))")
+                (fn [root]
+                  (simple-expressions/check simple-expressions/rules root))))]
+    (is (= [{:title "Rewrite with ->"
+             :kind :rewrite
+             :edits
+             [{:source {:path "<string>"
+                        :line 2
+                        :column 3
+                        :start {:line 2 :column 3}
+                        :end {:line 6 :column 32}}
+               :replacement
+               "(-> data\n      (assoc :game-state game-state :canonical-world-map world-map :player player)\n      (dissoc :world-map-generation))"}]}]
+           (:suggestions diagnostic)))))
 
 (deftest flatten-struct-operations/reports-structured-suggestions
   (is (= [{:rule :flatten-struct-operations

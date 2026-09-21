@@ -1,0 +1,78 @@
+(ns proofread.rules.simple-expressions.use-thread-first
+  (:require [proofread.inspect.forms :as forms]
+            [proofread.inspect.structures :as structures]
+            [proofread.rules.diagnostics :as diagnostics]))
+
+(defun transformation-chain
+  "Describe nested immutable structure transformations.
+
+   Args:
+   - `node`: A `roo.ast` node map.
+
+   Returns:
+   A map containing the base `:target` and evaluation-ordered `:steps`, or
+   `nil` when `node` is not a supported structure transformation."
+  [node]
+  (when-let [{:keys [operation target arguments]}
+             (structures/transformation node)]
+    (if-let [nested (transformation-chain target)]
+      {:target (:target nested)
+       :steps (append (:steps nested)
+                      {:operation operation
+                       :arguments arguments})}
+      {:target target
+       :steps [{:operation operation
+                :arguments arguments}]})))
+
+(defun replacement
+  "Build a thread-first replacement for a structure transformation chain.
+
+   Args:
+   - `node`: Outermost transformation `roo.ast` node map.
+   - `target`: Base target `roo.ast` node map.
+   - `steps`: Evaluation-ordered transformation step maps.
+
+   Returns:
+   Source text for one `->` form."
+  [node target steps]
+  (let [indentation (apply str
+                           (repeat (+ (-> node :source :start :column) 3) " "))]
+    (str "(-> "
+         (forms/form-string target)
+         (reduce steps
+                 ""
+                 (fn [source {:keys [operation arguments]}]
+                   (str source
+                        "\n"
+                        indentation
+                        "("
+                        operation
+                        " "
+                        (forms/form-sequence-string arguments)
+                        ")")))
+         ")")))
+
+(defun check
+  "Report mixed nested structure transformations that should use `->`.
+
+   Args:
+   - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
+   - `node`: Current `roo.ast` node map.
+   - `_options`: Ignored effective rule options map, or `nil`.
+
+   Returns:
+   A `use-thread-first` diagnostic for a maximal mixed-operation chain,
+   otherwise `nil`."
+  [parent node _options]
+  (when-let [{:keys [target steps]} (transformation-chain node)]
+    (when (and (any? (tail steps)
+                     (fn [step]
+                       (not= (:operation (head steps)) (:operation step))))
+               (not= node (:target (structures/transformation parent))))
+      (diagnostics/make-suggesting
+        node
+        :use-thread-first
+        "Thread structure transformations"
+        [(diagnostics/rewrite node
+                              "Rewrite with ->"
+                              (replacement node target steps))]))))
