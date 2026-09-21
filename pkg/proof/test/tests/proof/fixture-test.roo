@@ -3,22 +3,8 @@
             [proof.fixture :as fixture]
             [roo.io :as io]))
 
-(def cache-generation-count 0)
-(def persistent-generation-count 0)
-(def declared-generation-count 0)
-
-(defun next-cache-value []
-  (set! [cache-generation-count] (inc cache-generation-count))
-  {:calls cache-generation-count})
-
-(defun next-persistent-value []
-  (set! [persistent-generation-count] (inc persistent-generation-count))
-  {:calls persistent-generation-count})
-
-(defun next-declared-value []
-  (set! [declared-generation-count] (inc declared-generation-count))
-  {:calls declared-generation-count
-   :stable {:id :declared}})
+
+;;; Dummy Fixtures
 
 (fixture/deffixture commonborn-bootstrap
   {}
@@ -33,21 +19,27 @@
   {}
   {:job :hot-dog-salesman})
 
-(fixture/deffixture declared-cache-fixture
+(fixture/deffixture projected-fixture
   {:paths [[:stable :id]]}
-  (next-declared-value))
+  {:stable {:id :declared
+            :name "fixture"}
+   :noisy {:timestamp 1234}})
 
-(deftest cache-fixture-binds-and-reuses-generated-value
-  (fixture/clear!)
-  (set! [cache-generation-count] 0)
-  (fixture/using-cache-fixture [first-value "cache/reuse" next-cache-value]
-    (fixture/using-cache-fixture [second-value "cache/reuse" next-cache-value]
-      (is (= 1 cache-generation-count))
-      (is (= {:calls 1} first-value))
-      (is (= first-value second-value)))))
 
-(deftest cache-fixture-can-project-generated-values
-  (fixture/clear!)
+
+;; proof.fixture/using-cache-fixture
+
+(deftest using-cache-fixture/binds-and-reuses-generated-value
+  {:before fixture/clear!}
+  []
+  (fixture/using-cache-fixture [generated-value "cache/reuse" (fn [] :generated)]
+                               (fixture/using-cache-fixture [reused-value "cache/reuse" (fn [] :regenerated)]
+                                                            (is (= [:generated :generated]
+                                                                   [generated-value reused-value])))))
+
+(deftest using-cache-fixture/projects-generated-values
+  {:before fixture/clear!}
+  []
   (fixture/using-cache-fixture [projected "cache/projected"
                                 (fn [] {:stable {:id 1
                                                  :name "fixture"}
@@ -55,112 +47,74 @@
                                 {:paths [[:stable :id]]}]
     (is (= {:stable {:id 1}} projected))))
 
-(deftest persistent-fixture-writes-and-reuses-fixture-document
-  (fixture/clear!)
-  (set! [persistent-generation-count] 0)
-  (let [root "build/proof-fixtures"
-        relative-path "persistent/reuse.edn"]
-    (io/remove-tree! root)
-    (fixture/configure! {:fixture-root root})
+
+
+;; proof.fixture/using-persistent-fixture
+
+(deftest using-persistent-fixture/writes-and-reuses-fixture-document
+  {:before (-> (io/tmp-dir!)
+               (io/join-path "roo-proof-fixture-reuse")
+               (io/remove-tree!))
+   :after (-> (io/tmp-dir!)
+              (io/join-path "roo-proof-fixture-reuse")
+              (io/remove-tree!))}
+  []
+  (let [relative-path "persistent/reuse.edn"]
+    (fixture/configure! {:fixture-root (io/join-path (io/tmp-dir!)
+                                                     "roo-proof-fixture-reuse")})
     (fixture/using-persistent-fixture [first-value relative-path
-                                       next-persistent-value
+                                       (fn [] :generated)
                                        {:version 1}]
-      (fixture/using-persistent-fixture [second-value relative-path
-                                         next-persistent-value
-                                         {:version 1}]
-        (let [document (io/slurp-edn! (fixture/fixture-path relative-path))]
-          (is (= 1 persistent-generation-count))
-          (is (= {:calls 1} first-value))
-          (is (= first-value second-value))
-          (is (= :proof.fixture/value-v1 (:format document)))
-          (is (= relative-path (:fixture/path document)))
-          (is (= 1 (:version document))))))))
+                                      (fixture/using-persistent-fixture [second-value relative-path
+                                                                         (fn [] :regenerated)
+                                                                         {:version 1}]
+                                                                        (let [document (io/slurp-edn! (fixture/fixture-path relative-path))]
+                                                                          (is (= [:generated :generated]
+                                                                                 [first-value second-value]))
+                                                                          (is (= {:format :proof.fixture/value-v1
+                                                                                  :fixture/path relative-path
+                                                                                  :version 1
+                                                                                  :value :generated}
+                                                                                 document)))))))
 
-(deftest persistent-fixture-refresh-regenerates-fixture-document
-  (set! [persistent-generation-count] 0)
-  (let [root "build/proof-fixture-refresh"
-        relative-path "persistent/refresh.edn"]
-    (io/remove-tree! root)
-    (fixture/configure! {:fixture-root root})
+
+(deftest using-persistent-fixture/regenerates-fixture-document-when-refreshing
+  {:before (-> (io/tmp-dir!)
+               (io/join-path "roo-proof-fixture-refresh")
+               (io/remove-tree!))
+   :after (-> (io/tmp-dir!)
+              (io/join-path "roo-proof-fixture-refresh")
+              (io/remove-tree!))}
+  []
+  (let [relative-path "persistent/refresh.edn"]
+    (fixture/configure! {:fixture-root (io/join-path (io/tmp-dir!)
+                                                     "roo-proof-fixture-refresh")})
     (fixture/using-persistent-fixture [initial-value relative-path
-                                       next-persistent-value
+                                       (fn [] :initial)
                                        {:version 1}]
-      (fixture/using-persistent-fixture [refreshed-value relative-path
-                                         next-persistent-value
-                                         {:version 1
-                                          :refresh? true}]
-        (is (= 2 persistent-generation-count))
-        (is (= {:calls 1} initial-value))
-        (is (= {:calls 2} refreshed-value))))))
-
-(deftest using-fixtures-binds-declared-fixtures
-  (fixture/clear!)
-  (fixture/using-fixtures [[bootstrap commonborn-bootstrap]
-                           my-fixture
-                           [character hot-dog-salesman-fixture]]
-    (is (= (:known-people bootstrap)
-           (:boot-known-people bootstrap)))
-    (is (= {:fixture :my-fixture} my-fixture))
-    (is (= :hot-dog-salesman (:job character)))))
-
-(deftest deftest-binds-declared-fixtures
-  [[bootstrap commonborn-bootstrap]
-   my-fixture
-   [character hot-dog-salesman-fixture]]
-  (is (= (:known-people bootstrap)
-         (:boot-known-people bootstrap)))
-  (is (= {:fixture :my-fixture} my-fixture))
-  (is (= :hot-dog-salesman (:job character))))
-
-(deftest declared-fixtures-apply-projection-and-cache
-  (fixture/clear!)
-  (set! [declared-generation-count] 0)
-  (fixture/using-fixtures [declared-cache-fixture]
-    (is (= 1 declared-generation-count))
-    (is (= {:stable {:id :declared}} declared-cache-fixture))))
+                                      (fixture/using-persistent-fixture [refreshed-value relative-path
+                                                                         (fn [] :refreshed)
+                                                                         {:version 1
+                                                                          :refresh? true}]
+                                                                        (is (= [:initial :refreshed]
+                                                                               [initial-value refreshed-value]))))))
 
 
 
-;; proof.core/deftest -- per-test lifecycle with fixtures
+;; proof.fixture/using-fixtures
 
-(deftest deftest/makes-fixture-bindings-available-to-lifecycle-directives
-  (clear!)
-  (def observed-fixture-values [])
-  (deftest fixture-lifecycle
-    {:before (set! [observed-fixture-values]
-                   (append observed-fixture-values [:before my-fixture]))
-     :after (set! [observed-fixture-values]
-                  (append observed-fixture-values [:after my-fixture]))}
-    [my-fixture]
-    (set! [observed-fixture-values]
-          (append observed-fixture-values [:body my-fixture])))
-  (let [result (head (run))]
-    (clear!)
-    (is (= {:name 'fixture-lifecycle :status :pass}
-           (select-keys result [:name :status])))
-    (is (= [[:before {:fixture :my-fixture}]
-            [:body {:fixture :my-fixture}]
-            [:after {:fixture :my-fixture}]]
-           observed-fixture-values))))
+(deftest using-fixtures/binds-declared-fixtures
+  (fixture/using-fixtures [[bootstrap commonborn-bootstrap]
+                           my-fixture
+                           [character hot-dog-salesman-fixture]]
+                          (is (= (:known-people bootstrap)
+                                 (:boot-known-people bootstrap)))
+                          (is (= {:fixture :my-fixture} my-fixture))
+                          (is (= :hot-dog-salesman (:job character)))))
 
-(deftest deftest/lets-lambda-directives-capture-fixture-bindings
-  (clear!)
-  (def lambda-fixture-values [])
-  (deftest fixture-lambda-lifecycle
-    {:before (fn []
-               (set! [lambda-fixture-values]
-                     (append lambda-fixture-values [:before my-fixture])))
-     :after (fn []
-              (set! [lambda-fixture-values]
-                    (append lambda-fixture-values [:after my-fixture])))}
-    [my-fixture]
-    (set! [lambda-fixture-values]
-          (append lambda-fixture-values [:body my-fixture])))
-  (let [result (head (run))]
-    (clear!)
-    (is (= {:name 'fixture-lambda-lifecycle :status :pass}
-           (select-keys result [:name :status])))
-    (is (= [[:before {:fixture :my-fixture}]
-            [:body {:fixture :my-fixture}]
-            [:after {:fixture :my-fixture}]]
-           lambda-fixture-values))))
+
+(deftest using-fixtures/applies-declared-projection-options
+  {:before fixture/clear!}
+  []
+  (fixture/using-fixtures [projected-fixture]
+                          (is (= {:stable {:id :declared}} projected-fixture))))

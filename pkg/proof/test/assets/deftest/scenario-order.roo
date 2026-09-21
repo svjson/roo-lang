@@ -1,0 +1,21 @@
+(ns proof.test-asset.deftest-scenario-order
+  (:require proof.core
+            [proof.scenario :as s]))
+
+(def events [])
+
+(deftest scenario-order
+  (append! events :before)
+  (s/given
+    (append! events :given)
+    4)
+  (append! events :after-given)
+  (s/when [value]
+    (append! events :when)
+    (+ value 1))
+  (append! events :after-when)
+  (s/then [result original]
+    (append! events :then)
+    (is (= 5 result))
+    (is (= 4 original)))
+  (append! events :after))

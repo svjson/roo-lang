@@ -394,6 +394,51 @@ TEST(ProofPackage, deftest_rejects_unknown_lifecycle_directives)
                std::exception);
 }
 
+TEST(ProofPackage, deftest_lowers_lifecycle_directive_forms)
+{
+  Roo::DirRootFileSystem fs(proof_load_paths());
+  Roo::DirRootFileSystem asset_fs(PROOF_PACKAGE_DIR);
+  Roo::Runtime runtime(Roo::Proof::make_native_namespaces(), &fs);
+  configure_proof_runtime(runtime);
+
+  runtime.eval(asset_fs.read("test/assets/deftest/directive-forms.roo"));
+
+  runtime.eval("(def results (run))");
+
+  EXPECT_EQ(runtime
+              .eval(R"(
+    (for [result results]
+      (select-keys result [:name :status]))
+  )")
+              ->to_string(),
+            "[{:name function-and-inline-directives :status :pass} "
+            "{:name lambda-directives :status :pass} "
+            "{:name lambda-requiring-an-argument :status :error} "
+            "{:name empty-directives :status :pass}]");
+  EXPECT_NE(
+    runtime.eval("(:message (nth results 2))")->to_string().find("No matching signature"),
+    std::string::npos);
+  EXPECT_EQ(runtime.eval("events")->to_string(),
+            "[:function-before :function-body :function-after "
+            ":lambda-before :lambda-body :lambda-after :arity-after]");
+}
+
+TEST(ProofPackage, deftest_preserves_source_order_around_scenario_forms)
+{
+  Roo::DirRootFileSystem fs(proof_load_paths());
+  Roo::DirRootFileSystem asset_fs(PROOF_PACKAGE_DIR);
+  Roo::Runtime runtime(Roo::Proof::make_native_namespaces(), &fs);
+  configure_proof_runtime(runtime);
+
+  runtime.eval(asset_fs.read("test/assets/deftest/scenario-order.roo"));
+
+  auto results = runtime.eval("(run)");
+
+  EXPECT_EQ(without_elapsed_ms_string(results), "[{:name scenario-order :status :pass}]");
+  EXPECT_EQ(runtime.eval("events")->to_string(),
+            "[:before :given :after-given :when :after-when :then :after]");
+}
+
 TEST(ProofPackage, runner_loads_discovered_files_through_namespace_require)
 {
   const auto root = fresh_proof_fixture_root("namespace-require-discovery");

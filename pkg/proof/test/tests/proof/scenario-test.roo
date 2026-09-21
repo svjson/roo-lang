@@ -1,0 +1,71 @@
+(ns proof.scenario-test
+  (:require proof.core
+            [proof.scenario :as s]))
+
+
+
+;; proof.scenario/given
+
+(deftest given/flows-directly-to-then
+  (s/given
+    {:revision 1})
+  (s/then [state]
+    (is (= {:revision 1} state))))
+
+
+
+;; proof.scenario/when
+
+(deftest when/accepts-an-empty-parameter-vector
+  (s/when []
+    5)
+  (s/then [result]
+    (is (= 5 result))))
+
+
+
+;; proof.scenario/then
+
+(deftest then/receives-current-and-original-values
+  (s/given
+    {:value 4
+     :step 1})
+  (s/when [{:keys [value step]}]
+    (+ value step))
+  (s/then [result original]
+    (is (= 5 result))
+    (is (= {:value 4
+            :step 1}
+           original))))
+
+(deftest then/accepts-current-value-without-original-value
+  (s/given
+    4)
+  (s/when [value]
+    (+ value 1))
+  (s/then [result]
+    (is (= 5 result))))
+
+(deftest then/preserves-current-state-for-later-phases
+  (s/given
+    {:revision 1})
+  (s/when [{:keys [revision]}]
+    {:revision (+ revision 1)})
+  (s/then [state]
+    (is (= {:revision 2} state))
+    {:revision 99})
+  (s/then [state]
+    (is (= {:revision 2} state)))
+  (s/when [{:keys [revision]}]
+    {:revision (+ revision 1)})
+  (s/then [state original]
+    (is (= {:revision 3} state))
+    (is (= {:revision 1} original))))
+
+(deftest then/accepts-an-empty-parameter-vector
+  (s/when []
+    5)
+  (s/then []
+    true)
+  (s/then [result]
+    (is (= 5 result))))

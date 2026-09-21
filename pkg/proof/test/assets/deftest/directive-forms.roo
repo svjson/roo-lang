@@ -1,0 +1,34 @@
+(ns proof.test-asset.deftest-directive-forms
+  (:require proof.core
+            proof.fixture))
+
+(def events [])
+
+(defun record-function-before! []
+  (append! events :function-before))
+
+(deftest function-and-inline-directives
+  {:before record-function-before!
+   :after (append! events :function-after)}
+  []
+  (append! events :function-body))
+
+(deftest lambda-directives
+  {:before (fn []
+             (append! events :lambda-before))
+   :after (fn []
+            (append! events :lambda-after))}
+  []
+  (append! events :lambda-body))
+
+(deftest lambda-requiring-an-argument
+  {:before (fn [required]
+             (append! events required))
+   :after (append! events :arity-after)}
+  []
+  (append! events :arity-body))
+
+(deftest empty-directives
+  {}
+  []
+  true)

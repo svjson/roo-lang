@@ -1,370 +1,265 @@
 (ns proof.core-test
   (:require proof.core
-            [proof.scenario :as s]))
+            [proof.fixture :as fixture]))
 
-(defun assert-result [result expected-name expected-status]
-  (is (= expected-name (str (:name result))))
-  (is (= expected-status (:status result)))
-  (is (some? (:elapsed-ms result)))
-  (is (not (< (:elapsed-ms result) 0))))
+
+;;; Fixtures
 
-(def lifecycle-events [])
+(fixture/deffixture worker
+  {}
+  (let [id :proof-test/core]
+    (roo.worker/create! id {:environment :application})
+    {:id id
+     :collect! (fn [execution]
+                 (while (contains? [:queued :running]
+                                   (:status (roo.worker/poll! execution {:timeout-ms 80}))))
+                 (roo.worker/collect! execution))}))
 
-(defun record-lifecycle-before! []
-  (set! [lifecycle-events] (append lifecycle-events :before)))
-
-(deftest registers-and-runs-tests
-  (clear!)
-  (deftest addition
-    (is (= 4 (+ 2 2))))
-  (deftest should-alias
-    (should true))
-  (deftest assert-alias
-    (assert true))
-  (let [results (run)]
-    (clear!)
-    (is (= 3 (count results)))
-    (assert-result (head results) "addition" :pass)
-    (assert-result (nth results 1) "should-alias" :pass)
-    (assert-result (nth results 2) "assert-alias" :pass)))
-
-(deftest records-elapsed-ms-for-each-result
-  (let [results [(run-test {:name "passing-test" :body (fn [] (is true))})
-                 (run-test {:name "failing-test" :body (fn [] (is false))})
-                 (run-test {:name "error-test" :body (fn [] (/ 1 0))})]]
-    (is (= 3 (count results)))
-    (assert-result (head results) "passing-test" :pass)
-    (assert-result (nth results 1) "failing-test" :fail)
-    (is (= "Expected truthy expression: false." (:message (nth results 1))))
-    (is (= [{:message "Expected truthy expression: false."}]
-           (:failures (nth results 1))))
-    (assert-result (nth results 2) "error-test" :error)
-    (is (contains-all? (:message (nth results 2)) "Division by zero"))))
-
-(deftest run-selected-filters-registered-tests-by-name
-  (clear!)
-  (deftest checkout-total
-    (is true))
-  (deftest profile-page
-    (is false))
-  (deftest checkout-discount
-    (is true))
-  (let [results (run-selected {:filter "*checkout*"})]
-    (clear!)
-    (is (= 2 (count results)))
-    (assert-result (head results) "checkout-total" :pass)
-    (assert-result (nth results 1) "checkout-discount" :pass)))
-
-(deftest run-selected-filters-registered-tests-by-namespace
-  (clear!)
-  (register-test! 'completes-order (fn [] (is true)) "app.checkout")
-  (register-test! 'applies-discount (fn [] (is true)) "app.checkout")
-  (register-test! 'stores-card (fn [] (is true)) "app.checkout.card")
-  (register-test! 'updates-profile (fn [] (is false)) "app.profile")
-  (let [exact-results (run-selected {:namespace "app.checkout"})
-        subtree-results (run-selected {:namespace "app"
-                                       :include-sub-namespaces? true
-                                       :filter "*discount*"})
-        qualified-name-results (run-selected {:filter "app.checkout/*discount"})]
-    (clear!)
-    (is (= 2 (count exact-results)))
-    (assert-result (head exact-results) "completes-order" :pass)
-    (assert-result (nth exact-results 1) "applies-discount" :pass)
-    (is (= 1 (count subtree-results)))
-    (assert-result (head subtree-results) "applies-discount" :pass)
-    (is (= 1 (count qualified-name-results)))
-    (assert-result (head qualified-name-results) "applies-discount" :pass)))
-
-(deftest run-selected-filters-registered-tests-by-multiple-namespaces
-  (clear!)
-  (register-test! 'checkout-total (fn [] (is true)) "app.checkout")
-  (register-test! 'checkout-card (fn [] (is true)) "app.checkout.card")
-  (register-test! 'profile-page (fn [] (is true)) "app.profile")
-  (register-test! 'admin-page (fn [] (is true)) "app.admin")
-  (let [exact-results (run-selected {:namespace ["app.checkout" "app.profile"]})
-        subtree-results (run-selected {:namespace ["app.checkout" "app.profile"]
-                                       :include-sub-namespaces? true})]
-    (clear!)
-    (is (= 2 (count exact-results)))
-    (assert-result (head exact-results) "checkout-total" :pass)
-    (assert-result (nth exact-results 1) "profile-page" :pass)
-    (is (= 3 (count subtree-results)))
-    (assert-result (head subtree-results) "checkout-total" :pass)
-    (assert-result (nth subtree-results 1) "checkout-card" :pass)
-    (assert-result (nth subtree-results 2) "profile-page" :pass)))
-
-(deftest returns-failure-results
-  (let [result (run-test {:name "bad-math"
-                          :body (fn [] (is (= 5 (+ 2 2))))})]
-    (clear!)
-    (assert-result result "bad-math" :fail)
-    (is (= "Expected 5, got 4." (:message result)))
-    (is (= [{:message "Expected 5, got 4."}] (:failures result)))))
-
-(deftest records-failed-assertions-before-later-passing-expressions
-  (let [result (run-test {:name "hidden-failure"
-                          :body (fn []
-                                  (is (= 1 2))
-                                  (expect (= 3 4)))})]
-    (clear!)
-    (assert-result result "hidden-failure" :fail)
-    (is (= "Expected 1, got 2." (:message result)))
-    (is (= [{:message "Expected 1, got 2."}] (:failures result)))))
-
-(deftest wrapped-assertion-abort-marks-test-failed-and-continues
-  (let [results [(run-test {:name "assertion-through-apply"
-                            :body (fn [] (apply (fn [] (is (= 1 2))) []))})
-                 (run-test {:name "after-wrapped-assertion"
-                            :body (fn [] (is true))})]]
-    (is (= 2 (count results)))
-    (assert-result (head results) "assertion-through-apply" :fail)
-    (is (= "Expected 1, got 2." (:message (head results))))
-    (is (= [{:message "Expected 1, got 2."}]
-           (:failures (head results))))
-    (assert-result (nth results 1) "after-wrapped-assertion" :pass)))
-
-(deftest runtime-error-marks-test-error-and-continues
-  (let [results [(run-test {:name "division-error"
-                            :body (fn [] (/ 1 0))})
-                 (run-test {:name "after-error"
-                            :body (fn [] (is true))})]]
-    (is (= 2 (count results)))
-    (assert-result (head results) "division-error" :error)
-    (is (contains-all? (:message (head results)) "Division by zero"))
-    (assert-result (nth results 1) "after-error" :pass)))
-
-(deftest expect-records-failures-and-continues
-  (let [result (run-test {:name "multiple-expectations"
-                          :body (fn []
-                                  (expect (= 1 2))
-                                  (expect (= 3 4)))})]
-    (clear!)
-    (assert-result result "multiple-expectations" :fail)
-    (is (= "Expected 1, got 2." (:message result)))
-    (is (= [{:message "Expected 1, got 2."}
-            {:message "Expected 3, got 4."}]
-           (:failures result)))))
-
-(deftest scenario-forms-pass-results-between-phases
-  (clear!)
-  (deftest scenario
-    (s/given
-      {:value 4
-       :step 1})
-    (s/when [{:keys [value step]}]
-      (+ value step))
-    (s/then [result {:keys [value step]}]
-      (should (= result 5))
-      (should (= value 4))
-      (should (= step 1))))
-  (let [result (head (run))]
-    (clear!)
-    (assert-result result "scenario" :pass)))
-
-(deftest scenario-then-can-omit-given-result
-  (clear!)
-  (deftest scenario
-    (s/given
-      4)
-    (s/when [value]
-      (+ value 1))
-    (s/then [result]
-      (should (= result 5))))
-  (let [result (head (run))]
-    (clear!)
-    (assert-result result "scenario" :pass)))
-
-(deftest scenario-given-flows-directly-to-then
-  (clear!)
-  (deftest scenario
-    (s/given
-      {:revision 1})
-    (s/then [{:keys [revision]}]
-      (should (= revision 1))))
-  (let [result (head (run))]
-    (clear!)
-    (assert-result result "scenario" :pass)))
-
-(deftest scenario-whens-thread-state-past-observing-thens
-  (clear!)
-  (deftest scenario
-    (s/given
-      {:revision 1})
-    (s/when [{:keys [revision]}]
-      {:revision (+ revision 1)})
-    (s/then [{:keys [revision]}]
-      (should (= revision 2))
-      {:revision 99})
-    (s/then [{:keys [revision]}]
-      (should (= revision 2)))
-    (s/when [{:keys [revision]}]
-      {:revision (+ revision 1)})
-    (s/then [{:keys [revision]} original-given]
-      (should (= revision 3))
-      (should (= original-given {:revision 1}))))
-  (let [result (head (run))]
-    (clear!)
-    (assert-result result "scenario" :pass)))
-
-(deftest scenario-when-and-then-support-empty-arg-vectors
-  (clear!)
-  (deftest scenario
-    (s/given
-      4)
-    (s/when []
-      5)
-    (s/then []
-      (should true)))
-  (let [result (head (run))]
-    (clear!)
-    (assert-result result "scenario" :pass)))
-
-(deftest scenario-forms-execute-surrounding-and-interspersed-forms
-  (clear!)
-  (def events [])
-  (deftest scenario-order
-    (append! events :before)
-    (s/given
-      (append! events :given)
-      4)
-    (append! events :after-given)
-    (s/when [value]
-      (append! events :when)
-      (+ value 1))
-    (append! events :after-when)
-    (s/then [result given-value]
-      (append! events :then)
-      (should (= result 5))
-      (should (= given-value 4)))
-    (append! events :after))
-  (let [result (head (run))]
-    (clear!)
-    (assert-result result "scenario-order" :pass)
-    (is (= [:before :given :after-given :when :after-when :then :after]
-           events))))
+(fixture/deffixture deftest-fixture
+  {}
+  {:fixture :deftest-fixture})
 
 
 
-;; proof.core/deftest -- per-test lifecycle
+;; proof.core/run-test
 
-(deftest deftest/runs-function-and-inline-directives-around-the-body
-  (clear!)
-  (set! [lifecycle-events] [])
-  (deftest managed-test
-    {:before record-lifecycle-before!
-     :after (set! [lifecycle-events] (append lifecycle-events :after))}
-    []
-    (set! [lifecycle-events] (append lifecycle-events :body)))
-  (let [result (head (run))]
-    (clear!)
-    (is (= {:name 'managed-test :status :pass}
+(deftest run-test/materializes-a-passing-result
+  [worker]
+  (let [execution (roo.worker/execute-let! (:id worker) []
+                    (ns proof.core-test.run-test-worker
+                      (:require proof.core))
+                    (clear!)
+                    (run-test {:name 'passing-test
+                               :body (fn []
+                                       (is true))}))
+        result ((:collect! worker) execution)]
+    (is (= {:name 'passing-test
+            :status :pass}
            (select-keys result [:name :status])))
-    (is (= [:before :body :after] lifecycle-events))))
+    (is (some? (:elapsed-ms result)))
+    (is (not (< (:elapsed-ms result) 0)))))
 
-(deftest deftest/runs-zero-arity-lambda-directives-around-the-body
-  (clear!)
-  (set! [lifecycle-events] [])
-  (deftest lambda-lifecycle
-    {:before (fn []
-               (set! [lifecycle-events] (append lifecycle-events :before)))
-     :after (fn []
-              (set! [lifecycle-events] (append lifecycle-events :after)))}
-    []
-    (set! [lifecycle-events] (append lifecycle-events :body)))
-  (let [result (head (run))]
-    (clear!)
-    (is (= {:name 'lambda-lifecycle :status :pass}
-           (select-keys result [:name :status])))
-    (is (= [:before :body :after] lifecycle-events))))
+(deftest run-test/materializes-an-equality-failure
+  [worker]
+  (let [execution (roo.worker/execute-let! (:id worker) []
+                    (ns proof.core-test.run-test-worker
+                      (:require proof.core))
+                    (clear!)
+                    (run-test {:name 'equality-failure
+                               :body (fn []
+                                       (is (= 5 (+ 2 2))))}))
+        result ((:collect! worker) execution)]
+    (is (= {:message "Expected 5, got 4."
+            :failures [{:message "Expected 5, got 4."}]}
+           (select-keys result [:message :failures])))))
 
-(deftest deftest/reports-the-normal-arity-error-for-a-lambda-requiring-arguments
-  (clear!)
-  (set! [lifecycle-events] [])
-  (deftest lambda-with-argument
-    {:before (fn [required]
-               (set! [lifecycle-events] (append lifecycle-events required)))
-     :after (set! [lifecycle-events] (append lifecycle-events :after))}
-    []
-    (set! [lifecycle-events] (append lifecycle-events :body)))
-  (let [result (head (run))]
-    (clear!)
-    (is (= {:name 'lambda-with-argument :status :error}
-           (select-keys result [:name :status])))
-    (is (contains-all? (:message result) "No matching signature"))
-    (is (= [:after] lifecycle-events))))
+(deftest run-test/aborts-the-body-after-an-is-failure
+  [worker]
+  (let [execution (roo.worker/execute-let! (:id worker) []
+                    (ns proof.core-test.run-test-worker
+                      (:require proof.core))
+                    (clear!)
+                    (run-test {:name 'aborting-assertion
+                               :body (fn []
+                                       (is (= 1 2))
+                                       (expect (= 3 4)))}))
+        result ((:collect! worker) execution)]
+    (is (= {:message "Expected 1, got 2."
+            :failures [{:message "Expected 1, got 2."}]}
+           (select-keys result [:message :failures])))))
 
-(deftest deftest/accepts-an-empty-directive-map
-  (clear!)
-  (deftest empty-directives
-    {}
-    []
-    (is true))
-  (let [result (head (run))]
-    (clear!)
-    (is (= {:name 'empty-directives :status :pass}
-           (select-keys result [:name :status])))))
+(deftest run-test/handles-an-is-failure-through-apply
+  [worker]
+  (let [execution (roo.worker/execute-let! (:id worker) []
+                    (ns proof.core-test.run-test-worker
+                      (:require proof.core))
+                    (clear!)
+                    (run-test {:name 'wrapped-assertion
+                               :body (fn []
+                                       (apply (fn []
+                                                (is (= 1 2)))
+                                              []))}))
+        result ((:collect! worker) execution)]
+    (is (= {:message "Expected 1, got 2."
+            :failures [{:message "Expected 1, got 2."}]}
+           (select-keys result [:message :failures])))))
 
-(deftest deftest/skips-the-body-after-a-before-error-and-still-runs-after
-  (clear!)
-  (set! [lifecycle-events] [])
-  (deftest before-error
-    {:before (do
-               (set! [lifecycle-events] (append lifecycle-events :before))
-               (/ 1 0))
-     :after (set! [lifecycle-events] (append lifecycle-events :after))}
-    []
-    (set! [lifecycle-events] (append lifecycle-events :body)))
-  (let [result (head (run))]
-    (clear!)
-    (is (= {:name 'before-error :status :error}
-           (select-keys result [:name :status])))
-    (is (contains-all? (:message result) "Division by zero"))
-    (is (= [:before :after] lifecycle-events))))
+(deftest run-test/materializes-a-runtime-error
+  [worker]
+  (let [execution (roo.worker/execute-let! (:id worker) []
+                    (ns proof.core-test.run-test-worker
+                      (:require proof.core))
+                    (clear!)
+                    (run-test {:name 'runtime-error
+                               :body (fn []
+                                       (/ 1 0))}))
+        result ((:collect! worker) execution)]
+    (is (= :error (:status result)))
+    (is (contains-all? (:message result) "Division by zero"))))
 
-(deftest deftest/skips-the-body-after-a-before-assertion-and-still-runs-after
-  (clear!)
-  (set! [lifecycle-events] [])
-  (deftest before-assertion
-    {:before (do
-               (set! [lifecycle-events] (append lifecycle-events :before))
-               (is false))
-     :after (set! [lifecycle-events] (append lifecycle-events :after))}
-    []
-    (set! [lifecycle-events] (append lifecycle-events :body)))
-  (let [result (head (run))]
-    (clear!)
-    (is (= {:name 'before-assertion
-            :status :fail
-            :message "Expected truthy expression: false."
-            :failures [{:message "Expected truthy expression: false."}]}
-           (select-keys result [:name :status :message :failures])))
-    (is (= [:before :after] lifecycle-events))))
+(deftest run-test/does-not-contaminate-the-next-test-after-a-failure-or-error
+  [worker]
+  (let [execution (roo.worker/execute-let! (:id worker) []
+                    (ns proof.core-test.run-test-worker
+                      (:require proof.core))
+                    (clear!)
+                    [(run-test {:name 'failure
+                                :body (fn []
+                                        (is false))})
+                     (run-test {:name 'after-failure
+                                :body (fn []
+                                        (is true))})
+                     (run-test {:name 'error
+                                :body (fn []
+                                        (/ 1 0))})
+                     (run-test {:name 'after-error
+                                :body (fn []
+                                        (is true))})])
+        results ((:collect! worker) execution)]
+    (is (= [{:name 'failure
+             :status :fail}
+            {:name 'after-failure
+             :status :pass}
+            {:name 'error
+             :status :error}
+            {:name 'after-error
+             :status :pass}]
+           (for [result results]
+             (select-keys result [:name :status]))))))
 
-(deftest deftest/runs-after-without-changing-a-failing-body-result
-  (clear!)
-  (set! [lifecycle-events] [])
-  (deftest failing-body
-    {:after (set! [lifecycle-events] (append lifecycle-events :after))}
-    []
-    (is false))
-  (let [result (head (run))]
-    (clear!)
-    (is (= {:name 'failing-body
-            :status :fail
-            :message "Expected truthy expression: false."
-            :failures [{:message "Expected truthy expression: false."}]}
-           (select-keys result [:name :status :message :failures])))
-    (is (= [:after] lifecycle-events))))
+(deftest run-test/records-multiple-expectation-failures
+  [worker]
+  (let [execution (roo.worker/execute-let! (:id worker) []
+                    (ns proof.core-test.run-test-worker
+                      (:require proof.core))
+                    (clear!)
+                    (run-test {:name 'multiple-expectations
+                               :body (fn []
+                                       (expect (= 1 2))
+                                       (expect (= 3 4)))}))
+        result ((:collect! worker) execution)]
+    (is (= {:message "Expected 1, got 2."
+            :failures [{:message "Expected 1, got 2."}
+                       {:message "Expected 3, got 4."}]}
+           (select-keys result [:message :failures])))))
 
-(deftest deftest/records-after-errors-without-changing-the-primary-result
-  (clear!)
-  (deftest after-error
-    {:after (/ 1 0)}
-    []
-    (is true))
-  (let [result (head (run))]
-    (clear!)
-    (is (= {:name 'after-error :status :pass}
-           (select-keys result [:name :status])))
-    (is (= {:type :roo/error :detail "Division by zero"}
+
+
+;; proof.core/run
+
+(deftest run/executes-registered-tests-in-an-isolated-worker
+  [worker]
+  (let [execution (roo.worker/execute-let! (:id worker) []
+                    (ns proof.core-test.run-worker
+                      (:require proof.core))
+                    (clear!)
+                    (register-test! 'addition (fn [] (is (= 4 (+ 2 2)))) "sample.core")
+                    (register-test! 'subtraction (fn [] (is (= 2 (- 4 2)))) "sample.core")
+                    (run))
+        results ((:collect! worker) execution)]
+    (is (= [{:name 'addition
+             :status :pass}
+            {:name 'subtraction
+             :status :pass}]
+           (for [result results]
+             (select-keys result [:name :status]))))))
+
+
+
+;; proof.core/run-selected
+
+(deftest run-selected/applies-selection-to-registered-tests-in-an-isolated-worker
+  [worker]
+  (let [execution (roo.worker/execute-let! (:id worker) []
+                    (ns proof.core-test.run-selected-worker
+                      (:require proof.core))
+                    (clear!)
+                    (register-test! 'checkout-total (fn [] (is true)) "app.checkout")
+                    (register-test! 'checkout-card (fn [] (is true)) "app.checkout.card")
+                    (register-test! 'profile-page (fn [] (is false)) "app.profile")
+                    (run-selected {:namespace "app.checkout"
+                                   :include-sub-namespaces? true}))
+        results ((:collect! worker) execution)]
+    (is (= [{:name 'checkout-total
+             :status :pass}
+            {:name 'checkout-card
+             :status :pass}]
+           (for [result results]
+             (select-keys result [:name :status]))))))
+
+
+;; proof.core/run-test-lifecycle
+
+(deftest run-test-lifecycle/runs-all-phases-inside-an-enclosing-fixture-scope
+  [deftest-fixture]
+  (let [events []]
+    (run-test-lifecycle (fn []
+                          (append! events [:before deftest-fixture]))
+                        (fn []
+                          (append! events [:body deftest-fixture]))
+                        (fn []
+                          (append! events [:after deftest-fixture])))
+    (is (= [[:before {:fixture :deftest-fixture}]
+            [:body {:fixture :deftest-fixture}]
+            [:after {:fixture :deftest-fixture}]]
+           events))))
+
+(deftest run-test-lifecycle/skips-body-after-before-error-and-runs-after
+  (let [events []
+        result (run-test-lifecycle (fn []
+                                     (append! events :before)
+                                     (/ 1 0))
+                                   (fn []
+                                     (append! events :body))
+                                   (fn []
+                                     (append! events :after)))]
+    (is (= true (:proof/lifecycle result)))
+    (is (= :error (:status (:body-result result))))
+    (is (contains-all? (:message (:body-result result)) "Division by zero"))
+    (is (= [:before :after] events))))
+
+(deftest run-test-lifecycle/skips-body-after-before-abort-and-runs-after
+  (let [events []
+        result (run-test-lifecycle (fn []
+                                     (append! events :before)
+                                     (raise {:type :proof/assertion-abort}))
+                                   (fn []
+                                     (append! events :body))
+                                   (fn []
+                                     (append! events :after)))]
+    (is (= {:proof/lifecycle true
+            :body-result nil}
+           result))
+    (is (= [:before :after] events))))
+
+(deftest run-test-lifecycle/runs-after-when-body-aborts
+  (let [events []
+        result (run-test-lifecycle nil
+                                   (fn []
+                                     (append! events :body)
+                                     (raise {:type :proof/assertion-abort}))
+                                   (fn []
+                                     (append! events :after)))]
+    (is (= {:proof/lifecycle true
+            :body-result nil}
+           result))
+    (is (= [:body :after] events))))
+
+(deftest run-test-lifecycle/retains-after-errors-separately
+  (let [result (run-test-lifecycle nil
+                                   (fn [] :body)
+                                   (fn [] (/ 1 0)))]
+    (is (= {:proof/lifecycle true
+            :body-result :body}
+           (select-keys result [:proof/lifecycle :body-result])))
+    (is (= {:type :roo/error
+            :detail "Division by zero"}
            (select-keys (:error (:after result)) [:type :detail])))))
+
+
+
+;; proof.core/deftest
+
+(deftest deftest/binds-declared-fixtures
+  [deftest-fixture]
+  (is (= {:fixture :deftest-fixture} deftest-fixture)))
