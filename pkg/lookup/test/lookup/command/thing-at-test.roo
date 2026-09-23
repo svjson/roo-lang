@@ -2,7 +2,8 @@
   (:require proof.core
             [proof.scenario :as p]
             [lookup.analysis :as analysis]
-            [lookup.command.thing-at :as thing-at]))
+            [lookup.command.thing-at :as thing-at]
+            [lookup.source.docstring.symbols :as symbols]))
 
 
 
@@ -55,7 +56,10 @@
                                           :column 16
                                           :start {:line 2 :column 16}
                                           :end {:line 2 :column 28}}
-                                 :signature "parameter"}}}
+                                 :signature "parameter"
+                                 :parameter {:owner "sample.core/submit"
+                                             :signature-index 0
+                                             :parameter-index 0}}}}
            result))))
 
 (deftest thing-at!/resolves-function-parameter-past-a-docstring
@@ -80,8 +84,99 @@
                                           :column 4
                                           :start {:line 4 :column 4}
                                           :end {:line 4 :column 16}}
-                                 :signature "parameter"}}}
+                                 :signature "parameter"
+                                 :parameter {:owner "sample.core/submit"
+                                             :signature-index 0
+                                             :parameter-index 0}}}}
            result))))
+
+(deftest thing-at!/links-non-first-parameters-to-their-index-position
+  (p/when []
+    (analysis/thing-at! "."
+                        "src/sample.roo"
+                        "3"
+                        "3"
+                        "(ns sample.core)\n(defun submit [command options]\n  options)\n"))
+
+  (p/then [result]
+    (is (= {:owner "sample.core/submit"
+            :signature-index 0
+            :parameter-index 1}
+           (get-in result [:thing :resolution :parameter])))))
+
+(deftest thing-at!/uses-user-as-the-owner-namespace-fallback
+  (p/when []
+    (analysis/thing-at! "."
+                        "src/sample.roo"
+                        "2"
+                        "3"
+                        "(defun submit [command]\n  command)\n"))
+
+  (p/then [result]
+    (is (= "user/submit"
+           (get-in result [:thing :resolution :parameter :owner])))))
+
+(deftest thing-at!/normalizes-rest-parameter-bindings-and-index-position
+  (p/when []
+    (analysis/thing-at! "."
+                        "src/sample.roo"
+                        "3"
+                        "3"
+                        "(ns sample.core)\n(defun collect [first & second &rest]\n  rest)\n"))
+
+  (p/then [result]
+    (let [resolution (get-in result [:thing :resolution])
+          link (:parameter resolution)
+          signature (symbols/function-signature "collect" ["first" "&" "second" "&rest"])]
+      (is (= "rest" (:name resolution)))
+      (is (= {:owner "sample.core/collect"
+              :signature-index 0
+              :parameter-index 2}
+             link))
+      (is (= "rest"
+             (:name (nth (:params signature) (:parameter-index link))))))))
+
+(deftest thing-at!/links-destructured-bindings-to-the-top-level-parameter
+  (p/when []
+    (analysis/thing-at! "."
+                        "src/sample.roo"
+                        "3"
+                        "3"
+                        "(ns sample.core)\n(defun unpack [{:keys [one two] :as values}]\n  two)\n"))
+
+  (p/then [result]
+    (is (= {:name "two"
+            :parameter {:owner "sample.core/unpack"
+                        :signature-index 0
+                        :parameter-index 0}}
+           (select-keys (get-in result [:thing :resolution]) [:name :parameter])))))
+
+(deftest thing-at!/does-not-link-anonymous-function-parameters-to-an-outer-owner
+  (p/when []
+    (analysis/thing-at! "."
+                        "src/sample.roo"
+                        "3"
+                        "16"
+                        "(ns sample.core)\n(defun outer [value]\n  ((fn [value] value) 1))\n"))
+
+  (p/then [result]
+    (let [resolution (get-in result [:thing :resolution])]
+      (is (= "value" (:name resolution)))
+      (is (nil? (:parameter resolution))))))
+
+(deftest thing-at!/retains-the-owner-link-for-captured-outer-parameters
+  (p/when []
+    (analysis/thing-at! "."
+                        "src/sample.roo"
+                        "3"
+                        "16"
+                        "(ns sample.core)\n(defun outer [value]\n  ((fn [inner] value) 1))\n"))
+
+  (p/then [result]
+    (is (= {:owner "sample.core/outer"
+            :signature-index 0
+            :parameter-index 0}
+           (get-in result [:thing :resolution :parameter])))))
 
 
 ;; lookup.command.thing-at/resolve-namespace

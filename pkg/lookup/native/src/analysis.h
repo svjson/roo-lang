@@ -9,7 +9,9 @@ namespace Roo::Lookup
    * @brief Return lookup information for the Roo form at a source position.
    *
    * The result includes the selected thing, its source range, and local binding
-   * resolution when the selected thing is a local binding or reference.
+   * resolution when the selected thing is a local binding or reference. A
+   * parameter belonging to an indexed top-level function also links to its
+   * owner, signature, and serialized parameter position.
    *
    * Usage:
    * @code

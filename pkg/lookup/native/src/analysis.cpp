@@ -148,6 +148,13 @@ namespace Roo::Lookup
       std::string name;
       SourceRef source;
       std::string signature;
+      struct Parameter
+      {
+        std::string owner;
+        std::size_t signature_index;
+        std::size_t parameter_index;
+      };
+      std::optional<Parameter> parameter;
     };
 
     using Scope = std::vector<Binding>;
@@ -162,14 +169,25 @@ namespace Roo::Lookup
       }
       if (auto name = symbol_text(*target))
       {
-        return Binding{*name, target->get_source(), signature};
+        return Binding{*name, target->get_source(), signature, std::nullopt};
       }
       return std::nullopt;
     }
 
-    void collect_binding_symbols(const sptr_ast_node& node,
-                                 Scope& scope,
-                                 const std::string& signature)
+    std::optional<std::string> keyword_text(const AST::ASTNode& node)
+    {
+      if (node.get_type() == Form::KEYWORD)
+      {
+        return node.as<AST::Keyword>().value;
+      }
+      return std::nullopt;
+    }
+
+    void collect_binding_symbols(
+      const sptr_ast_node& node,
+      Scope& scope,
+      const std::string& signature,
+      const std::optional<Binding::Parameter>& parameter = std::nullopt)
     {
       if (!node)
       {
@@ -177,16 +195,89 @@ namespace Roo::Lookup
       }
       if (auto name = symbol_text(*node))
       {
-        scope.push_back(Binding{*name, node->get_source(), signature});
+        scope.push_back(Binding{*name, node->get_source(), signature, parameter});
         return;
       }
-      if (sequence_node(*node))
+      if (node->get_type() == Form::VECTOR)
       {
         for (const auto& child : node->get_children())
         {
-          collect_binding_symbols(child, scope, signature);
+          collect_binding_symbols(child, scope, signature, parameter);
+        }
+        return;
+      }
+      if (node->get_type() == Form::MAP)
+      {
+        const auto& children = node->get_children();
+        for (std::size_t i = 0; i + 1 < children.size(); i += 2)
+        {
+          const auto key = keyword_text(*children[i]);
+          if (key && *key == "keys" && children[i + 1]->get_type() == Form::VECTOR)
+          {
+            for (const auto& child : children[i + 1]->get_children())
+            {
+              collect_binding_symbols(child, scope, signature, parameter);
+            }
+          }
+          else if (key && *key == "as")
+          {
+            collect_binding_symbols(children[i + 1], scope, signature, parameter);
+          }
         }
       }
+    }
+
+    bool same_source(const SourceRef& a, const SourceRef& b)
+    {
+      return a.file_id == b.file_id && a.span.start.line == b.span.start.line &&
+             a.span.start.column == b.span.start.column &&
+             a.span.end.line == b.span.end.line && a.span.end.column == b.span.end.column;
+    }
+
+    std::optional<Binding> binding_for_target(const Scope& scope, const AST::ASTNode* target)
+    {
+      if (!target)
+      {
+        return std::nullopt;
+      }
+      for (const auto& binding : scope)
+      {
+        if (same_source(binding.source, target->get_source()))
+        {
+          return binding;
+        }
+      }
+      return std::nullopt;
+    }
+
+    Scope parameter_bindings(const sptr_ast_node& params,
+                             const std::optional<std::string>& owner)
+    {
+      Scope scope;
+      std::size_t parameter_index = 0;
+      for (const auto& parameter : params->get_children())
+      {
+        const auto raw_name = symbol_text(*parameter);
+        if (raw_name && *raw_name == "&")
+        {
+          continue;
+        }
+
+        const auto link =
+          owner ? std::make_optional(Binding::Parameter{*owner, 0, parameter_index})
+                : std::nullopt;
+        if (raw_name && raw_name->size() > 1 && raw_name->front() == '&')
+        {
+          scope.push_back(
+            Binding{raw_name->substr(1), parameter->get_source(), "parameter", link});
+        }
+        else
+        {
+          collect_binding_symbols(parameter, scope, "parameter", link);
+        }
+        ++parameter_index;
+      }
+      return scope;
     }
 
     std::optional<Binding> resolve_from_scopes(const ScopeStack& scopes,
@@ -255,7 +346,8 @@ namespace Roo::Lookup
       const AST::ASTNode* target,
       const ScopeStack& scopes,
       std::size_t params_index,
-      std::size_t body_index)
+      std::size_t body_index,
+      const std::optional<std::string>& owner = std::nullopt)
     {
       if (children.size() <= params_index ||
           children[params_index]->get_type() != Form::VECTOR)
@@ -263,13 +355,11 @@ namespace Roo::Lookup
         return std::nullopt;
       }
 
+      Scope param_scope = parameter_bindings(children[params_index], owner);
       if (contains_node(children[params_index], target))
       {
-        return binding_for_target(target, "parameter");
+        return binding_for_target(param_scope, target);
       }
-
-      Scope param_scope;
-      collect_binding_symbols(children[params_index], param_scope, "parameter");
 
       ScopeStack body_scopes = scopes;
       body_scopes.push_back(param_scope);
@@ -281,6 +371,27 @@ namespace Roo::Lookup
         }
       }
       return std::nullopt;
+    }
+
+    std::optional<Binding> resolve_local_in_defun(
+      const sptr_ast_node& node,
+      const AST::ASTNode* target,
+      const ScopeStack& scopes,
+      const std::optional<std::string>& owner = std::nullopt)
+    {
+      const auto& children = node->get_children();
+      std::size_t params_index = 2;
+      if (children.size() > params_index &&
+          children[params_index]->get_type() == Form::STRING)
+      {
+        ++params_index;
+      }
+      return resolve_local_in_params_and_body(children,
+                                              target,
+                                              scopes,
+                                              params_index,
+                                              params_index + 1,
+                                              owner);
     }
 
     std::optional<Binding> resolve_local_in_node(const sptr_ast_node& node,
@@ -309,18 +420,7 @@ namespace Roo::Lookup
         }
         if (*head == "defun")
         {
-          const auto& children = node->get_children();
-          std::size_t params_index = 2;
-          if (children.size() > params_index &&
-              children[params_index]->get_type() == Form::STRING)
-          {
-            ++params_index;
-          }
-          return resolve_local_in_params_and_body(children,
-                                                  target,
-                                                  scopes,
-                                                  params_index,
-                                                  params_index + 1);
+          return resolve_local_in_defun(node, target, scopes);
         }
         if (*head == "fn")
         {
@@ -345,14 +445,57 @@ namespace Roo::Lookup
       return std::nullopt;
     }
 
+    std::string source_namespace(const sptr_ast_node_v& forms)
+    {
+      for (const auto& form : forms)
+      {
+        if (list_head_name(form) == "ns")
+        {
+          const auto& children = form->get_children();
+          if (children.size() > 1)
+          {
+            if (const auto name = symbol_text(*children[1]))
+            {
+              return *name;
+            }
+          }
+        }
+      }
+      return "user";
+    }
+
+    std::optional<std::string> top_level_defun_owner(const sptr_ast_node& form,
+                                                     const std::string& ns)
+    {
+      if (list_head_name(form) != "defun")
+      {
+        return std::nullopt;
+      }
+      const auto& children = form->get_children();
+      if (children.size() <= 1)
+      {
+        return std::nullopt;
+      }
+      if (const auto name = symbol_text(*children[1]))
+      {
+        return ns + "/" + *name;
+      }
+      return std::nullopt;
+    }
+
     std::optional<Binding> resolve_local(const sptr_ast_node_v& forms,
                                          const AST::ASTNode* target)
     {
       ScopeStack scopes;
+      const std::string ns = source_namespace(forms);
       for (const auto& form : forms)
       {
         if (contains_node(form, target))
         {
+          if (const auto owner = top_level_defun_owner(form, ns))
+          {
+            return resolve_local_in_defun(form, target, scopes, owner);
+          }
           return resolve_local_in_node(form, target, scopes);
         }
       }
@@ -361,7 +504,7 @@ namespace Roo::Lookup
 
     sptr_val resolution_value(const SourceMap& source_map, const Binding& binding)
     {
-      return Value::map({
+      sptr_val_v fields{
         Value::keyword("kind"),
         Value::keyword("local"),
         Value::keyword("name"),
@@ -370,7 +513,20 @@ namespace Roo::Lookup
         source_value(source_map, binding.source),
         Value::keyword("signature"),
         Value::string(binding.signature),
-      });
+      };
+      if (binding.parameter)
+      {
+        fields.push_back(Value::keyword("parameter"));
+        fields.push_back(Value::map({
+          Value::keyword("owner"),
+          Value::string(binding.parameter->owner),
+          Value::keyword("signature-index"),
+          Value::number(static_cast<int>(binding.parameter->signature_index)),
+          Value::keyword("parameter-index"),
+          Value::number(static_cast<int>(binding.parameter->parameter_index)),
+        }));
+      }
+      return Value::map(fields);
     }
 
     sptr_val thing_at_value(const std::string& file_name,
