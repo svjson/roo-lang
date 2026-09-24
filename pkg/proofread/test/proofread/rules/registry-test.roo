@@ -33,18 +33,40 @@
 
 
 
-;;; proofread.rules.registry/node-diagnostic
+;;; proofread.rules.registry/node-diagnostics
 
-(deftest node-diagnostic/passes-rule-options-to-check
-  (is (= {:parent :parent
-          :node :node
-          :options {:mode :strict}}
-         (registry/node-diagnostic
+(deftest node-diagnostics/passes-rule-options-to-check
+  (is (= [{:parent :parent
+           :node :node
+           :options {:mode :strict}}]
+         (registry/node-diagnostics
            [{:module {'check (fn [parent node options]
                                {:parent parent :node node :options options})}
              :options {:mode :strict}}]
            :parent
            :node))))
+
+(deftest node-diagnostics/returns-empty-vector-when-no-rule-matches
+  (is (= []
+         (registry/node-diagnostics
+           [{:module {'check (fn [_parent _node _options] nil)}}]
+           :parent
+           :node))))
+
+
+
+;;; proofread.rules.registry/check-node
+
+(deftest check-node/returns-every-matching-diagnostic
+  (is (= [{:rule :first}
+          {:rule :second}]
+         (registry/check-node
+           [{:module {'check (fn [_parent _node _options]
+                               {:rule :first})}}
+            {:module {'check (fn [_parent _node _options]
+                               {:rule :second})}}]
+           nil
+           {:children []}))))
 
 
 

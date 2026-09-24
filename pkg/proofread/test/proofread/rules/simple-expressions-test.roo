@@ -400,6 +400,9 @@
           {:rule :use-argument-destructuring
            :start {:line 17
                    :column 5}}
+          {:rule :redundant-let
+           :start {:line 17
+                   :column 5}}
           {:rule :use-argument-destructuring
            :start {:line 21
                    :column 3}}]
@@ -407,6 +410,9 @@
 
 (deftest use-argument-destructuring/reports-renamed-candidates
   (is (= [{:rule :use-argument-destructuring
+           :start {:line 5
+                   :column 3}}
+          {:rule :redundant-let
            :start {:line 5
                    :column 3}}]
          (produce-summary "assets/rules/simple-expressions/use-argument-destructuring-renamed.roo"))))

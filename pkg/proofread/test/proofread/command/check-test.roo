@@ -2,6 +2,7 @@
   (:require [cli-trooper :as cli-trooper]
             proof.core
             [proofread.cli :as proofread-cli]
+            [proofread.inspection :as inspection]
             [proofread.native :as native]
             [proofread.command.check :as check-command]
             [voodoo.session :as session]))
@@ -139,3 +140,24 @@
 
     (is (= {:checked 1 :errors 0 :error-details []}
            (native/check-source-result! path "")))))
+
+
+
+;; proofread.command.check/record-file-result!
+
+(deftest record-file-result!/reports-every-diagnostic
+  (let [file-result (inspection/file-result
+                      "assets/valid/overlapping-rules.roo"
+                      {:source "(if a :same (if b :other :same))"})
+        result (check-command/record-file-result!
+                 {:summary {:files 0 :warnings 0 :errors 0}
+                  :reporter {:state []
+                             :report-file! (fn [state reported]
+                                             (concat state
+                                                     (map (:diagnostics reported)
+                                                          :rule)))}}
+                 file-result)]
+    (is (= {:files 1 :warnings 2 :errors 0}
+           (:summary result)))
+    (is (= [:flatten-if-pyramid :use-cond]
+           (get-in result [:reporter :state])))))

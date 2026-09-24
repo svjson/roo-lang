@@ -20,46 +20,47 @@
   "Test whether a child is covered by an existing parent diagnostic."
   [active-rules parent node]
   (or (and (= node (forms/sole-let-body-form parent))
-           (registry/node-diagnostic active-rules nil parent))
+           (not-empty? (registry/node-diagnostics active-rules nil parent)))
       (and (forms/else-child? parent node)
-           (registry/node-diagnostic
-             (filter active-rules
-                     (fn [rule]
-                       (contains? [:use-case :flatten-if-pyramid :use-cond]
-                                  (:id rule))))
-             nil
-             parent))))
+           (not-empty?
+             (registry/node-diagnostics
+               (filter active-rules
+                       (fn [rule]
+                         (contains? [:use-case :flatten-if-pyramid :use-cond]
+                                    (:id rule))))
+               nil
+               parent)))))
 
-(defun node-diagnostic
-  "Return the direct-condition diagnostic for an AST node.
+(defun node-diagnostics
+  "Return direct-condition diagnostics for an AST node.
 
-  Args:
-  - `active-rules`: Rule descriptors to run.
-  - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
-  - `node`: Current `roo.ast` node map.
+   Args:
+   - `active-rules`: Rule descriptors to run.
+   - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
+   - `node`: Current `roo.ast` node map.
 
-  Returns:
-  A diagnostic map, or `nil` when the node does not match a rule."
+   Returns:
+   A vector of diagnostic maps, or an empty vector when the node is covered by
+   a parent diagnostic or does not match a rule."
   [active-rules parent node]
-  (unless (covered-child? active-rules parent node)
-    (registry/node-diagnostic active-rules parent node)))
+  (if (covered-child? active-rules parent node)
+    []
+    (registry/node-diagnostics active-rules parent node)))
 
 (defun check-node
   "Find direct-condition diagnostics beneath one AST node.
 
-  Args:
-  - `active-rules`: Rule descriptors to run.
-  - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
-  - `node`: Current `roo.ast` node map.
+   Args:
+   - `active-rules`: Rule descriptors to run.
+   - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
+   - `node`: Current `roo.ast` node map.
 
-  Returns:
-  A vector of diagnostic maps."
+   Returns:
+   A vector of diagnostic maps."
   [active-rules parent node]
   (if (map? node)
     (concat
-      (if-let [diagnostic (node-diagnostic active-rules parent node)]
-        [diagnostic]
-        [])
+      (node-diagnostics active-rules parent node)
       (flat-map (:children node)
                 (fn [child]
                   (check-node active-rules node child))))
@@ -68,11 +69,11 @@
 (defun check
   "Find direct-condition diagnostics beneath one AST root.
 
-  Args:
-  - `active-rules`: Rule descriptors to run.
-  - `root`: A top-level `roo.ast` node map.
+   Args:
+   - `active-rules`: Rule descriptors to run.
+   - `root`: A top-level `roo.ast` node map.
 
-  Returns:
-  A vector of diagnostic maps."
+   Returns:
+   A vector of diagnostic maps."
   [active-rules root]
   (check-node active-rules nil root))

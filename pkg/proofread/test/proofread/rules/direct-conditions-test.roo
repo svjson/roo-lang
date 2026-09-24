@@ -1,7 +1,8 @@
 (ns proofread.rules.direct-conditions-test
   (:require proof.core
             [proofread.rules.direct-conditions :as direct-conditions]
-            [proofread.rules.support :as support]))
+            [proofread.rules.support :as support]
+            [roo.ast :as ast]))
 
 
 
@@ -16,6 +17,13 @@
 
 
 ;;; proofread.rules.direct-conditions/check
+
+(deftest check/reports-every-matching-rule-for-node
+  (is (= [:flatten-if-pyramid :use-cond]
+         (map (direct-conditions/check
+                direct-conditions/rules
+                (head (ast/read-string "(if a :same (if b :other :same))")))
+              :rule))))
 
 (deftest use-when/reports-for-empty-else-branches []
   (is (= [{:rule :use-when
@@ -133,10 +141,16 @@
           {:rule :flatten-if-pyramid
            :start {:line 11
                    :column 3}}
+          {:rule :use-cond
+           :start {:line 11
+                   :column 3}}
           {:rule :flatten-if-pyramid
            :start {:line 18
                    :column 3}}
           {:rule :flatten-if-pyramid
+           :start {:line 25
+                   :column 3}}
+          {:rule :use-cond
            :start {:line 25
                    :column 3}}]
          (produce-summary "assets/rules/direct-conditions/flatten-if-pyramid.roo"))))
