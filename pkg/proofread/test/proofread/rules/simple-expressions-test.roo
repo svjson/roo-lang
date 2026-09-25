@@ -509,6 +509,56 @@
            :flatten-struct-operations))))
 
 
+(deftest redundant-empty-default/reports-structured-suggestions
+  (is (= [{:rule :redundant-empty-default
+           :suggestions [{:title "Remove redundant empty default"
+                          :edits [{:replacement "(keys slots)"}]}]}
+          {:rule :redundant-empty-default
+           :suggestions [{:title "Remove redundant empty default"
+                          :edits [{:replacement "(keys entries)"}]}]}
+          {:rule :redundant-empty-default
+           :suggestions [{:title "Remove redundant empty default"
+                          :edits [{:replacement "(:flags spec)"}]}]}
+          {:rule :redundant-empty-default
+           :suggestions [{:title "Remove redundant empty default"
+                          :edits [{:replacement "(get config :base)"}
+                                  {:replacement
+                                   "(get-in config [:command :options])"}]}]}
+          {:rule :redundant-empty-default
+           :suggestions [{:title "Remove redundant empty default"
+                          :edits [{:replacement "(:flags spec)"}]}]}
+          {:rule :redundant-empty-default
+           :suggestions [{:title "Remove redundant empty default"
+                          :edits [{:replacement "positionals"}]}]}
+          {:rule :redundant-empty-default
+           :suggestions [{:title "Remove redundant empty default"
+                          :edits [{:replacement "(get config :options)"}]}]}
+          {:rule :redundant-empty-default
+           :suggestions [{:title "Remove redundant empty default"
+                          :edits [{:replacement
+                                   "(get-in config [:positionals])"}]}]}
+          {:rule :redundant-empty-default
+           :suggestions [{:title "Remove redundant empty default"
+                          :edits [{:replacement "items"}]}]}
+          {:rule :redundant-empty-default
+           :suggestions [{:title "Remove redundant empty default"
+                          :edits [{:replacement "(:commands config)"}]}]}
+          {:rule :redundant-empty-default
+           :suggestions [{:title "Remove redundant empty default"
+                          :edits [{:replacement "options"}]}]}
+          {:rule :redundant-empty-default
+           :suggestions [{:title "Remove redundant empty default"
+                          :edits [{:replacement "saved-state"}]}]}
+          {:rule :redundant-empty-default
+           :suggestions [{:title "Remove redundant empty default"
+                          :edits [{:replacement "(:positions actor)"}]}]}]
+         (support/produce-suggestion-summary
+           "assets/rules/simple-expressions/redundant-empty-default.roo"
+           simple-expressions/check
+           simple-expressions/rules
+           :redundant-empty-default))))
+
+
 (deftest use-slice/reports-structured-suggestions
   (is (= [{:rule :use-slice
            :suggestions [{:title "Rewrite as slice"
