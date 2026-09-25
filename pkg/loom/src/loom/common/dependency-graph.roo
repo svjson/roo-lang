@@ -167,14 +167,14 @@
 (defun source-dependency-root
   "Resolve a dependency to its source-package directory.
 
-  Args:
-  - `package-root`: Directory containing the dependent package.
-  - `source-root`: Directory containing named source packages.
-  - `name`: Declared dependency name.
-  - `path`: Optional path declared by the dependency.
+   Args:
+   - `package-root`: Directory containing the dependent package.
+   - `source-root`: Directory containing named source packages.
+   - `name`: Declared dependency name.
+   - `path`: Optional path declared by the dependency.
 
-  Returns:
-  The dependency source directory."
+   Returns:
+   The dependency source directory."
   [package-root source-root {:keys [name path]}]
   (if path
     (dependency-path-root package-root {:path path})
@@ -183,14 +183,14 @@
 (defun source-dependency-nodes!
   "Build source dependency nodes for SPECS.
 
-  Args:
-  - `package-root`: Directory containing the dependent package.
-  - `source-root`: Directory containing named source packages.
-  - `specs`: Dependency specifications to resolve.
-  - `ancestors`: Package IDs already present in the active graph path.
+   Args:
+   - `package-root`: Directory containing the dependent package.
+   - `source-root`: Directory containing named source packages.
+   - `specs`: Dependency specifications to resolve.
+   - `ancestors`: Package IDs already present in the active graph path.
 
-  Returns:
-  Dependency-graph nodes corresponding to SPECS."
+   Returns:
+   Dependency-graph nodes corresponding to SPECS."
   [package-root source-root specs ancestors]
   (for [spec specs]
     (source-dependency-node! package-root source-root spec ancestors)))
@@ -198,14 +198,14 @@
 (defun source-dependency-node!
   "Build a source dependency node and its transitive dependencies.
 
-  Args:
-  - `package-root`: Directory containing the dependent package.
-  - `source-root`: Directory containing named source packages.
-  - `spec`: Dependency specification to resolve.
-  - `ancestors`: Package IDs already present in the active graph path.
+   Args:
+   - `package-root`: Directory containing the dependent package.
+   - `source-root`: Directory containing named source packages.
+   - `spec`: Dependency specification to resolve.
+   - `ancestors`: Package IDs already present in the active graph path.
 
-  Returns:
-  A dependency-graph node marked when missing or cyclic."
+   Returns:
+   A dependency-graph node marked when missing or cyclic."
   [package-root source-root spec ancestors]
   (let [declared-name (:name spec)
         declared-version (:version spec)
@@ -241,12 +241,12 @@
 (defun source-root-node!
   "Build a dependency graph from source packages.
 
-  Args:
-  - `package-dir`: Root package directory.
-  - `source-root`: Directory containing named source packages.
+   Args:
+   - `package-dir`: Root package directory.
+   - `source-root`: Directory containing named source packages.
 
-  Returns:
-  The root dependency-graph node, or nil when the manifest is invalid."
+   Returns:
+   The root dependency-graph node, or nil when the manifest is invalid."
   [package-dir source-root]
   (when-let [package-manifest (manifest/read! package-dir)]
     (let [name (manifest/package-name package-manifest)
@@ -276,11 +276,11 @@
 (defun collect-cycle-package-ids
   "Collect package IDs marked as cycles beneath NODE.
 
-  Args:
-  - `node`: Dependency-graph node to inspect.
+   Args:
+   - `node`: Dependency-graph node to inspect.
 
-  Returns:
-  Package IDs for every detected dependency cycle."
+   Returns:
+   Package IDs for every detected dependency cycle."
   [node]
   (concat
     (if (:cycle? node)

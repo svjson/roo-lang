@@ -26,11 +26,11 @@
 (defun load-roots
   "Return the effective production source roots declared by a manifest.
 
-  Args:
-  - `manifest`: Parsed package manifest map.
+   Args:
+   - `manifest`: Parsed package manifest map.
 
-  Returns:
-  An ordered vector containing explicit load roots and uncovered namespace-root paths."
+   Returns:
+   An ordered vector containing explicit load roots and uncovered namespace-root paths."
   [manifest]
   (let [roots (map (:load-roots manifest) io/normalize-path)
         namespace-roots (flat-map (vals (:namespace-roots manifest))

@@ -61,12 +61,12 @@
 (defun bootstrap-command
   "Run the bootstrap command described by ARGV.
 
-  Args:
-  - `argv`: Command-line arguments beginning with `bootstrap`.
+   Args:
+   - `argv`: Command-line arguments beginning with `bootstrap`.
 
-  Returns:
-  Zero on success, one on bootstrap failure, or the usage result when no package
-  is supplied."
+   Returns:
+   Zero on success, one on bootstrap failure, or the usage result when no package
+   is supplied."
   [argv]
   (if-let [package-dir (nth argv 1)]
     (if (nil? (bootstrap/bootstrap!

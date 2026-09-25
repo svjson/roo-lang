@@ -7,13 +7,13 @@
 (defun unsafe-package-path?
   "Determine whether PATH may escape or ambiguously address the package directory.
 
-  Args:
-  - `path`: Package payload path to inspect. Backslashes are normalized before
+   Args:
+   - `path`: Package payload path to inspect. Backslashes are normalized before
     validation.
 
-  Returns:
-  True when PATH is blank, absolute, drive-qualified, or contains a parent-directory
-  segment; otherwise false."
+   Returns:
+   True when PATH is blank, absolute, drive-qualified, or contains a parent-directory
+   segment; otherwise false."
   [path]
   (let [normalized (string/replace (str path) "\\" "/")]
     (or (blank? normalized)
@@ -28,15 +28,15 @@
 (defun payload-path-diagnostic
   "Validate one declared package payload path.
 
-  Args:
-  - `package-dir`: Root directory of the package being checked.
-  - `field`: Manifest field represented by VALUE, used to classify diagnostics.
-  - `value`: Declared payload path.
-  - `directory?`: Whether the resolved payload must be a directory.
+   Args:
+   - `package-dir`: Root directory of the package being checked.
+   - `field`: Manifest field represented by VALUE, used to classify diagnostics.
+   - `value`: Declared payload path.
+   - `directory?`: Whether the resolved payload must be a directory.
 
-  Returns:
-  A diagnostic map describing an invalid, unsafe, missing, or incorrectly typed
-  payload path; nil when the payload path is valid."
+   Returns:
+   A diagnostic map describing an invalid, unsafe, missing, or incorrectly typed
+   payload path; nil when the payload path is valid."
   [package-dir field value directory?]
   (if (or (string? value)
           (symbol? value)
@@ -70,13 +70,13 @@
 (defun collect-path-diagnostic
   "Append a present path diagnostic to a diagnostic collection.
 
-  Args:
-  - `diagnostics`: Existing diagnostic collection.
-  - `diagnostic`: Diagnostic map to append, or nil when validation succeeded.
+   Args:
+   - `diagnostics`: Existing diagnostic collection.
+   - `diagnostic`: Diagnostic map to append, or nil when validation succeeded.
 
-  Returns:
-  DIAGNOSTICS unchanged when DIAGNOSTIC is nil; otherwise DIAGNOSTICS with
-  DIAGNOSTIC appended."
+   Returns:
+   DIAGNOSTICS unchanged when DIAGNOSTIC is nil; otherwise DIAGNOSTICS with
+   DIAGNOSTIC appended."
   [diagnostics diagnostic]
   (if (nil? diagnostic)
     diagnostics
@@ -85,13 +85,13 @@
 (defun load-root-diagnostics
   "Validate every load root declared by a package manifest.
 
-  Args:
-  - `package-dir`: Root directory of the package being checked.
-  - `package-manifest`: Validated package manifest containing `:load-roots`.
+   Args:
+   - `package-dir`: Root directory of the package being checked.
+   - `package-manifest`: Validated package manifest containing `:load-roots`.
 
-  Returns:
-  A vector of diagnostics for invalid, unsafe, missing, or non-directory load roots.
-  The vector is empty when every declared load root is valid."
+   Returns:
+   A vector of diagnostics for invalid, unsafe, missing, or non-directory load roots.
+   The vector is empty when every declared load root is valid."
   [package-dir package-manifest]
   (reduce (manifest/load-roots package-manifest)
           []
@@ -103,21 +103,21 @@
 (defun native-library-source-diagnostics
   "Validate a native-library entry's declared `:source` roots, if any.
 
-  `:source` names where a native library's actual source lives when that
-  differs from `:path` (the compiled-artifact location `loom install`
-  copies) - see `lookup.source.native.parse.entries/native-library-source-roots`.
-  A missing or invalid `:source` root fails preflight loudly rather than
-  silently producing an empty native documentation index, the failure mode
-  that motivated adding this validation in the first place.
+   `:source` names where a native library's actual source lives when that
+   differs from `:path` (the compiled-artifact location `loom install`
+   copies) - see `lookup.source.native.parse.entries/native-library-source-roots`.
+   A missing or invalid `:source` root fails preflight loudly rather than
+   silently producing an empty native documentation index, the failure mode
+   that motivated adding this validation in the first place.
 
-  Args:
-  - `package-dir`: Root directory of the package being checked.
-  - `library`: One `:native-libraries` entry map.
+   Args:
+   - `package-dir`: Root directory of the package being checked.
+   - `library`: One `:native-libraries` entry map.
 
-  Returns:
-  A vector of diagnostics for invalid, unsafe, missing, or non-directory
-  source roots. The vector is empty when `:source` is absent or every
-  declared root is valid."
+   Returns:
+   A vector of diagnostics for invalid, unsafe, missing, or non-directory
+   source roots. The vector is empty when `:source` is absent or every
+   declared root is valid."
   [package-dir library]
   (reduce (:source library)
           []
@@ -129,16 +129,18 @@
 (defun native-library-diagnostics
   "Validate every native-library payload declared by a package manifest.
 
-  Args:
-  - `package-dir`: Root directory of the package being checked.
-  - `package-manifest`: Validated package manifest that may contain
+   Args:
+   - `package-dir`: Root directory of the package being checked.
+   - `package-manifest`: Validated package manifest that may contain
     `:native-libraries`.
+   - `require-source?`: Whether declared native source roots must be present for
+    index generation.
 
-  Returns:
-  A vector of diagnostics for malformed native-library declarations and invalid,
-  unsafe, or missing native payload or source paths. The vector is empty when
-  no native libraries are declared or every declaration is valid."
-  [package-dir package-manifest]
+   Returns:
+   A vector of diagnostics for malformed native-library declarations and invalid,
+   unsafe, or missing native payload or source paths. The vector is empty when
+   no native libraries are declared or every declaration is valid."
+  [package-dir package-manifest require-source?]
   (let [libraries (manifest/native-libraries package-manifest)]
     (cond
       (nil? libraries)
@@ -168,18 +170,20 @@
           :path nil}])))
 
 (defun check
-  "Check whether a package directory contains a complete installable artifact.
+  "Check whether a package directory contains a complete installable package.
 
-  Args:
-  - `package-dir`: Root directory containing the package manifest and all declared
+   A package-root `symbols.edn` is an authoritative prepared index. When absent,
+   Lookup generates the index from the supplied package source.
+
+   Args:
+   - `package-dir`: Root directory containing the package manifest and all declared
     payloads.
 
-  Returns:
-  A result map containing `:ok?` and `:diagnostics`. Missing or invalid manifests
-  return `:ok? false` with manifest diagnostics. Invalid or missing payloads also
-  return the validated `:manifest`. A successful result returns `:ok? true`, the
-  validated `:manifest`, a serialized symbol index in `:symbols`, and an empty
-  diagnostic vector."
+   Returns:
+   A result map containing `:ok?` and `:diagnostics`. Missing or invalid manifests,
+   payloads, or prepared indexes return `:ok? false`. A successful result returns
+   `:ok? true`, the validated `:manifest`, a serialized symbol index in `:symbols`,
+   and an empty diagnostic vector."
   [package-dir]
   (let [manifest-path (manifest/manifest-path package-dir)]
     (if (not (io/exists? manifest-path))
