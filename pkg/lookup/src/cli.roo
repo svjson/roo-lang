@@ -30,10 +30,10 @@
 (defun main
   "Run the Lookup command-line application.
 
-  Args:
-  - `args`: Command-line argument vector.
+   Args:
+   - `args`: Command-line argument vector.
 
-  Returns:
-  A process-compatible exit code."
+   Returns:
+   A process-compatible exit code."
   [args]
   (cli/run! application {:args args}))

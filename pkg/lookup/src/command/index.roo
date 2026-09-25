@@ -6,12 +6,12 @@
 (defun validation-errors
   "Validate semantic constraints between lookup index options.
 
-  Args:
-  - `options`: Fully parsed index command options.
+   Args:
+   - `options`: Fully parsed index command options.
 
-  Returns:
-  A vector containing the first semantic diagnostic, or an empty vector when
-  the options describe a supported indexing operation."
+   Returns:
+   A vector containing the first semantic diagnostic, or an empty vector when
+   the options describe a supported indexing operation."
   [options]
   (let [has-package? (some? (:package-dir options))
         has-roots? (not-empty? (:roots options))
@@ -62,12 +62,12 @@
 (defun execute!
   "Build an index artifact and print or write the requested representation.
 
-  Args:
-  - `context`: CLI invocation context; index execution does not inspect it.
-  - `options`: Validated index command options.
+   Args:
+   - `context`: CLI invocation context; index execution does not inspect it.
+   - `options`: Validated index command options.
 
-  Returns:
-  The generated index snapshot or delta."
+   Returns:
+   The generated index snapshot or delta."
   [_context options]
   (if (:state options)
     (let [result (incremental/index-with-state options)

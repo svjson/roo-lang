@@ -51,12 +51,12 @@
 (defun execute!
   "Resolve and print the Roo entity at a source position.
 
-  Args:
-  - `context`: CLI invocation context; thing-at execution does not inspect it.
-  - `options`: Parsed thing-at command options.
+   Args:
+   - `context`: CLI invocation context; thing-at execution does not inspect it.
+   - `options`: Parsed thing-at command options.
 
-  Returns:
-  The analysis result, with namespace fallback resolution applied."
+   Returns:
+   The analysis result, with namespace fallback resolution applied."
   [_context options]
   (let [result (with-namespace-fallback (:package-dir options)
                  (analysis/thing-at! (:package-dir options)

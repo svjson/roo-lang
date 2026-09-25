@@ -176,13 +176,13 @@
 (defun parse
   "Parse a Roo docstring into ordered lookup documentation data.
 
-  Args:
-  - `text`: Docstring text from a `def` or `defun` form.
-  - `param-names`: Actual parameter names accepted by the documented signature.
+   Args:
+   - `text`: Docstring text from a `def` or `defun` form.
+   - `param-names`: Actual parameter names accepted by the documented signature.
 
-  Returns:
-  Documentation fields plus parsed parameter and return data used to construct
-  the signature."
+   Returns:
+   Documentation fields plus parsed parameter and return data used to construct
+   the signature."
   [text param-names]
   (let [state (-> (reduce (split text "\n")
                           {:summary nil

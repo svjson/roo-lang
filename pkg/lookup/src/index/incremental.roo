@@ -42,13 +42,13 @@
 (defun published-contribution
   "Remove incremental path bookkeeping from a source contribution.
 
-  Args:
-  - `contribution`: Persisted contribution containing `:path` and
+   Args:
+   - `contribution`: Persisted contribution containing `:path` and
     `:index-path` identities.
 
-  Returns:
-  A contribution whose `:path` is package-relative and which contains no
-  `:index-path` field."
+   Returns:
+   A contribution whose `:path` is package-relative and which contains no
+   `:index-path` field."
   [contribution]
   (-> contribution
       (assoc :path (:index-path contribution))
@@ -258,11 +258,11 @@
 (defun index-with-state
   "Update or initialize a dynamic lookup index state store.
 
-  Args:
-  - `options`: Parsed index command options.
+   Args:
+   - `options`: Parsed index command options.
 
-  Returns:
-  Published manifest, optional snapshot, and revision delta."
+   Returns:
+   Published manifest, optional snapshot, and revision delta."
   [options]
   (let [metadata INDEX-METADATA
         state-dir (path/canonical (:state options))

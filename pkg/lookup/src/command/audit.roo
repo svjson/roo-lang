@@ -7,11 +7,11 @@
 (defun audit-index!
   "Load or build the symbol index selected by audit options.
 
-  Args:
-  - `options`: Audit options containing `:input`, source roots, and exclusions.
+   Args:
+   - `options`: Audit options containing `:input`, source roots, and exclusions.
 
-  Returns:
-  A Roo symbol index artifact. Raises an error when the input does not exist."
+   Returns:
+   A Roo symbol index artifact. Raises an error when the input does not exist."
   [{:keys [input] :as options}]
   (cond
     (io/file? input)
@@ -37,11 +37,11 @@
 (defun diagnostic-extra
   "Format optional signature and parameter context for an audit diagnostic.
 
-  Args:
-  - `diagnostic`: One audit diagnostic map.
+   Args:
+   - `diagnostic`: One audit diagnostic map.
 
-  Returns:
-  A bracketed context suffix, or an empty string when no context is present."
+   Returns:
+   A bracketed context suffix, or an empty string when no context is present."
   [diagnostic]
   (cond
     (and (:signature diagnostic)
@@ -60,11 +60,11 @@
 (defun diagnostic-line
   "Render one audit diagnostic as a text line.
 
-  Args:
-  - `diagnostic`: One audit diagnostic map.
+   Args:
+   - `diagnostic`: One audit diagnostic map.
 
-  Returns:
-  A human-readable diagnostic string."
+   Returns:
+   A human-readable diagnostic string."
   [diagnostic]
   (str (name (:severity diagnostic))
        " "
@@ -78,11 +78,11 @@
 (defun text-lines
   "Render an audit result as text output.
 
-  Args:
-  - `result`: Roo lookup-audit artifact.
+   Args:
+   - `result`: Roo lookup-audit artifact.
 
-  Returns:
-  A vector of human-readable audit output lines."
+   Returns:
+   A vector of human-readable audit output lines."
   [result]
   (let [diagnostics (:diagnostics result)
         diagnostic-count (count diagnostics)]
@@ -102,13 +102,13 @@
 (defun execute!
   "Audit the selected index or source input and emit the requested format.
 
-  Args:
-  - `context`: CLI invocation context; audit execution does not inspect it.
-  - `options`: Validated audit command options.
+   Args:
+   - `context`: CLI invocation context; audit execution does not inspect it.
+   - `options`: Validated audit command options.
 
-  Returns:
-  The Roo lookup-audit artifact. Raises a process failure when its configured
-  threshold is reached."
+   Returns:
+   The Roo lookup-audit artifact. Raises a process failure when its configured
+   threshold is reached."
   [_context options]
   (let [result (audit/symbol-index (audit-index! options) options)
         output (case (:format options)

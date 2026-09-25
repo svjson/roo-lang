@@ -9,22 +9,22 @@
 (defun read-manifest!
   "Read a package manifest from a package directory.
 
-  Args:
-  - `package-dir`: Package root containing `package.edn`.
+   Args:
+   - `package-dir`: Package root containing `package.edn`.
 
-  Returns:
-  The parsed package manifest map."
+   Returns:
+   The parsed package manifest map."
   [package-dir]
   (io/slurp-edn! (io/join-path package-dir "package.edn")))
 
 (defun package-info
   "Build package metadata for lookup indexes.
 
-  Args:
-  - `manifest`: Parsed package manifest map.
+   Args:
+   - `manifest`: Parsed package manifest map.
 
-  Returns:
-  A map with package `:name`, `:version`, and `:description`."
+   Returns:
+   A map with package `:name`, `:version`, and `:description`."
   [manifest]
   {:name (str (:name manifest))
    :version (:version manifest)
@@ -33,11 +33,11 @@
 (defun package-load-roots
   "Return the effective production source roots declared by a manifest.
 
-  Args:
-  - `manifest`: Parsed package manifest map.
+   Args:
+   - `manifest`: Parsed package manifest map.
 
-  Returns:
-  An ordered vector containing explicit load roots and uncovered namespace-root paths."
+   Returns:
+   An ordered vector containing explicit load roots and uncovered namespace-root paths."
   [manifest]
   (let [roots (map (if (and (nil? (:load-roots manifest))
                             (empty? (:namespace-roots manifest)))
@@ -62,11 +62,11 @@
 (defun source-file?
   "Test whether a path names a Roo source file.
 
-  Args:
-  - `path`: File path to inspect.
+   Args:
+   - `path`: File path to inspect.
 
-  Returns:
-  `true` when the path extension is `.roo`; otherwise `false`."
+   Returns:
+   `true` when the path extension is `.roo`; otherwise `false`."
   [path]
   (= ".roo" (io/extension path)))
 
@@ -83,12 +83,12 @@
 (defun source-entry-for-index
   "Read one source file into an index under a separately supplied source path.
 
-  Args:
-  - `path`: Filesystem path used to read the Roo source file.
-  - `index-path`: Path recorded in the generated index.
+   Args:
+   - `path`: Filesystem path used to read the Roo source file.
+   - `index-path`: Path recorded in the generated index.
 
-  Returns:
-  A map containing normalized `:path` and parsed top-level `:forms`."
+   Returns:
+   A map containing normalized `:path` and parsed top-level `:forms`."
   [path index-path]
   (let [index-path (io/normalize-path index-path)]
     {:path index-path
@@ -99,23 +99,23 @@
 (defun source-entry
   "Read one source file into a source-form index entry.
 
-  Args:
-  - `path`: Roo source file path.
+   Args:
+   - `path`: Roo source file path.
 
-  Returns:
-  A map containing normalized `:path` and parsed top-level `:forms`."
+   Returns:
+   A map containing normalized `:path` and parsed top-level `:forms`."
   [path]
   (source-entry-for-index path path))
 
 (defun package-source-files
   "Find all Roo source files declared by a package manifest.
 
-  Args:
-  - `package-dir`: Package root containing the source roots.
-  - `manifest`: Parsed package manifest map.
+   Args:
+   - `package-dir`: Package root containing the source roots.
+   - `manifest`: Parsed package manifest map.
 
-  Returns:
-  A sorted vector of source file paths."
+   Returns:
+   A sorted vector of source file paths."
   [package-dir manifest]
   (sort (flat-map (package-load-roots manifest)
                   (fn [root]
@@ -129,11 +129,11 @@
 (defun package-forms
   "Read the Roo forms belonging to a package.
 
-  Args:
-  - `package-dir`: Package root containing `package.edn`.
+   Args:
+   - `package-dir`: Package root containing `package.edn`.
 
-  Returns:
-  Package metadata and parsed Roo source entries."
+   Returns:
+   Package metadata and parsed Roo source entries."
   [package-dir]
   (let [manifest (read-manifest! package-dir)]
     {:package (package-info manifest)
@@ -143,13 +143,13 @@
 (defun extract-pkg-symbols
   "Extract the symbols and namespaces belonging to a package and extra roots.
 
-  Args:
-  - `package-dir`: Package root containing `package.edn`.
-  - `roots`: Additional native source roots.
-  - `excludes`: Paths excluded from additional roots.
+   Args:
+   - `package-dir`: Package root containing `package.edn`.
+   - `roots`: Additional native source roots.
+   - `excludes`: Paths excluded from additional roots.
 
-  Returns:
-  Package metadata, source paths, namespaces, and symbols."
+   Returns:
+   Package metadata, source paths, namespaces, and symbols."
   [package-dir roots excludes]
   (let [forms (package-forms package-dir)
         package-name (:name (:package forms))
@@ -170,12 +170,12 @@
 (defun root-symbols
   "Extract symbols and namespaces from generic native source roots.
 
-  Args:
-  - `options`: Map containing `:roots`, `:excludes`, `:extractors`, and
+   Args:
+   - `options`: Map containing `:roots`, `:excludes`, `:extractors`, and
     optional `:package` metadata.
 
-  Returns:
-  Normalized roots and excludes, source paths, namespaces, and symbols."
+   Returns:
+   Normalized roots and excludes, source paths, namespaces, and symbols."
   [options]
   (let [roots (:roots options)
         excludes (:excludes options)
@@ -200,13 +200,13 @@
 (defun roo-contribution
   "Index one Roo source as a replaceable package contribution.
 
-  Args:
-  - `package-dir`: Package root containing the source.
-  - `package-name`: Package name attached to extracted symbols.
-  - `source-path`: Absolute Roo source path.
+   Args:
+   - `package-dir`: Package root containing the source.
+   - `package-name`: Package name attached to extracted symbols.
+   - `source-path`: Absolute Roo source path.
 
-  Returns:
-  A contribution containing the source's namespaces and symbols."
+   Returns:
+   A contribution containing the source's namespaces and symbols."
   [package-dir package-name source-path]
   (let [index-path (path/package-relative package-dir source-path)
         source (source-entry-for-index source-path index-path)
@@ -219,12 +219,12 @@
 (defun native-contributions
   "Index native package sources and group results by owning source path.
 
-  Args:
-  - `package-dir`: Package root containing the native source declarations.
-  - `package-name`: Package name attached to extracted entries.
+   Args:
+   - `package-dir`: Package root containing the native source declarations.
+   - `package-name`: Package name attached to extracted entries.
 
-  Returns:
-  Source contributions in stable package-relative path order."
+   Returns:
+   Source contributions in stable package-relative path order."
   [package-dir package-name]
   (let [paths (native/package-files package-dir)
         entries (native/package-entries! package-dir)
@@ -263,12 +263,12 @@
 (defun package-contributions
   "Build independently replaceable Roo and native package contributions.
 
-  Args:
-  - `package-dir`: Package root containing the indexed sources.
-  - `package`: Package metadata attached to extracted entries.
+   Args:
+   - `package-dir`: Package root containing the indexed sources.
+   - `package`: Package metadata attached to extracted entries.
 
-  Returns:
-  Roo and native contributions in source order."
+   Returns:
+   Roo and native contributions in source order."
   [package-dir package]
   (let [manifest (read-manifest! package-dir)
         package-name (:name package)]
@@ -279,11 +279,11 @@
 (defun package-inputs
   "Discover the current Roo and native package input paths.
 
-  Args:
-  - `package-dir`: Package root containing the indexed sources.
+   Args:
+   - `package-dir`: Package root containing the indexed sources.
 
-  Returns:
-  A map containing `:roo` and `:native` source paths."
+   Returns:
+   A map containing `:roo` and `:native` source paths."
   [package-dir]
   (let [manifest (read-manifest! package-dir)]
     {:roo (package-source-files package-dir manifest)

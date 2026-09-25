@@ -13,11 +13,11 @@
 (defun source-namespace-entry
   "Extract a namespace entry from a source-form index entry.
 
-  Args:
-  - `source`: Source-form index entry with parsed top-level forms.
+   Args:
+   - `source`: Source-form index entry with parsed top-level forms.
 
-  Returns:
-  A namespace map when the source contains an `ns` form; otherwise `nil`."
+   Returns:
+   A namespace map when the source contains an `ns` form; otherwise `nil`."
   [source]
   (when-let [entry (find-first (:forms source)
                                (fn [entry]
@@ -84,12 +84,12 @@
 (defun function-signature
   "Build lookup signature data for a Roo function.
 
-  Args:
-  - `name`: Function name.
-  - `raw-params`: Roo parameter vector from a `defun` form.
+   Args:
+   - `name`: Function name.
+   - `raw-params`: Roo parameter vector from a `defun` form.
 
-  Returns:
-  A signature map with display text, parameters, and arity."
+   Returns:
+   A signature map with display text, parameters, and arity."
   [name raw-params]
   (let [params (params-info raw-params)]
     {:display (signature-display name raw-params)
@@ -171,12 +171,12 @@
 (defun source-symbols
   "Extract top-level symbols from a source-form index entry.
 
-  Args:
-  - `package`: Package name used for symbol index entries.
-  - `source`: Source-form index entry with parsed top-level forms.
+   Args:
+   - `package`: Package name used for symbol index entries.
+   - `source`: Source-form index entry with parsed top-level forms.
 
-  Returns:
-  A vector of lookup symbol entries for supported top-level forms."
+   Returns:
+   A vector of lookup symbol entries for supported top-level forms."
   [package source]
   (let [namespace (source-namespace-name source)]
     (keep (:forms source)

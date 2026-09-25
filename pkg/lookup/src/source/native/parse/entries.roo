@@ -40,20 +40,20 @@
 (defun package-files
   "Find native source and header files declared by a package.
 
-  For each `:native-libraries` entry, scans `:source` when declared,
-  otherwise `:path`. `:path` names where the *compiled* payload lives
-  (what `loom install` copies) - for a package whose native source lives
-  alongside its build output, that's also where the source is, so `:path`
-  doubles as a reasonable default. A package with its own pre-existing
-  layout (source not under the same directory as the compiled artifact)
-  declares `:source` explicitly to override it - a vector of paths, since
-  headers and implementation commonly live in two separate trees.
+   For each `:native-libraries` entry, scans `:source` when declared,
+   otherwise `:path`. `:path` names where the *compiled* payload lives
+   (what `loom install` copies) - for a package whose native source lives
+   alongside its build output, that's also where the source is, so `:path`
+   doubles as a reasonable default. A package with its own pre-existing
+   layout (source not under the same directory as the compiled artifact)
+   declares `:source` explicitly to override it - a vector of paths, since
+   headers and implementation commonly live in two separate trees.
 
-  Args:
-  - `package-dir`: Package root containing `package.edn`.
+   Args:
+   - `package-dir`: Package root containing `package.edn`.
 
-  Returns:
-  A sorted vector of native source/header file paths."
+   Returns:
+   A sorted vector of native source/header file paths."
   [package-dir]
   (let [manifest (io/slurp-edn! (io/join-path package-dir "package.edn"))]
     (sort

@@ -40,12 +40,12 @@
 (defun annotation
   "Parse an explicit Roo symbol annotation from a native block comment.
 
-  Args:
-  - `text`: Complete native block-comment text.
+   Args:
+   - `text`: Complete native block-comment text.
 
-  Returns:
-  The annotated symbol identity and kind, or `nil` when the annotation is
-  incomplete or invalid."
+   Returns:
+   The annotated symbol identity and kind, or `nil` when the annotation is
+   incomplete or invalid."
   [text]
   (let [comment-lines (lines text)
         qualified-name (find-first
@@ -74,11 +74,11 @@
 (defun namespace-annotation
   "Parse an explicit Roo namespace annotation from a native block comment.
 
-  Args:
-  - `text`: Complete native block-comment text.
+   Args:
+   - `text`: Complete native block-comment text.
 
-  Returns:
-  The annotated namespace name, or `nil` when none is declared."
+   Returns:
+   The annotated namespace name, or `nil` when none is declared."
   [text]
   (when-let [name (find-first
                     (keep (lines text)
@@ -397,12 +397,12 @@
 (defun parse
   "Parse a Roo native C++ documentation comment.
 
-  Args:
-  - `text`: Complete native block-comment text.
+   Args:
+   - `text`: Complete native block-comment text.
 
-  Returns:
-  Ordered documentation fields and internal per-signature documentation used by
-  native symbol normalization."
+   Returns:
+   Ordered documentation fields and internal per-signature documentation used by
+   native symbol normalization."
   [text]
   (let [state (-> (reduce (lines text)
                           {:summary nil

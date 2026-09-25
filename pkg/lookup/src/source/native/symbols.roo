@@ -164,12 +164,12 @@
 (defun namespaces
   "Build lookup namespace entries from explicit native namespace annotations.
 
-  Args:
-  - `package`: Optional package name added to each namespace entry.
-  - `native-entries`: Extracted native comment entries.
+   Args:
+   - `package`: Optional package name added to each namespace entry.
+   - `native-entries`: Extracted native comment entries.
 
-  Returns:
-  A vector of distinct native namespace entries."
+   Returns:
+   A vector of distinct native namespace entries."
   [package native-entries]
   (:namespaces
     (reduce native-entries

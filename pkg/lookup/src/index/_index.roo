@@ -4,12 +4,12 @@
 (defun source-form-index
   "Build a source-form index for a package.
 
-  Args:
-  - `package-dir`: Package root containing `package.edn`.
+   Args:
+   - `package-dir`: Package root containing `package.edn`.
 
-  Returns:
-  A `:roo/source-forms` index map with package metadata and parsed top-level
-  forms."
+   Returns:
+   A `:roo/source-forms` index map with package metadata and parsed top-level
+   forms."
   [package-dir]
   (let [forms (source/package-forms package-dir)]
     {:format :roo/source-forms
@@ -33,15 +33,15 @@
 (defun symbol-index
   "Build a symbol index for a package.
 
-  The symbol index includes namespace entries, top-level `def` and `defun`
-  symbols, function signatures, source locations, Roo docstrings, and package
-  native documentation when present.
+   The symbol index includes namespace entries, top-level `def` and `defun`
+   symbols, function signatures, source locations, Roo docstrings, and package
+   native documentation when present.
 
-  Args:
-  - `package-dir`: Package root containing `package.edn`.
+   Args:
+   - `package-dir`: Package root containing `package.edn`.
 
-  Returns:
-  A `:roo/symbol-index` map for editor lookup and documentation generation."
+   Returns:
+   A `:roo/symbol-index` map for editor lookup and documentation generation."
   [package-dir]
   (symbol-index-with-roots package-dir [] []))
 
@@ -49,12 +49,12 @@
 (defun root-index
   "Build a symbol index from generic roots.
 
-  Args:
-  - `options`: Map containing `:roots`, `:excludes`, `:extractors`, and
+   Args:
+   - `options`: Map containing `:roots`, `:excludes`, `:extractors`, and
     optional `:package` metadata.
 
-  Returns:
-  A `:roo/symbol-index` map."
+   Returns:
+   A `:roo/symbol-index` map."
   [options]
   (let [symbols (source/root-symbols options)]
     {:format :roo/symbol-index
@@ -71,11 +71,11 @@
 (defun explicit-package
   "Return explicit package metadata from OPTIONS.
 
-  Args:
-  - `options`: Parsed lookup index options.
+   Args:
+   - `options`: Parsed lookup index options.
 
-  Returns:
-  Package metadata map, or nil when no package name was provided."
+   Returns:
+   Package metadata map, or nil when no package name was provided."
   [options]
   (when-let [name (:package-name options)]
     {:name name
@@ -127,12 +127,12 @@
 (defun index-with-extractors
   "Build an index using the requested extractors.
 
-  Args:
-  - `package-dir`: Package root containing `package.edn`.
-  - `extractors`: Vector containing `:forms`, `:symbols`, or both.
+   Args:
+   - `package-dir`: Package root containing `package.edn`.
+   - `extractors`: Vector containing `:forms`, `:symbols`, or both.
 
-  Returns:
-  A source-form index, a symbol index, or a combined `:roo/index` map."
+   Returns:
+   A source-form index, a symbol index, or a combined `:roo/index` map."
   [package-dir extractors]
   (let [forms? (contains? extractors :forms)
         symbols? (contains? extractors :symbols)]
