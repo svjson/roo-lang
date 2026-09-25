@@ -21,6 +21,13 @@ if(NOT EXISTS "${manifest_path}")
   )
 endif()
 
+set(symbol_index_path "${ROO_ARTIFACT_DIR}/symbols.edn")
+if(NOT EXISTS "${symbol_index_path}")
+  message(FATAL_ERROR
+    "Package artifact '${ROO_ARTIFACT_PACKAGE}' has no symbols.edn: ${ROO_ARTIFACT_DIR}"
+  )
+endif()
+
 file(READ "${manifest_path}" manifest)
 string(REGEX MATCH
   ":name[ \t\r\n]+\"?([-A-Za-z0-9_.]+)\"?"

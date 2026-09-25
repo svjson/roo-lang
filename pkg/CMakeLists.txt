@@ -20,6 +20,12 @@ set(ROO_PACKAGE_ARTIFACT_DIR
   "Directory containing install-ready Roo package inputs for Loom."
 )
 
+set(ROO_PACKAGE_INDEX_DIR
+  "${CMAKE_BINARY_DIR}/indexes/packages"
+  CACHE PATH
+  "Directory containing source-generated Roo package indexes."
+)
+
 add_subdirectory(proof)
 add_subdirectory(i18n)
 add_subdirectory(loom)
@@ -52,6 +58,8 @@ function(roo_add_stage_package_target package_name)
   set(package_source_dir "${CMAKE_CURRENT_SOURCE_DIR}/${package_name}")
   set(package_stage_dir "${ROO_PACKAGE_STAGE_DIR}/${package_name}")
   set(package_artifact_dir "${ROO_PACKAGE_ARTIFACT_DIR}/${package_name}")
+  set(package_index_dir "${ROO_PACKAGE_INDEX_DIR}/${package_name}")
+  set(package_index_path "${package_index_dir}/symbols.edn")
   set(package_artifact_destination "package-artifacts/${package_name}")
   set(package_artifact_component "RooPackageArtifact-${package_name}")
   set(package_target "stage_${package_name}_package")
@@ -68,6 +76,7 @@ function(roo_add_stage_package_target package_name)
   install(FILES
     "${package_source_dir}/package.edn"
     "${package_source_dir}/README.md"
+    "${package_index_path}"
     DESTINATION "${package_artifact_destination}"
     COMPONENT "${package_artifact_component}"
     EXCLUDE_FROM_ALL
@@ -154,6 +163,14 @@ function(roo_add_stage_package_target package_name)
   endif()
 
   add_custom_target(${package_artifact_target}
+    COMMAND ${CMAKE_COMMAND} -E rm -rf "${package_index_dir}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${package_index_dir}"
+    COMMAND $<TARGET_FILE:roo_cli>
+            "${ROO_PACKAGE_STAGE_DIR}/lookup"
+            index
+            --out
+            "${package_index_path}"
+            "${package_source_dir}"
     COMMAND ${CMAKE_COMMAND} -E rm -rf "${package_artifact_dir}"
     COMMAND ${CMAKE_COMMAND} -E env --unset=DESTDIR
             ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}"
@@ -227,6 +244,9 @@ add_dependencies(stage_voodoo_package stage_inpoots_package)
 get_property(package_artifact_targets GLOBAL
   PROPERTY ROO_PACKAGE_ARTIFACT_TARGETS
 )
+foreach(package_artifact_target IN LISTS package_artifact_targets)
+  add_dependencies(${package_artifact_target} stage_lookup_package)
+endforeach()
 add_custom_target(package_artifacts DEPENDS ${package_artifact_targets})
 
 add_custom_target(stage_packages
