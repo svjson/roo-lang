@@ -147,6 +147,56 @@
 
 
 
+;; lookup.index/validate
+
+(deftest validate/accepts-the-owning-package-index
+  (is (= []
+         (index/validate
+           {:format :roo/symbol-index
+            :version 1
+            :package {:name "sample" :version "1.0.0"}
+            :sources []
+            :namespaces []
+            :symbols []}
+           {:name 'sample :version "1.0.0"}))))
+
+(deftest validate/rejects-an-invalid-envelope-and-package
+  (is (= [{:kind :invalid-symbol-index
+           :field :format
+           :expected :roo/symbol-index
+           :actual :roo/source-forms}
+          {:kind :invalid-symbol-index
+           :field :version
+           :expected 1
+           :actual 2}
+          {:kind :invalid-symbol-index
+           :field :package-name
+           :expected "sample"
+           :actual "other"}
+          {:kind :invalid-symbol-index
+           :field :package-version
+           :expected "1.0.0"
+           :actual "2.0.0"}
+          {:kind :invalid-symbol-index
+           :field :sources
+           :expected :sequential
+           :actual "nil"}
+          {:kind :invalid-symbol-index
+           :field :namespaces
+           :expected :sequential
+           :actual "nil"}
+          {:kind :invalid-symbol-index
+           :field :symbols
+           :expected :sequential
+           :actual "nil"}]
+         (index/validate
+           {:format :roo/source-forms
+            :version 2
+            :package {:name "other" :version "2.0.0"}}
+           {:name 'sample :version "1.0.0"}))))
+
+
+
 ;; lookup.index/root-index
 
 (deftest root-index/builds-native-only-symbol-index-from-generic-root

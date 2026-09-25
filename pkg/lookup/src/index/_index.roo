@@ -45,6 +45,73 @@
   [package-dir]
   (symbol-index-with-roots package-dir [] []))
 
+(defun validate
+  "Validate SYMBOL-INDEX as the package index for PACKAGE.
+
+   Args:
+   - `symbol-index`: Parsed index artifact.
+   - `package`: Package metadata containing `:name` and `:version`.
+
+   Returns:
+   Diagnostics for an invalid envelope, collection shape, or package identity.
+   The vector is empty when SYMBOL-INDEX is valid."
+  [symbol-index package]
+  (if (not (map? symbol-index))
+    [{:kind :invalid-symbol-index
+      :field :index
+      :expected :map
+      :actual (type-of symbol-index)}]
+    (let [index-package (:package symbol-index)]
+      (cond-> []
+
+        (not= :roo/symbol-index (:format symbol-index))
+        (append {:kind :invalid-symbol-index
+                 :field :format
+                 :expected :roo/symbol-index
+                 :actual (:format symbol-index)})
+
+        (not= 1 (:version symbol-index))
+        (append {:kind :invalid-symbol-index
+                 :field :version
+                 :expected 1
+                 :actual (:version symbol-index)})
+
+        (and (map? index-package) (not= (str (:name package)) (:name index-package)))
+        (append {:kind :invalid-symbol-index
+                 :field :package-name
+                 :expected (str (:name package))
+                 :actual (:name index-package)})
+
+        (and (map? index-package) (not= (:version package) (:version index-package)))
+        (append {:kind :invalid-symbol-index
+                 :field :package-version
+                 :expected (:version package)
+                 :actual (:version index-package)})
+
+        (not (map? index-package))
+        (append {:kind :invalid-symbol-index
+                 :field :package
+                 :expected :map
+                 :actual (type-of index-package)})
+
+        (not (sequential? (:sources symbol-index)))
+        (append {:kind :invalid-symbol-index
+                 :field :sources
+                 :expected :sequential
+                 :actual (type-of (:sources symbol-index))})
+
+        (not (sequential? (:namespaces symbol-index)))
+        (append {:kind :invalid-symbol-index
+                 :field :namespaces
+                 :expected :sequential
+                 :actual (type-of (:namespaces symbol-index))})
+
+        (not (sequential? (:symbols symbol-index)))
+        (append {:kind :invalid-symbol-index
+                 :field :symbols
+                 :expected :sequential
+                 :actual (type-of (:symbols symbol-index))})))))
+
 
 (defun root-index
   "Build a symbol index from generic roots.
