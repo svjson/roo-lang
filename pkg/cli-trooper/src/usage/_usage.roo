@@ -8,11 +8,11 @@
 (defun format-flag-name
   "Format one or more flag spellings for usage output.
 
-  Args:
-  - `flag`: A flag spelling string or a sequence of alias spellings.
+   Args:
+   - `flag`: A flag spelling string or a sequence of alias spellings.
 
-  Returns:
-  A dashed flag string, or a comma-separated string for multiple aliases."
+   Returns:
+   A dashed flag string, or a comma-separated string for multiple aliases."
   [flag]
   (cond
     (and (string? flag) (not (string/starts-with? flag "-")))
@@ -27,12 +27,12 @@
 (defun format-flag-arg
   "Resolve the value label displayed for a flag specification.
 
-  Args:
-  - `flag-spec`: A canonical flag specification, or supported prototype
+   Args:
+   - `flag-spec`: A canonical flag specification, or supported prototype
     shorthand.
 
-  Returns:
-  The value label string, or `nil` for a boolean flag."
+   Returns:
+   The value label string, or `nil` for a boolean flag."
   [flag-spec]
   (cond
     (= :flag flag-spec)
@@ -55,12 +55,12 @@
 (defun format-positional
   "Format a primitive positional declaration for usage output.
 
-  Args:
-  - `pos`: A canonical positional specification, or supported prototype
+   Args:
+   - `pos`: A canonical positional specification, or supported prototype
     shorthand.
 
-  Returns:
-  A usage string using angle brackets and, when optional, square brackets."
+   Returns:
+   A usage string using angle brackets and, when optional, square brackets."
   [pos]
   (let [pos-arg (str "<"
                      (cond
@@ -87,13 +87,13 @@
 (defun format-flag
   "Format a complete flag declaration for usage output.
 
-  Args:
-  - `flag`: A canonical sequence of flag spellings.
-  - `spec`: The canonical flag specification for those spellings.
+   Args:
+   - `flag`: A canonical sequence of flag spellings.
+   - `spec`: The canonical flag specification for those spellings.
 
-  Returns:
-  A usage fragment including aliases, value label, requiredness, and
-  repeatability."
+   Returns:
+   A usage fragment including aliases, value label, requiredness, and
+   repeatability."
   [flag spec]
   (let [f (format-flag-name flag)
         f-arg (format-flag-arg spec)
@@ -115,13 +115,13 @@
 (defun command-string
   "Build the one-line usage form for a command.
 
-  Args:
-  - `application`: The application name shown at the start of the line.
-  - `cmd`: A normalized root or command state containing positionals and flags,
+   Args:
+   - `application`: The application name shown at the start of the line.
+   - `cmd`: A normalized root or command state containing positionals and flags,
     plus `:command` for a named command.
 
-  Returns:
-  A single usage string for the root state or command."
+   Returns:
+   A single usage string for the root state or command."
   [application cmd]
   (apply join
          (flatten [" "
@@ -143,12 +143,12 @@
 (defun usage-string
   "Build application usage lines from canonical configuration.
 
-  Args:
-  - `config`: A canonical cli-trooper configuration model.
+   Args:
+   - `config`: A canonical cli-trooper configuration model.
 
-  Returns:
-  A sequence containing the application description, a blank line, and command
-  usage lines prefixed with `Usage: ` and its continuation indentation."
+   Returns:
+   A sequence containing the application description, a blank line, and command
+   usage lines prefixed with `Usage: ` and its continuation indentation."
   [{:keys [application description commands] :as config}]
   (concat
    [(str application ": " description)]

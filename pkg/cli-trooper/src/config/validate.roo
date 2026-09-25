@@ -4,13 +4,13 @@
 (defun validate-flag-entry
   "Validate every spelling in one canonical flag entry.
 
-  Args:
-  - `state`: Validation state for one root or command flag map.
-  - `names`: The canonical spellings declared by the flag.
-  - `spec`: The canonical flag specification containing its destination.
+   Args:
+   - `state`: Validation state for one root or command flag map.
+   - `names`: The canonical spellings declared by the flag.
+   - `spec`: The canonical flag specification containing its destination.
 
-  Returns:
-  Validation state with the spellings recorded and collisions appended."
+   Returns:
+   Validation state with the spellings recorded and collisions appended."
   [state names spec]
   (reduce names
           state
@@ -27,12 +27,12 @@
 (defun flag-errors
   "Find spelling collisions in a canonical flag map.
 
-  Args:
-  - `command`: The owning command literal, or `nil` for root flags.
-  - `flags`: A canonical flag map.
+   Args:
+   - `command`: The owning command literal, or `nil` for root flags.
+   - `flags`: A canonical flag map.
 
-  Returns:
-  A vector of structured `:duplicate-flag-name` diagnostics."
+   Returns:
+   A vector of structured `:duplicate-flag-name` diagnostics."
   [command flags]
   (:errors
    (reduce-kv flags
@@ -44,12 +44,12 @@
 (defun input-flag-errors
   "Find flag collisions that would be hidden by canonical map association.
 
-  Args:
-  - `command`: The owning command literal, or `nil` for root flags.
-  - `flags`: A supplied flag declaration map.
+   Args:
+   - `command`: The owning command literal, or `nil` for root flags.
+   - `flags`: A supplied flag declaration map.
 
-  Returns:
-  A vector of structured `:duplicate-flag-name` diagnostics."
+   Returns:
+   A vector of structured `:duplicate-flag-name` diagnostics."
   [command flags]
   (:errors
    (reduce-kv flags
@@ -65,11 +65,11 @@
 (defun missing-mixin-errors
   "Find commands that reference undeclared mixins.
 
-  Args:
-  - `config`: The supplied application configuration.
+   Args:
+   - `config`: The supplied application configuration.
 
-  Returns:
-  A vector of structured `:unknown-mixin` diagnostics."
+   Returns:
+   A vector of structured `:unknown-mixin` diagnostics."
   [config]
   (reduce-kv (:commands config)
              []
@@ -91,11 +91,11 @@
 (defun input-errors
   "Validate concerns that must be detected before shorthand is discarded.
 
-  Args:
-  - `config`: The supplied application configuration.
+   Args:
+   - `config`: The supplied application configuration.
 
-  Returns:
-  A sequence of unknown-mixin and supplied flag-collision diagnostics."
+   Returns:
+   A sequence of unknown-mixin and supplied flag-collision diagnostics."
   [config]
   (concat (missing-mixin-errors config)
           (input-flag-errors nil (:flags config))
@@ -108,11 +108,11 @@
 (defun model-errors
   "Validate flag-name ownership in a normalized configuration model.
 
-  Args:
-  - `config`: The canonical application configuration.
+   Args:
+   - `config`: The canonical application configuration.
 
-  Returns:
-  A sequence of root and command flag-collision diagnostics."
+   Returns:
+   A sequence of root and command flag-collision diagnostics."
   [config]
   (concat (flag-errors nil (:flags config))
           (reduce-kv (:commands config)

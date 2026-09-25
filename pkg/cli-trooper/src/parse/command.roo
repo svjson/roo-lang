@@ -10,8 +10,8 @@
 (defun command-flag
   "Find a command-shaped flag declaration matching one argument.
 
-  An assigned long spelling also matches so command selection can report that
-  the terminal flag does not accept a value.
+   An assigned long spelling also matches so command selection can report that
+   the terminal flag does not accept a value.
 
    Args:
    - `flags`: An applicable canonical flag map.

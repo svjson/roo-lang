@@ -3,13 +3,13 @@
 (defun normalize
   "Expand one primitive positional declaration to the canonical shape.
 
-  Args:
-  - `positional`: A supplied primitive positional declaration.
+   Args:
+   - `positional`: A supplied primitive positional declaration.
 
-  Returns:
-  A canonical positional map with explicit type, cardinality, and default,
-  plus a destination when one can be inferred. An explicit default may be a
-  literal value or a resolver function accepting the available options map."
+   Returns:
+   A canonical positional map with explicit type, cardinality, and default,
+   plus a destination when one can be inferred. An explicit default may be a
+   literal value or a resolver function accepting the available options map."
   [positional]
   (let [expanded (cond
                    (string? positional) {:type :string

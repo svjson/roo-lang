@@ -9,13 +9,13 @@
 (defun consume
   "Apply one argument to the current parser state.
 
-  Args:
-  - `selection`: The selected command, literal, and argument index.
-  - `state`: The current argument parser state.
-  - `arg`: The raw argument to interpret.
+   Args:
+   - `selection`: The selected command, literal, and argument index.
+   - `state`: The current argument parser state.
+   - `arg`: The raw argument to interpret.
 
-  Returns:
-  Parser state with the argument interpreted and `:arg-index` advanced."
+   Returns:
+   Parser state with the argument interpreted and `:arg-index` advanced."
   [selection state arg]
   (let [command (or (:source-command selection)
                     (:command selection))

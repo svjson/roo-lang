@@ -8,16 +8,16 @@
 (defun lines
   "Build help output for one command level.
 
-  Args:
-  - `config`: A canonical cli-trooper configuration model.
-  - `command-path`: The ordinary command path whose attached help declaration
+   Args:
+   - `config`: A canonical cli-trooper configuration model.
+   - `command-path`: The ordinary command path whose attached help declaration
     was selected. Use an empty sequence for application-level help. The current
     parser supports at most one command in this path.
 
-  Returns:
-  A sequence of help lines from the selected level's configured `:before`,
-  generated or custom `:output`, and `:after` sections. Returns an empty
-  sequence when help is not attached at that level."
+   Returns:
+   A sequence of help lines from the selected level's configured `:before`,
+   generated or custom `:output`, and `:after` sections. Returns an empty
+   sequence when help is not attached at that level."
   [config command-path]
   (let [command-name (head command-path)
         command (get-in config [:commands command-name])
@@ -61,16 +61,16 @@
 (defun run!
   "Print help for a command-shaped help invocation.
 
-  Args:
-  - `context`: The invocation context augmented with the canonical model under
+   Args:
+   - `context`: The invocation context augmented with the canonical model under
     `:cli-trooper/config` and selected command identity under
     `:cli-trooper/command`. An optional `:cli-trooper/print!` function replaces
     the default line printer.
-  - `options`: The fully resolved invocation options; help output does not use
+   - `options`: The fully resolved invocation options; help output does not use
     them directly.
 
-  Returns:
-  The help lines after printing them."
+   Returns:
+   The help lines after printing them."
   [context options]
   (let [command (:cli-trooper/command context)
         command-path (if (sequential? command)

@@ -7,19 +7,19 @@
 (defun resolve
   "Resolve pending defaults into canonical command option order.
 
-  Args:
-  - `spec`: The selected canonical command specification.
-  - `options`: Values successfully captured from the argument sequence.
-  - `defaults`: Pending declaration defaults and invocation options whose
+   Args:
+   - `spec`: The selected canonical command specification.
+   - `options`: Values successfully captured from the argument sequence.
+   - `defaults`: Pending declaration defaults and invocation options whose
     destinations were not claimed by explicit arguments. Declaration resolver
     functions receive the captured options and every pending literal.
-  - `supplied`: Destinations whose pending values came from invocation options
+   - `supplied`: Destinations whose pending values came from invocation options
     rather than the canonical declaration.
 
-  Returns:
-  A flat options map containing captured values and resolved defaults in
-  canonical declaration order. A claimed destination without a captured value
-  is omitted."
+   Returns:
+   A flat options map containing captured values and resolved defaults in
+   canonical declaration order. A claimed destination without a captured value
+   is omitted."
   [spec options defaults supplied]
   (let [declarations
         (concat (reduce-kv (:flags spec)

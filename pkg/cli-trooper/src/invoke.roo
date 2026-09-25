@@ -7,13 +7,13 @@
 (defun command-flag-execution
   "Resolve a command-shaped flag execution function by command identity.
 
-  Args:
-  - `flags`: A canonical flag map.
-  - `command`: The command identity selected by a command-shaped flag.
+   Args:
+   - `flags`: A canonical flag map.
+   - `command`: The command identity selected by a command-shaped flag.
 
-  Returns:
-  The declared `:execute!` function, or `nil` when no matching command-shaped
-  flag carries one."
+   Returns:
+   The declared `:execute!` function, or `nil` when no matching command-shaped
+   flag carries one."
   [flags command]
   (reduce-kv flags
              nil
@@ -27,14 +27,14 @@
 (defun resolve-execution
   "Resolve the execution function for a selected command identity.
 
-  Args:
-  - `config`: A canonical cli-trooper configuration model.
-  - `command`: The empty root path, an ordinary command identity, a root
+   Args:
+   - `config`: A canonical cli-trooper configuration model.
+   - `command`: The empty root path, an ordinary command identity, a root
     command-shaped flag identity, or a command path ending in a command-shaped
     flag identity.
 
-  Returns:
-  The selected `:execute!` function, or `nil` when the declaration has none."
+   Returns:
+   The selected `:execute!` function, or `nil` when the declaration has none."
   [config command]
   (cond
     (and (sequential? command) (empty? command))
@@ -56,20 +56,20 @@
 (defun run
   "Invoke the execution function selected by a successful parse result.
 
-  The function receives the caller context augmented with the canonical model
-  under `:cli-trooper/config` and the selected identity under
-  `:cli-trooper/command`, followed by the resolved options map. Parse failures
-  are returned unchanged and never execute a command.
+   The function receives the caller context augmented with the canonical model
+   under `:cli-trooper/config` and the selected identity under
+   `:cli-trooper/command`, followed by the resolved options map. Parse failures
+   are returned unchanged and never execute a command.
 
-  Args:
-  - `config`: A canonical cli-trooper configuration model.
-  - `context`: The CLI invocation context.
-  - `parsed`: A cli-trooper parse result.
+   Args:
+   - `config`: A canonical cli-trooper configuration model.
+   - `context`: The CLI invocation context.
+   - `parsed`: A cli-trooper parse result.
 
-  Returns:
-  The parse result with the execution value under `:result`, or with a
-  `:missing-command-execution` diagnostic when the selected command has no
-  `:execute!` function."
+   Returns:
+   The parse result with the execution value under `:result`, or with a
+   `:missing-command-execution` diagnostic when the selected command has no
+   `:execute!` function."
   [config context parsed]
   (if (not-empty? (:errors parsed))
     parsed

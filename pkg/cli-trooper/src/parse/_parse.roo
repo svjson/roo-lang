@@ -13,16 +13,16 @@
 (defun parse
   "Parse an argument sequence against a normalized cli-trooper configuration.
 
-  Args:
-  - `config`: A normalized cli-trooper configuration model.
-  - `args`: The CLI argument sequence to parse.
-  - `supplied-options`: Optional canonical option defaults supplied by the
+   Args:
+   - `config`: A normalized cli-trooper configuration model.
+   - `args`: The CLI argument sequence to parse.
+   - `supplied-options`: Optional canonical option defaults supplied by the
     invocation. Explicit arguments override these options.
 
-  Returns:
-  A map containing the selected `:command` identity, parsed `:options`, and
-  structured `:errors`. The command is `nil` and options are empty when command
-  selection fails."
+   Returns:
+   A map containing the selected `:command` identity, parsed `:options`, and
+   structured `:errors`. The command is `nil` and options are empty when command
+   selection fails."
   [config args & supplied-options &rest]
   (let [selection (command/select config args)
         command (:command selection)

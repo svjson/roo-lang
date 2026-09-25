@@ -9,13 +9,13 @@
 (defun declaration
   "Build one canonical help command flag declaration.
 
-  Args:
-  - `config`: Effective help configuration for the attachment level.
-  - `inherited?`: Whether descendant command states may inherit the flag.
+   Args:
+   - `config`: Effective help configuration for the attachment level.
+   - `inherited?`: Whether descendant command states may inherit the flag.
 
-  Returns:
-  A map containing normalized help flag names under `:names` and the canonical
-  command-shaped flag specification under `:spec`."
+   Returns:
+   A map containing normalized help flag names under `:names` and the canonical
+   command-shaped flag specification under `:spec`."
   [config inherited?]
   (let [names (flag/normalize-names (or (:names config) ["h" "help"]))]
     {:names names
@@ -30,15 +30,15 @@
 (defun apply
   "Attach configured help command flags to a canonical CLI model.
 
-  Args:
-  - `config`: A canonical CLI model whose `:features :help` entry optionally
+   Args:
+   - `config`: A canonical CLI model whose `:features :help` entry optionally
     configures help attachment and whose commands may carry local `:help`
     configuration.
 
-  Returns:
-  The canonical model with help command flags attached at the root and,
-  by default, every command level. Existing declarations with the exact same
-  canonical name vector take precedence."
+   Returns:
+   The canonical model with help command flags attached at the root and,
+   by default, every command level. Existing declarations with the exact same
+   canonical name vector take precedence."
   [config]
   (let [configured (get-in config [:features :help])]
     (if (= false configured)

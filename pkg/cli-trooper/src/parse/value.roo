@@ -7,19 +7,19 @@
 (defun convert
   "Validate and convert one raw argument according to a canonical value spec.
 
-  A `:delimiter` converts every separated part independently and returns their
-  values as a vector. When the specification also has an application-defined
-  `:parse` function, that function receives the converted vector; without a
-  delimiter it receives the raw argument. It must return the same
-  `{:value ...}` or `{:error ...}` result shape as this function.
+   A `:delimiter` converts every separated part independently and returns their
+   values as a vector. When the specification also has an application-defined
+   `:parse` function, that function receives the converted vector; without a
+   delimiter it receives the raw argument. It must return the same
+   `{:value ...}` or `{:error ...}` result shape as this function.
 
-  Args:
-  - `spec`: A canonical flag or positional value specification.
-  - `raw`: The raw CLI argument value.
+   Args:
+   - `spec`: A canonical flag or positional value specification.
+   - `raw`: The raw CLI argument value.
 
-  Returns:
-  A map containing the converted `:value`, or an `:error` describing why the
-  raw value is invalid."
+   Returns:
+   A map containing the converted `:value`, or an `:error` describing why the
+   raw value is invalid."
   [{:keys [delimiter parse] :as spec} raw]
   (cond
     delimiter

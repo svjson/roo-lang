@@ -9,11 +9,11 @@
 (defun positional?
   "Determine whether an argument has the prototype's positional token shape.
 
-  Args:
-  - `arg`: The CLI argument value to inspect.
+   Args:
+   - `arg`: The CLI argument value to inspect.
 
-  Returns:
-  A boolean indicating that `arg` is a string without a leading dash."
+   Returns:
+   A boolean indicating that `arg` is a string without a leading dash."
   [arg]
   (and (string? arg)
        (not (string/starts-with? arg "-"))))
@@ -21,15 +21,15 @@
 (defun consume
   "Capture one raw argument for the current primitive positional declaration.
 
-  Args:
-  - `state`: The current argument parser state.
-  - `command`: The selected command literal.
-  - `spec`: The selected canonical command specification.
-  - `arg`: The raw argument value to capture.
+   Args:
+   - `state`: The current argument parser state.
+   - `command`: The selected command literal.
+   - `spec`: The selected canonical command specification.
+   - `arg`: The raw argument value to capture.
 
-  Returns:
-  Parser state with the value or conversion diagnostic recorded and the
-  positional cursor advanced according to repetition."
+   Returns:
+   Parser state with the value or conversion diagnostic recorded and the
+   positional cursor advanced according to repetition."
   [state command spec arg]
   (if-let [positional (nth (:positional spec) (:positional-index state))]
     (let [destination (:destination positional)
@@ -66,15 +66,15 @@
 (defun finalize
   "Record required primitive positionals not reached before input ended.
 
-  Args:
-  - `state`: Parser state after every supplied argument has been consumed.
-  - `command`: The selected command literal.
-  - `spec`: The selected canonical command specification.
+   Args:
+   - `state`: Parser state after every supplied argument has been consumed.
+   - `command`: The selected command literal.
+   - `spec`: The selected canonical command specification.
 
-  Returns:
-  Parser state with one missing-positional diagnostic for each remaining
-  required positional declaration, including a required repeatable declaration
-  that captured no values."
+   Returns:
+   Parser state with one missing-positional diagnostic for each remaining
+   required positional declaration, including a required repeatable declaration
+   that captured no values."
   [state command spec]
   (reduce (slice (:positional spec) (:positional-index state))
           state

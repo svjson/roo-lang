@@ -5,14 +5,14 @@
 (defun mixed-flags
   "Compose inherited and command-local flag declarations.
 
-  Args:
-  - `config`: The supplied application configuration containing `:mixins`.
-  - `mixin`: The command's optional mixin identifier or sequence of identifiers.
-  - `flags`: The command-local supplied flag map.
+   Args:
+   - `config`: The supplied application configuration containing `:mixins`.
+   - `mixin`: The command's optional mixin identifier or sequence of identifiers.
+   - `flags`: The command-local supplied flag map.
 
-  Returns:
-  A supplied-shape flag map with mixins applied in declaration order and local
-  flags applied last."
+   Returns:
+   A supplied-shape flag map with mixins applied in declaration order and local
+   flags applied last."
   [config {:keys [mixin flags]}]
   (let [mixin-names (cond
                       (nil? mixin) []
@@ -29,13 +29,13 @@
 (defun normalize
   "Normalize one command while retaining unrecognized prototype metadata.
 
-  Args:
-  - `config`: The supplied application configuration.
-  - `name`: The command's literal name.
-  - `spec`: The supplied command specification.
+   Args:
+   - `config`: The supplied application configuration.
+   - `name`: The command's literal name.
+   - `spec`: The supplied command specification.
 
-  Returns:
-  A canonical command map with expanded flags and positionals and no `:mixin`."
+   Returns:
+   A canonical command map with expanded flags and positionals and no `:mixin`."
   [config name spec]
   (-> spec
       (dissoc :mixin)

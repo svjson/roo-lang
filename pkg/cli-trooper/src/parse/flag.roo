@@ -80,20 +80,20 @@
 (defun consume
   "Apply one flag-shaped argument to parser state.
 
-  Long flags may carry an assigned value after `=`. A constant flag rejects an
-  assigned value. An optional-value boolean stores `true` when no recognized
-  explicit value follows it.
+   Long flags may carry an assigned value after `=`. A constant flag rejects an
+   assigned value. An optional-value boolean stores `true` when no recognized
+   explicit value follows it.
 
-  Args:
-  - `state`: The current argument parser state, including the complete argument
+   Args:
+   - `state`: The current argument parser state, including the complete argument
     sequence and current argument index.
-  - `command`: The selected command literal or path.
-  - `flags`: The applicable canonical flag map.
-  - `arg`: The raw flag argument.
+   - `command`: The selected command literal or path.
+   - `flags`: The applicable canonical flag map.
+   - `arg`: The raw flag argument.
 
-  Returns:
-  Parser state with a constant value stored, a pending value context, an
-  assigned value consumed, or a structured option diagnostic."
+   Returns:
+   Parser state with a constant value stored, a pending value context, an
+   assigned value consumed, or a structured option diagnostic."
   [state command flags arg]
   (let [separator (when (and (string? arg)
                              (string/starts-with? arg "--"))
@@ -178,15 +178,15 @@
 (defun finalize
   "Record unfinished and absent required flag values.
 
-  Args:
-  - `state`: Parser state after every supplied argument has been consumed.
-  - `command`: The selected command literal.
-  - `flags`: The applicable canonical flag declarations.
+   Args:
+   - `state`: Parser state after every supplied argument has been consumed.
+   - `command`: The selected command literal.
+   - `flags`: The applicable canonical flag declarations.
 
-  Returns:
-  Parser state with a missing-option-value diagnostic for an unfinished
-  occurrence and one missing-required-option diagnostic for each required flag
-  that was never supplied."
+   Returns:
+   Parser state with a missing-option-value diagnostic for an unfinished
+   occurrence and one missing-required-option diagnostic for each required flag
+   that was never supplied."
   [state command flags]
   (let [pending? (-> state :ctx :flag)
         finalized (cond-> state

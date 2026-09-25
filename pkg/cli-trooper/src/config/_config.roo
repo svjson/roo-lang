@@ -9,12 +9,12 @@
 (defun normalize
   "Normalize ergonomic CLI configuration into the canonical public model.
 
-  Args:
-  - `config`: The supplied cli-trooper configuration map.
+   Args:
+   - `config`: The supplied cli-trooper configuration map.
 
-  Returns:
-  The normalized public configuration model. Configuration diagnostics are not
-  included; use `normalize-result` when they are required."
+   Returns:
+   The normalized public configuration model. Configuration diagnostics are not
+   included; use `normalize-result` when they are required."
   [config]
   (feature/apply
    (-> config
@@ -34,12 +34,12 @@
 (defun normalize-result
   "Normalize configuration and collect structured configuration diagnostics.
 
-  Args:
-  - `config`: The supplied cli-trooper configuration map.
+   Args:
+   - `config`: The supplied cli-trooper configuration map.
 
-  Returns:
-  A map containing the normalized model under `:config` and a vector of
-  diagnostics under `:errors`."
+   Returns:
+   A map containing the normalized model under `:config` and a vector of
+   diagnostics under `:errors`."
   [config]
   (let [model (normalize config)
         errors (concat (version/errors config)
