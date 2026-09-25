@@ -4,12 +4,12 @@
 (defun write!
   "Write generated documentation files under OUTPUT-DIR.
 
-  Args:
-  - `output-dir`: Directory where generated files should be written.
-  - `files`: File maps containing relative `:path` and text `:content`.
+   Args:
+   - `output-dir`: Directory where generated files should be written.
+   - `files`: File maps containing relative `:path` and text `:content`.
 
-  Returns:
-  The written file maps."
+   Returns:
+   The written file maps."
   [output-dir files]
   (doseq [file files]
     (io/spit! (io/join-path output-dir (:path file)) (:content file)))

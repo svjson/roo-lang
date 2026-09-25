@@ -8,33 +8,33 @@
 (defun package-title
   "Return the display title for PACKAGE.
 
-  Args:
-  - `package`: Boodle package map.
+   Args:
+   - `package`: Boodle package map.
 
-  Returns:
-  Package name with version when available."
+   Returns:
+   Package name with version when available."
   [package]
   (reference/package-title package))
 
 (defun package-version
   "Return the version label for PACKAGE.
 
-  Args:
-  - `package`: Boodle package map.
+   Args:
+   - `package`: Boodle package map.
 
-  Returns:
-  Package version, or `unversioned` when no version is available."
+   Returns:
+   Package version, or `unversioned` when no version is available."
   [package]
   (reference/package-version package))
 
 (defun package-publications
   "Return known publications for PACKAGE.
 
-  Args:
-  - `package`: Boodle package map.
+   Args:
+   - `package`: Boodle package map.
 
-  Returns:
-  Classified publication maps in public navigation order."
+   Returns:
+   Classified publication maps in public navigation order."
   [package]
   (if (not-empty? (:publications package))
     (:publications package)
@@ -44,11 +44,11 @@
 (defun yaml-text
   "Quote TEXT for the generated publication-data YAML.
 
-  Args:
-  - `text`: Scalar text to quote.
+   Args:
+   - `text`: Scalar text to quote.
 
-  Returns:
-  A double-quoted YAML scalar."
+   Returns:
+   A double-quoted YAML scalar."
   [text]
   (str "\""
        (-> text
@@ -59,11 +59,11 @@
 (defun publication-data-content
   "Render the shared publication catalog as Jekyll data.
 
-  Args:
-  - `catalog`: Boodle catalog with classified package publications.
+   Args:
+   - `catalog`: Boodle catalog with classified package publications.
 
-  Returns:
-  YAML containing ordered publications and automatic selections by package."
+   Returns:
+   YAML containing ordered publications and automatic selections by package."
   [catalog]
   (str "packages:\n"
        (apply join
@@ -90,11 +90,11 @@
 (defun front-matter
   "Return Jekyll front matter for TITLE.
 
-  Args:
-  - `title`: Page title.
+   Args:
+   - `title`: Page title.
 
-  Returns:
-  YAML front matter that marks a Markdown file for Jekyll processing."
+   Returns:
+   YAML front matter that marks a Markdown file for Jekyll processing."
   [title]
   (str "---\n"
        "layout: reference\n"
@@ -104,11 +104,11 @@
 (defun html-text
   "Escape VALUE for generated HTML.
 
-  Args:
-  - `value`: Text value to include in HTML.
+   Args:
+   - `value`: Text value to include in HTML.
 
-  Returns:
-  HTML-safe text."
+   Returns:
+   HTML-safe text."
   [value]
   (-> (str value)
       (string/replace "&" "&amp;")
@@ -119,11 +119,11 @@
 (defun documentation-text
   "Return block content as text for compact documentation contexts.
 
-  Args:
-  - `blocks`: Ordered documentation blocks.
+   Args:
+   - `blocks`: Ordered documentation blocks.
 
-  Returns:
-  Nonempty block content joined by blank lines."
+   Returns:
+   Nonempty block content joined by blank lines."
   [blocks]
   (apply join
          (concat ["\n\n"]
@@ -135,11 +135,11 @@
 (defun signature-params
   "Return a Markdown parameter table for SIGNATURE when it has parameters.
 
-  Args:
-  - `signature`: Lookup-style signature map.
+   Args:
+   - `signature`: Lookup-style signature map.
 
-  Returns:
-  A one-element block vector, or an empty vector when no parameters are present."
+   Returns:
+   A one-element block vector, or an empty vector when no parameters are present."
   [signature]
   (if (empty? (:params signature))
     []
@@ -151,12 +151,12 @@
 (defun signature-args-blocks
   "Return Markdown blocks for a signature's argument declaration.
 
-  Args:
-  - `signature`: Lookup-style signature map.
+   Args:
+   - `signature`: Lookup-style signature map.
 
-  Returns:
-  Blocks containing a Signature heading, rendered call shape, and parameter
-  table."
+   Returns:
+   Blocks containing a Signature heading, rendered call shape, and parameter
+   table."
   [signature]
   (concat [(md/heading 2 "Signature:")
            (md/code-block "roo" (:display signature))]
@@ -165,12 +165,12 @@
 (defun signature-return-blocks
   "Return Markdown blocks for a signature's documented return value.
 
-  Args:
-  - `entry`: Boodle entry containing the signature.
-  - `signature`: Lookup-style signature map.
+   Args:
+   - `entry`: Boodle entry containing the signature.
+   - `signature`: Lookup-style signature map.
 
-  Returns:
-  A Returns heading and its ordered content, or an empty vector."
+   Returns:
+   A Returns heading and its ordered content, or an empty vector."
   [entry signature]
   (if-let [returns (:returns signature)]
     (concat [(md/heading 3 "Returns:")]
@@ -180,12 +180,12 @@
 (defun content-blocks
   "Convert ordered documentation blocks to Moordown blocks.
 
-  Args:
-  - `entry`: Boodle entry or namespace containing any referenced signatures.
-  - `blocks`: Ordered documentation blocks.
+   Args:
+   - `entry`: Boodle entry or namespace containing any referenced signatures.
+   - `blocks`: Ordered documentation blocks.
 
-  Returns:
-  Moordown blocks in source order."
+   Returns:
+   Moordown blocks in source order."
   [entry blocks]
   (flat-map (range 0 (- (count blocks) 1))
             (fn [position]
@@ -215,11 +215,11 @@
 (defun unplaced-signature-blocks
   "Render signature arguments that have no source occurrence block.
 
-  Args:
-  - `entry`: Boodle entry with signatures and ordered content.
+   Args:
+   - `entry`: Boodle entry with signatures and ordered content.
 
-  Returns:
-  Moordown blocks for signatures not selected by any `:sig-args` block."
+   Returns:
+   Moordown blocks for signatures not selected by any `:sig-args` block."
   [entry]
   (let [placed (keep (:content entry)
                      (fn [block]
@@ -237,34 +237,34 @@
 (defun entry-title
   "Return the display title for ENTRY.
 
-  Args:
-  - `entry`: Boodle entry map.
+   Args:
+   - `entry`: Boodle entry map.
 
-  Returns:
-  Local symbol name when available, otherwise the qualified name."
+   Returns:
+   Local symbol name when available, otherwise the qualified name."
   [entry]
   (or (:name entry) (:qualified-name entry)))
 
 (defun entry-title-code
   "Return ENTRY display title as Markdown inline code text.
 
-  Args:
-  - `entry`: Boodle entry map.
+   Args:
+   - `entry`: Boodle entry map.
 
-  Returns:
-  Markdown code span text for the local symbol name."
+   Returns:
+   Markdown code span text for the local symbol name."
   [entry]
   (str "`" (entry-title entry) "`"))
 
 (defun symbol-heading-html
   "Return the symbol heading and compact metadata for PAGE.
 
-  Args:
-  - `page`: Boodle symbol page map.
+   Args:
+   - `page`: Boodle symbol page map.
 
-  Returns:
-  HTML containing a linked namespace eyebrow, symbol title, and any `:since`
-  or `:see` metadata."
+   Returns:
+   HTML containing a linked namespace eyebrow, symbol title, and any `:since`
+   or `:see` metadata."
   [{:keys [entry namespace]}]
   (let [metadata (keep [(when-let [since (:since entry)]
                           (str "<span>Since <code>"
@@ -305,12 +305,12 @@
 (defun package-url
   "Return the root index URL for PACKAGE.
 
-  Args:
-  - `package`: Boodle package map.
+   Args:
+   - `package`: Boodle package map.
 
-  Returns:
-  URL to the package entrypoint for publication-aware catalogs, otherwise the
-  directly rendered package version."
+   Returns:
+   URL to the package entrypoint for publication-aware catalogs, otherwise the
+   directly rendered package version."
   [package]
   (if (:publication package)
     (str "packages/" (:id package) "/")
@@ -319,11 +319,11 @@
 (defun package-row
   "Return the root index table row for PACKAGE.
 
-  Args:
-  - `package`: Boodle package map.
+   Args:
+   - `package`: Boodle package map.
 
-  Returns:
-  A Markdown table row vector."
+   Returns:
+   A Markdown table row vector."
   [package]
   [(md/link (:name package) (package-url package))
    (apply join (concat [", "]
@@ -333,11 +333,11 @@
 (defun package-table
   "Return a package table block for PACKAGES.
 
-  Args:
-  - `packages`: Boodle package maps.
+   Args:
+   - `packages`: Boodle package maps.
 
-  Returns:
-  A Moordown table block."
+   Returns:
+   A Moordown table block."
   [packages]
   (md/table ["Package" "Versions" "Description"]
             (map packages package-row)))
@@ -345,12 +345,12 @@
 (defun package-with-id
   "Return the package with ID from PACKAGES.
 
-  Args:
-  - `packages`: Boodle package maps.
-  - `id`: Package id to find.
+   Args:
+   - `packages`: Boodle package maps.
+   - `id`: Package id to find.
 
-  Returns:
-  Matching package map, or nil."
+   Returns:
+   Matching package map, or nil."
   [packages id]
   (find-first packages
               (fn [package]
@@ -359,12 +359,12 @@
 (defun packages-with-ids
   "Return PACKAGES matching IDS in IDS order.
 
-  Args:
-  - `packages`: Boodle package maps.
-  - `ids`: Package ids to include.
+   Args:
+   - `packages`: Boodle package maps.
+   - `ids`: Package ids to include.
 
-  Returns:
-  Matching packages."
+   Returns:
+   Matching packages."
   [packages ids]
   (keep ids
         (fn [id]
@@ -373,12 +373,12 @@
 (defun package-section-blocks
   "Return root index blocks for TITLE and PACKAGES.
 
-  Args:
-  - `title`: Section heading text.
-  - `packages`: Boodle package maps.
+   Args:
+   - `title`: Section heading text.
+   - `packages`: Boodle package maps.
 
-  Returns:
-  Heading and package table blocks, or an empty vector when PACKAGES is empty."
+   Returns:
+   Heading and package table blocks, or an empty vector when PACKAGES is empty."
   [title packages]
   (unless (empty? packages)
     [(md/heading 2 title)
@@ -387,12 +387,12 @@
 (defun package-group-blocks
   "Return root index blocks for GROUP.
 
-  Args:
-  - `packages`: Catalog package maps.
-  - `group`: Package group map.
+   Args:
+   - `packages`: Catalog package maps.
+   - `group`: Package group map.
 
-  Returns:
-  Heading and package table blocks for the packages named by GROUP."
+   Returns:
+   Heading and package table blocks for the packages named by GROUP."
   [packages group]
   (package-section-blocks (:title group)
                           (packages-with-ids packages (:package-ids group))))
@@ -400,12 +400,12 @@
 (defun package-index-blocks
   "Return package blocks for the root index.
 
-  Args:
-  - `packages`: Catalog package maps.
-  - `groups`: Optional package group maps.
+   Args:
+   - `packages`: Catalog package maps.
+   - `groups`: Optional package group maps.
 
-  Returns:
-  Either grouped package sections or one flat package table."
+   Returns:
+   Either grouped package sections or one flat package table."
   [packages groups]
   (if (or (nil? groups) (empty? groups))
     [(package-table packages)]
@@ -416,11 +416,11 @@
 (defun index-document
   "Return the GitHub Pages index document for PAGE.
 
-  Args:
-  - `page`: Boodle index page map.
+   Args:
+   - `page`: Boodle index page map.
 
-  Returns:
-  A Moordown document."
+   Returns:
+   A Moordown document."
   [{:keys [catalog]}]
   (md/document
     (concat [(md/heading 1 "roo-lang - Reference")]
@@ -430,11 +430,11 @@
 (defun package-index-url
   "Return the current-version URL from a package index redirect page.
 
-  Args:
-  - `package`: Boodle package map.
+   Args:
+   - `package`: Boodle package map.
 
-  Returns:
-  Relative URL to the automatically selected package version page."
+   Returns:
+   Relative URL to the automatically selected package version page."
   [package]
   (if (:publication package)
     (when-let [selected (:default-publication package)]
@@ -444,11 +444,11 @@
 (defun package-index-document
   "Return the GitHub Pages package redirect document for PAGE.
 
-  Args:
-  - `page`: Boodle package index page map.
+   Args:
+   - `page`: Boodle package index page map.
 
-  Returns:
-  A redirect fallback linking to the selected publication."
+   Returns:
+   A redirect fallback linking to the selected publication."
   [{:keys [package]}]
   (let [selected (:default-publication package)]
     (md/document [(md/paragraph
@@ -460,11 +460,11 @@
 (defun package-document
   "Return the GitHub Pages package document for PAGE.
 
-  Args:
-  - `page`: Boodle package page map.
+   Args:
+   - `page`: Boodle package page map.
 
-  Returns:
-  A Moordown document."
+   Returns:
+   A Moordown document."
   [{:keys [package]}]
   (md/document
     (concat [(md/heading 1 (package-title package))]
@@ -482,23 +482,23 @@
 (defun namespace-symbol-url
   "Return the symbol page URL from a namespace overview page.
 
-  Args:
-  - `namespace`: Boodle namespace map.
-  - `entry`: Boodle entry map.
+   Args:
+   - `namespace`: Boodle namespace map.
+   - `entry`: Boodle entry map.
 
-  Returns:
-  Relative URL from the namespace overview page to the symbol page."
+   Returns:
+   Relative URL from the namespace overview page to the symbol page."
   [namespace entry]
   (str (:name namespace) "/" (reference/slug-text (:name entry)) ".html"))
 
 (defun namespace-document
   "Return the GitHub Pages namespace document for PAGE.
 
-  Args:
-  - `page`: Boodle namespace page map.
+   Args:
+   - `page`: Boodle namespace page map.
 
-  Returns:
-  A Moordown document."
+   Returns:
+   A Moordown document."
   [{:keys [namespace]}]
   (md/document
     (concat [(md/heading 1 (:name namespace))]
@@ -512,11 +512,11 @@
 (defun symbol-document
   "Return the GitHub Pages symbol document for PAGE.
 
-  Args:
-  - `page`: Boodle symbol page map.
+   Args:
+   - `page`: Boodle symbol page map.
 
-  Returns:
-  A Moordown document."
+   Returns:
+   A Moordown document."
   [{:keys [entry] :as page}]
   (let [content (:content entry)
         first-block (head content)
@@ -550,11 +550,11 @@
 (defun page-document
   "Return the Moordown document for PAGE.
 
-  Args:
-  - `page`: Boodle reference topology page.
+   Args:
+   - `page`: Boodle reference topology page.
 
-  Returns:
-  A Moordown document for GitHub Pages flavored Markdown."
+   Returns:
+   A Moordown document for GitHub Pages flavored Markdown."
   [page]
   (case (:kind page)
     :index (index-document page)
@@ -566,11 +566,11 @@
 (defun page-title
   "Return the HTML page title for PAGE.
 
-  Args:
-  - `page`: Boodle reference topology page.
+   Args:
+   - `page`: Boodle reference topology page.
 
-  Returns:
-  Title text for Jekyll front matter."
+   Returns:
+   Title text for Jekyll front matter."
   [page]
   (case (:kind page)
     :index "Reference"
@@ -582,11 +582,11 @@
 (defun namespace-overview-url
   "Return the namespace overview URL from PAGE.
 
-  Args:
-  - `page`: Boodle namespace or symbol page.
+   Args:
+   - `page`: Boodle namespace or symbol page.
 
-  Returns:
-  Relative URL to the namespace overview page."
+   Returns:
+   Relative URL to the namespace overview page."
   [page]
   (case (:kind page)
     :namespace (str (:name (:namespace page)) ".html")
@@ -595,12 +595,12 @@
 (defun sidebar-symbol-url
   "Return the URL for ENTRY from PAGE.
 
-  Args:
-  - `page`: Boodle namespace or symbol page.
-  - `entry`: Boodle entry map.
+   Args:
+   - `page`: Boodle namespace or symbol page.
+   - `entry`: Boodle entry map.
 
-  Returns:
-  Relative URL to `entry`."
+   Returns:
+   Relative URL to `entry`."
   [page entry]
   (case (:kind page)
     :namespace (namespace-symbol-url (:namespace page) entry)
@@ -609,12 +609,12 @@
 (defun sidebar-symbol-link
   "Return a sidebar link for ENTRY from PAGE.
 
-  Args:
-  - `page`: Boodle namespace or symbol page.
-  - `entry`: Boodle entry map.
+   Args:
+   - `page`: Boodle namespace or symbol page.
+   - `entry`: Boodle entry map.
 
-  Returns:
-  HTML list item for one sidebar symbol link."
+   Returns:
+   HTML list item for one sidebar symbol link."
   [page entry]
   (str "<li><a"
        (if (= (:id entry) (:id (:entry page)))
@@ -629,11 +629,11 @@
 (defun sidebar-html
   "Return namespace sidebar HTML for PAGE.
 
-  Args:
-  - `page`: Boodle namespace or symbol page.
+   Args:
+   - `page`: Boodle namespace or symbol page.
 
-  Returns:
-  HTML navigation listing all symbols in the page namespace."
+   Returns:
+   HTML navigation listing all symbols in the page namespace."
   [{:keys [namespace] :as page}]
   (str "<nav class=\"reference-sidebar\">\n"
          "<a class=\""
@@ -655,11 +655,11 @@
 (defun navigation-link-html
   "Return an HTML link for navigation ITEM.
 
-  Args:
-  - `item`: Navigation item map.
+   Args:
+   - `item`: Navigation item map.
 
-  Returns:
-  Escaped HTML link."
+   Returns:
+   Escaped HTML link."
   [item]
   (str "<a href=\""
        (html-text (:url item))
@@ -670,11 +670,11 @@
 (defun breadcrumb-item-html
   "Return breadcrumb HTML for ITEM.
 
-  Args:
-  - `item`: Breadcrumb item map.
+   Args:
+   - `item`: Breadcrumb item map.
 
-  Returns:
-  HTML for a linked or current breadcrumb item."
+   Returns:
+   HTML for a linked or current breadcrumb item."
   [item]
   (if (:url item)
     (navigation-link-html item)
@@ -685,11 +685,11 @@
 (defun breadcrumb-items-html
   "Return HTML for breadcrumb ITEMS.
 
-  Args:
-  - `items`: Breadcrumb item maps.
+   Args:
+   - `items`: Breadcrumb item maps.
 
-  Returns:
-  HTML for breadcrumb items separated by hierarchy marks."
+   Returns:
+   HTML for breadcrumb items separated by hierarchy marks."
   [items]
   (if (empty? items)
     ""
@@ -702,11 +702,11 @@
 (defun breadcrumbs-html
   "Return breadcrumb navigation HTML for PAGE.
 
-  Args:
-  - `page`: Boodle reference topology page.
+   Args:
+   - `page`: Boodle reference topology page.
 
-  Returns:
-  Breadcrumb navigation markup, or an empty string."
+   Returns:
+   Breadcrumb navigation markup, or an empty string."
   [page]
   (let [items (reference/breadcrumbs page)]
     (if (empty? items)
@@ -718,11 +718,11 @@
 (defun up-navigation-html
   "Return upward navigation HTML for PAGE.
 
-  Args:
-  - `page`: Boodle reference topology page.
+   Args:
+   - `page`: Boodle reference topology page.
 
-  Returns:
-  Upward navigation markup, or an empty string."
+   Returns:
+   Upward navigation markup, or an empty string."
   [page]
   (if-let [item (reference/up-item page)]
     (str "<nav class=\"reference-up\" aria-label=\"Up\">"
@@ -733,11 +733,11 @@
 (defun navigation-html
   "Return hierarchy navigation HTML for PAGE.
 
-  Args:
-  - `page`: Boodle reference topology page.
+   Args:
+   - `page`: Boodle reference topology page.
 
-  Returns:
-  Navigation markup selected by the catalog navigation style."
+   Returns:
+   Navigation markup selected by the catalog navigation style."
   [page]
   (case (reference/navigation-style (:catalog page))
     :none ""
@@ -748,12 +748,12 @@
 (defun version-page-url
   "Return the URL for VERSION from PAGE.
 
-  Args:
-  - `page`: Boodle versioned reference page.
-  - `version`: Package version label.
+   Args:
+   - `page`: Boodle versioned reference page.
+   - `version`: Package version label.
 
-  Returns:
-  Relative URL to the matching page in VERSION."
+   Returns:
+   Relative URL to the matching page in VERSION."
   [page version]
   (case (:kind page)
     :package (str "../" version "/")
@@ -773,11 +773,11 @@
 (defun version-selector-html
   "Return package version selector HTML for PAGE.
 
-  Args:
-  - `page`: Boodle versioned reference page.
+   Args:
+   - `page`: Boodle versioned reference page.
 
-  Returns:
-  HTML allowing navigation between materialized package versions."
+   Returns:
+   HTML allowing navigation between materialized package versions."
   [{:keys [package] :as page}]
   (str "<div class=\"version-context\">\n"
        "<span class=\"version-package\">"
@@ -801,11 +801,11 @@
 (defun version-context-html
   "Return visible package version context for PAGE.
 
-  Args:
-  - `page`: Boodle reference topology page.
+   Args:
+   - `page`: Boodle reference topology page.
 
-  Returns:
-  HTML context for versioned package pages, or an empty string."
+   Returns:
+   HTML context for versioned package pages, or an empty string."
   [page]
   (if (contains? [:package :namespace :symbol] (:kind page))
     (version-selector-html page)
@@ -814,11 +814,11 @@
 (defun package-index-redirect-html
   "Return redirect markup for PAGE.
 
-  Args:
-  - `page`: Boodle package index page.
+   Args:
+   - `page`: Boodle package index page.
 
-  Returns:
-  HTML and fallback Markdown linking to the current package version."
+   Returns:
+   HTML and fallback Markdown linking to the current package version."
   [page]
   (if-let [url (package-index-url (:package page))]
     (str "<meta http-equiv=\"refresh\" content=\"0; url="
@@ -830,11 +830,11 @@
 (defun reference-content
   "Return rendered content for PAGE.
 
-  Args:
-  - `page`: Boodle reference topology page.
+   Args:
+   - `page`: Boodle reference topology page.
 
-  Returns:
-  Markdown or HTML/Markdown content for the page body."
+   Returns:
+   Markdown or HTML/Markdown content for the page body."
   [page]
   (let [content (case (:kind page)
                   :package-index (package-index-redirect-html page)
@@ -853,11 +853,11 @@
 (defun render-page
   "Render PAGE as Jekyll-processable Markdown.
 
-  Args:
-  - `page`: Boodle reference topology page.
+   Args:
+   - `page`: Boodle reference topology page.
 
-  Returns:
-  Markdown source with YAML front matter."
+   Returns:
+   Markdown source with YAML front matter."
   [page]
   (str (front-matter (page-title page))
        (reference-content page)))
@@ -930,11 +930,11 @@
 (defun files
   "Render CATALOG as GitHub Pages Markdown files.
 
-  Args:
-  - `catalog`: Boodle catalog map.
+   Args:
+   - `catalog`: Boodle catalog map.
 
-  Returns:
-  File maps with `:path` and Markdown `:content`."
+   Returns:
+   File maps with `:path` and Markdown `:content`."
   [catalog]
   (concat [{:path "_config.yml"
             :content (str "title: roo-lang - Reference\n"

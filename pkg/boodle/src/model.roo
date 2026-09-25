@@ -3,12 +3,12 @@
 (defun catalog
   "Create a documentation catalog.
 
-  Args:
-  - `packages`: Package documentation entries.
+   Args:
+   - `packages`: Package documentation entries.
 
-  Returns:
-  A `:boodle/catalog` map containing all packages that should appear in one
-  generated documentation output."
+   Returns:
+   A `:boodle/catalog` map containing all packages that should appear in one
+   generated documentation output."
   [packages]
   {:kind :boodle/catalog
    :packages packages})
@@ -16,11 +16,11 @@
 (defun package-group
   "Create a package group for catalog-level navigation.
 
-  Args:
-  - `data`: Map containing `:title` and `:package-ids`.
+   Args:
+   - `data`: Map containing `:title` and `:package-ids`.
 
-  Returns:
-  A `:boodle/package-group` map."
+   Returns:
+   A `:boodle/package-group` map."
   [data]
   (merge {:kind :boodle/package-group
           :title nil
@@ -30,12 +30,12 @@
 (defun package
   "Create a package documentation entry.
 
-  Args:
-  - `data`: Map containing package identity, declared source version,
-  publication metadata, documentation, namespaces, and entries.
+   Args:
+   - `data`: Map containing package identity, declared source version,
+   publication metadata, documentation, namespaces, and entries.
 
-  Returns:
-  A `:boodle/package` map."
+   Returns:
+   A `:boodle/package` map."
   [data]
   (merge {:kind :boodle/package
           :id nil
@@ -52,11 +52,11 @@
 (defun namespace
   "Create a namespace documentation entry.
 
-  Args:
-  - `data`: Map containing `:name`, documentation fields, and `:entries`.
+   Args:
+   - `data`: Map containing `:name`, documentation fields, and `:entries`.
 
-  Returns:
-  A `:boodle/namespace` map."
+   Returns:
+   A `:boodle/namespace` map."
   [data]
   (merge {:kind :boodle/namespace
           :name nil
@@ -70,12 +70,12 @@
 (defun entry
   "Create a symbol documentation entry.
 
-  Args:
-  - `data`: Map containing symbol identity, documentation, signatures, and
-  source locations.
+   Args:
+   - `data`: Map containing symbol identity, documentation, signatures, and
+   source locations.
 
-  Returns:
-  A `:boodle/entry` map."
+   Returns:
+   A `:boodle/entry` map."
   [data]
   (merge {:kind :boodle/entry
           :id nil

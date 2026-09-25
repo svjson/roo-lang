@@ -9,12 +9,12 @@
 (defun parse-package-group
   "Parse one Boodle package-group option value.
 
-  Args:
-  - `parts`: Package-group segments split at the configured comma delimiter.
+   Args:
+   - `parts`: Package-group segments split at the configured comma delimiter.
 
-  Returns:
-  A cli-trooper conversion result containing a Boodle package-group map, or an
-  `:invalid-package-group` diagnostic."
+   Returns:
+   A cli-trooper conversion result containing a Boodle package-group map, or an
+   `:invalid-package-group` diagnostic."
   [parts]
   (let [raw (apply join (concat "," parts))
         first-part (head parts)]
@@ -42,34 +42,34 @@
 (defun read-catalog
   "Read lookup indexes into a Boodle catalog.
 
-  Args:
-  - `paths`: Lookup index EDN file paths.
+   Args:
+   - `paths`: Lookup index EDN file paths.
 
-  Returns:
-  A Boodle catalog map."
+   Returns:
+   A Boodle catalog map."
   [paths]
   (lookup/catalog (map paths io/slurp-edn!)))
 
 (defun directory-entry?
   "Return non-nil when ENTRY describes a directory.
 
-  Args:
-  - `entry`: Directory listing entry map.
+   Args:
+   - `entry`: Directory listing entry map.
 
-  Returns:
-  True when `entry` is a directory."
+   Returns:
+   True when `entry` is a directory."
   [entry]
   (= (:type entry) :directory))
 
 (defun versions-dir
   "Return the materialized versions directory for PACKAGE in OUTPUT-DIR.
 
-  Args:
-  - `output-dir`: Documentation output directory.
-  - `package`: Boodle package map.
+   Args:
+   - `output-dir`: Documentation output directory.
+   - `package`: Boodle package map.
 
-  Returns:
-  Filesystem path containing package version directories."
+   Returns:
+   Filesystem path containing package version directories."
   [output-dir package]
   (io/join-path
     (io/join-path
@@ -80,12 +80,12 @@
 (defun existing-package-identities
   "Return already materialized documentation identities for PACKAGE.
 
-  Args:
-  - `output-dir`: Documentation output directory.
-  - `package`: Boodle package map.
+   Args:
+   - `output-dir`: Documentation output directory.
+   - `package`: Boodle package map.
 
-  Returns:
-  Sorted version-directory names."
+   Returns:
+   Sorted version-directory names."
   [output-dir package]
   (let [dir (versions-dir output-dir package)]
     (if (io/directory? dir)
@@ -98,12 +98,12 @@
 (defun package-with-known-publications
   "Return PACKAGE with generated and materialized publications attached.
 
-  Args:
-  - `output-dir`: Documentation output directory.
-  - `package`: Boodle package map.
+   Args:
+   - `output-dir`: Documentation output directory.
+   - `package`: Boodle package map.
 
-  Returns:
-  Package map with classified publications and its automatic release selection."
+   Returns:
+   Package map with classified publications and its automatic release selection."
   [output-dir package]
   (let [publications (publication/ordered
                        (concat [(:identity (:publication package))]
@@ -115,12 +115,12 @@
 (defun catalog-with-known-publications
   "Return CATALOG annotated with already materialized publications.
 
-  Args:
-  - `output-dir`: Documentation output directory.
-  - `catalog`: Boodle catalog map.
+   Args:
+   - `output-dir`: Documentation output directory.
+   - `catalog`: Boodle catalog map.
 
-  Returns:
-  Catalog with classified package publication metadata."
+   Returns:
+   Catalog with classified package publication metadata."
   [output-dir catalog]
   (assoc catalog
          :packages
@@ -130,23 +130,23 @@
 (defun catalog-package-ids
   "Return package ids in CATALOG order.
 
-  Args:
-  - `catalog`: Boodle catalog map.
+   Args:
+   - `catalog`: Boodle catalog map.
 
-  Returns:
-  Package ids from the catalog."
+   Returns:
+   Package ids from the catalog."
   [catalog]
   (map (:packages catalog) :id))
 
 (defun append-package-id-once
   "Append ID to IDS when it is not already present.
 
-  Args:
-  - `ids`: Accumulated package ids.
-  - `id`: Package id to append.
+   Args:
+   - `ids`: Accumulated package ids.
+   - `id`: Package id to append.
 
-  Returns:
-  IDS with ID appended once."
+   Returns:
+   IDS with ID appended once."
   [ids id]
   (if (or (= id "*") (contains? ids id))
     ids
@@ -155,11 +155,11 @@
 (defun explicit-package-group-ids
   "Return non-wildcard package ids mentioned by GROUPS.
 
-  Args:
-  - `groups`: Package group maps.
+   Args:
+   - `groups`: Package group maps.
 
-  Returns:
-  Unique package ids in group order."
+   Returns:
+   Unique package ids in group order."
   [groups]
   (reduce groups
           []
@@ -169,12 +169,12 @@
 (defun remaining-package-ids
   "Return package ids not explicitly assigned to a package group.
 
-  Args:
-  - `catalog`: Boodle catalog map.
-  - `explicit-ids`: Package ids already assigned by exact group entries.
+   Args:
+   - `catalog`: Boodle catalog map.
+   - `explicit-ids`: Package ids already assigned by exact group entries.
 
-  Returns:
-  Package ids not found in EXPLICIT-IDS."
+   Returns:
+   Package ids not found in EXPLICIT-IDS."
   [catalog explicit-ids]
   (filter (catalog-package-ids catalog)
           (fn [id]
@@ -183,13 +183,13 @@
 (defun expand-package-group
   "Expand wildcard package ids in GROUP.
 
-  Args:
-  - `catalog`: Boodle catalog map.
-  - `explicit-ids`: Non-wildcard package ids from all groups.
-  - `group`: Package group map.
+   Args:
+   - `catalog`: Boodle catalog map.
+   - `explicit-ids`: Non-wildcard package ids from all groups.
+   - `group`: Package group map.
 
-  Returns:
-  GROUP with `*` replaced by remaining catalog package ids."
+   Returns:
+   GROUP with `*` replaced by remaining catalog package ids."
   [catalog explicit-ids group]
   (cond-> group
 
@@ -199,12 +199,12 @@
 (defun catalog-with-package-groups
   "Attach expanded package groups to CATALOG.
 
-  Args:
-  - `catalog`: Boodle catalog map.
-  - `groups`: Package groups from command line options.
+   Args:
+   - `catalog`: Boodle catalog map.
+   - `groups`: Package groups from command line options.
 
-  Returns:
-  Catalog with `:package-groups` when groups were provided."
+   Returns:
+   Catalog with `:package-groups` when groups were provided."
   [catalog groups]
   (if (empty? groups)
     catalog
@@ -217,25 +217,25 @@
 (defun catalog-with-navigation-style
   "Attach navigation style metadata to CATALOG.
 
-  Args:
-  - `catalog`: Boodle catalog map.
-  - `style`: Navigation style keyword.
+   Args:
+   - `catalog`: Boodle catalog map.
+   - `style`: Navigation style keyword.
 
-  Returns:
-  Catalog with `:navigation-style` metadata."
+   Returns:
+   Catalog with `:navigation-style` metadata."
   [catalog style]
   (assoc catalog :navigation-style style))
 
 (defun apply-retention!
   "Remove publication directories made obsolete by PUBLICATION.
 
-  Args:
-  - `output-dir`: Documentation output directory.
-  - `catalog`: Imported Boodle catalog.
-  - `publication`: Validated publication being generated.
+   Args:
+   - `output-dir`: Documentation output directory.
+   - `catalog`: Imported Boodle catalog.
+   - `publication`: Validated publication being generated.
 
-  Returns:
-  Nil after validating the transition and removing obsolete prereleases."
+   Returns:
+   Nil after validating the transition and removing obsolete prereleases."
   [output-dir catalog publication]
   (let [packages (for [package (:packages catalog)]
                    {:package package
@@ -256,13 +256,13 @@
 (defun generated-files
   "Return documentation files for OPTIONS.
 
-  Args:
-  - `options`: Parsed generate options.
-  - `catalog`: Imported Boodle catalog.
-  - `publication`: Validated publication being generated.
+   Args:
+   - `options`: Parsed generate options.
+   - `catalog`: Imported Boodle catalog.
+   - `publication`: Validated publication being generated.
 
-  Returns:
-  File maps for the selected output format."
+   Returns:
+   File maps for the selected output format."
   [options catalog publication]
   (let [catalog (publication/apply-to-catalog catalog publication)
         catalog (catalog-with-known-publications (:out options) catalog)
@@ -276,13 +276,13 @@
 (defun execute!
   "Generate Boodle documentation from fully parsed command options.
 
-  Args:
-  - `context`: The cli-trooper invocation context. An optional
+   Args:
+   - `context`: The cli-trooper invocation context. An optional
     `:cli-trooper/print!` function replaces the default output printer.
-  - `options`: Parsed Boodle generate options.
+   - `options`: Parsed Boodle generate options.
 
-  Returns:
-  A result map containing the output line and written file maps."
+   Returns:
+   A result map containing the output line and written file maps."
   [context options]
   (let [catalog (read-catalog (:indexes options))
         publication (publication/make (:publication-mode options)

@@ -16,11 +16,11 @@
 (defun main
   "Run the Boodle command line entry point.
 
-  Args:
-  - `args`: Command line argument vector.
+   Args:
+   - `args`: Command line argument vector.
 
-  Returns:
-  Process exit code `0` after help, version, or successful command execution,
-  or `2` after a command-line configuration or argument error."
+   Returns:
+   Process exit code `0` after help, version, or successful command execution,
+   or `2` after a command-line configuration or argument error."
   [args]
   (cli-trooper/run! application {:args args}))
