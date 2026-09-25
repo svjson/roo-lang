@@ -88,11 +88,57 @@
 
 
 
+;; proof.suite/test-tags-match?
+
+(deftest test-tags-match?/true-when-no-tag-filter-is-set
+  (is (= true (suite/test-tags-match? {} {}))))
+
+(deftest test-tags-match?/false-when-an-untagged-test-must-match-any
+  (is (= false (suite/test-tags-match? {:tag-filter {:any [:smoke]}} {}))))
+
+(deftest test-tags-match?/false-when-an-untagged-test-must-match-all
+  (is (= false (suite/test-tags-match? {:tag-filter {:all [:smoke]}} {}))))
+
+(deftest test-tags-match?/true-when-an-untagged-test-excludes-tags
+  (is (= true (suite/test-tags-match? {:tag-filter {:none [:slow]}} {}))))
+
+(deftest test-tags-match?/matches-any-requested-tag
+  (is (= true (suite/test-tags-match? {:tag-filter {:any [:smoke :logic]}}
+                                      {:tags [:logic]}))))
+
+(deftest test-tags-match?/false-when-no-requested-tag-matches
+  (is (= false (suite/test-tags-match? {:tag-filter {:any [:smoke :logic]}}
+                                       {:tags [:scenario]}))))
+
+(deftest test-tags-match?/requires-every-required-tag
+  (is (= true (suite/test-tags-match? {:tag-filter {:all [:smoke :logic]}}
+                                      {:tags [:logic :smoke :fast]}))))
+
+(deftest test-tags-match?/false-when-a-required-tag-is-missing
+  (is (= false (suite/test-tags-match? {:tag-filter {:all [:smoke :logic]}}
+                                       {:tags [:smoke]}))))
+
+(deftest test-tags-match?/rejects-any-excluded-tag
+  (is (= false (suite/test-tags-match? {:tag-filter {:none [:slow :network]}}
+                                       {:tags [:smoke :network]}))))
+
+(deftest test-tags-match?/combines-any-all-and-none-clauses
+  (is (= true (suite/test-tags-match? {:tag-filter {:any [:smoke :scenario]
+                                                    :all [:logic]
+                                                    :none [:slow]}}
+                                      {:tags [:smoke :logic]}))))
+
+
+
 ;; proof.suite/test-selected?
 
-(deftest test-selected?/true-when-both-name-and-namespace-match
-  (is (= true (suite/test-selected? {:namespace "app.checkout" :filter "*discount*"}
-                                    {:name 'applies-discount :namespace "app.checkout"}))))
+(deftest test-selected?/true-when-all-selectors-match
+  (is (= true (suite/test-selected? {:namespace "app.checkout"
+                                     :filter "*discount*"
+                                     :tag-filter {:any [:smoke]}}
+                                    {:name 'applies-discount
+                                     :namespace "app.checkout"
+                                     :tags [:smoke :logic]}))))
 
 (deftest test-selected?/false-when-the-namespace-does-not-match
   (is (= false (suite/test-selected? {:namespace "app.profile"}
@@ -101,6 +147,12 @@
 (deftest test-selected?/false-when-the-name-does-not-match
   (is (= false (suite/test-selected? {:filter "*profile*"}
                                      {:name 'applies-discount :namespace "app.checkout"}))))
+
+(deftest test-selected?/false-when-the-tags-do-not-match
+  (is (= false (suite/test-selected? {:tag-filter {:all [:smoke :logic]}}
+                                     {:name 'applies-discount
+                                      :namespace "app.checkout"
+                                      :tags [:smoke]}))))
 
 
 

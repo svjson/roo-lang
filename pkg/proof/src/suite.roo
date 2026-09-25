@@ -47,9 +47,30 @@
                          (sub-namespace? namespace-text test-namespace)))))))
     true))
 
+(defun test-tags-match?
+  "Determine whether a test satisfies a structured tag filter.
+
+   Args:
+   - `options`: Selection options containing an optional `:tag-filter` map.
+   - `test`: Registered test metadata containing an optional `:tags` vector.
+
+   Returns:
+   `true` when the test matches the filter's `:any`, `:all`, and `:none`
+   clauses, otherwise `false`."
+  [{:keys [tag-filter]}
+   {:keys [tags]}]
+  (let [{:keys [any all none]} tag-filter]
+    (and (or (empty? any)
+             (any? any (fn [tag]
+                         (contains? tags tag))))
+         (contains-all? tags all)
+         (not (any? none (fn [tag]
+                           (contains? tags tag)))))))
+
 (defun test-selected? [options test]
   (and (test-namespace-matches? options test)
-       (test-name-matches? options test)))
+       (test-name-matches? options test)
+       (test-tags-match? options test)))
 
 (defun test-display-file [{:keys [display-file file namespace]}]
   (or display-file

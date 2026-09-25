@@ -10,13 +10,13 @@
 (defun absolute-test-path
   "Resolve one configured test path against the invoking package root.
 
-  Args:
-  - `context`: Run context optionally containing `:package-root`.
-  - `path`: Configured absolute or package-relative test path.
+   Args:
+   - `context`: Run context optionally containing `:package-root`.
+   - `path`: Configured absolute or package-relative test path.
 
-  Returns:
-  An absolute package-root-relative path when a package root is available, or
-  `path` unchanged otherwise."
+   Returns:
+   An absolute package-root-relative path when a package root is available, or
+   `path` unchanged otherwise."
   [context path]
   (if (or (nil? (:package-root context))
           (string/starts-with? path "/"))
@@ -26,13 +26,13 @@
 (defun absolute-fixture-root
   "Resolve a configured fixture root against the invoking package root.
 
-  Args:
-  - `context`: Run context optionally containing `:package-root`.
-  - `root`: Configured absolute or package-relative fixture-root path.
+   Args:
+   - `context`: Run context optionally containing `:package-root`.
+   - `root`: Configured absolute or package-relative fixture-root path.
 
-  Returns:
-  An absolute package-root-relative path when a package root is available, or
-  `root` unchanged otherwise."
+   Returns:
+   An absolute package-root-relative path when a package root is available, or
+   `root` unchanged otherwise."
   [context root]
   (if (or (nil? (:package-root context))
           (string/starts-with? root "/"))
@@ -42,22 +42,22 @@
 (defun normalized-path
   "Normalize path separators for display and prefix comparison.
 
-  Args:
-  - `path`: Path-compatible value.
+   Args:
+   - `path`: Path-compatible value.
 
-  Returns:
-  String path with backslashes replaced by forward slashes."
+   Returns:
+   String path with backslashes replaced by forward slashes."
   [path]
   (string/replace (str path) "\\" "/"))
 
 (defun trim-trailing-slash
   "Remove a non-root path's trailing slash.
 
-  Args:
-  - `path`: Normalized path string.
+   Args:
+   - `path`: Normalized path string.
 
-  Returns:
-  `path` without its trailing slash, except when `path` is a root slash."
+   Returns:
+   `path` without its trailing slash, except when `path` is a root slash."
   [path]
   (cond-> path
     (and (> (count path) 1)
@@ -67,12 +67,12 @@
 (defun roo-file-entry?
   "Determine whether a walked filesystem entry is a Roo source file.
 
-  Args:
-  - `entry`: Filesystem entry containing a `:type`.
-  - `metadata`: Walk metadata containing the entry's `:relative-path`.
+   Args:
+   - `entry`: Filesystem entry containing a `:type`.
+   - `metadata`: Walk metadata containing the entry's `:relative-path`.
 
-  Returns:
-  True for file entries whose relative path ends in `.roo`; otherwise false."
+   Returns:
+   True for file entries whose relative path ends in `.roo`; otherwise false."
   [entry metadata]
   (and (= (:type entry) :file)
        (= ".roo" (io/extension (:relative-path metadata)))))
@@ -80,12 +80,12 @@
 (defun discover-roo-files
   "Discover Roo source files beneath one test root.
 
-  Args:
-  - `root`: Test directory or individual Roo source path.
+   Args:
+   - `root`: Test directory or individual Roo source path.
 
-  Returns:
-  A sequence of discovered Roo file paths, or an empty sequence when the root
-  is not a readable directory or Roo file."
+   Returns:
+   A sequence of discovered Roo file paths, or an empty sequence when the root
+   is not a readable directory or Roo file."
   [root]
   (cond
     (io/directory? root)
@@ -102,11 +102,11 @@
 (defun discover-test-files
   "Discover Roo files from every configured test path.
 
-  Args:
-  - `context`: Run context containing Proof options and optional package root.
+   Args:
+   - `context`: Run context containing Proof options and optional package root.
 
-  Returns:
-  A flat sequence of discovered Roo test file paths."
+   Returns:
+   A flat sequence of discovered Roo test file paths."
   [context]
   (flat-map (or (-> context :config :test-roots) ["test"])
             (fn [path]
@@ -115,13 +115,13 @@
 (defun relative-package-path
   "Build a stable package-relative display path.
 
-  Args:
-  - `context`: Run context optionally containing `:package-root`.
-  - `path`: Discovered test file path.
+   Args:
+   - `context`: Run context optionally containing `:package-root`.
+   - `path`: Discovered test file path.
 
-  Returns:
-  A normalized path relative to the package root when possible, or the
-  normalized input path otherwise."
+   Returns:
+   A normalized path relative to the package root when possible, or the
+   normalized input path otherwise."
   [context path]
   (if-let [package-root (:package-root context)]
     (let [normalized-root (trim-trailing-slash (normalized-path package-root))
@@ -135,14 +135,14 @@
 (defun ensure-test-file-entry
   "Append metadata for a test file unless its namespace is already present.
 
-  Args:
-  - `context`: Run context used to derive the display path.
-  - `entries`: Accumulated test file metadata maps.
-  - `path`: Discovered Roo test file path.
+   Args:
+   - `context`: Run context used to derive the display path.
+   - `entries`: Accumulated test file metadata maps.
+   - `path`: Discovered Roo test file path.
 
-  Returns:
-  `entries` unchanged for a duplicate namespace, or with the new test file map
-  appended."
+   Returns:
+   `entries` unchanged for a duplicate namespace, or with the new test file map
+   appended."
   [context entries path]
   (let [entry {:path path
                :display-file (relative-package-path context path)
@@ -154,11 +154,11 @@
 (defun require-form
   "Build the namespace form used to load discovered test namespaces.
 
-  Args:
-  - `namespaces`: Declared test namespace names in discovery order.
+   Args:
+   - `namespaces`: Declared test namespace names in discovery order.
 
-  Returns:
-  Roo source text for the synthetic `proof.runner.discovery` namespace."
+   Returns:
+   Roo source text for the synthetic `proof.runner.discovery` namespace."
   [namespaces]
   (str "(ns proof.runner.discovery (:require "
        (apply join
@@ -174,11 +174,11 @@
 (defun load-tests
   "Clear the registry, load discovered test namespaces, and annotate tests.
 
-  Args:
-  - `context`: Run context containing Proof options and optional package root.
+   Args:
+   - `context`: Run context containing Proof options and optional package root.
 
-  Returns:
-  The discovered test file metadata entries."
+   Returns:
+   The discovered test file metadata entries."
   [context]
   (proof.core/clear!)
   (let [entries (reduce (discover-test-files context)
@@ -201,15 +201,15 @@
 (defun run
   "Discover and run tests from an already coherent Proof configuration.
 
-  This programmatic API does not parse command-line arguments or interpret
-  process status.
+   This programmatic API does not parse command-line arguments or interpret
+   process status.
 
-  Args:
-  - `context`: Run context containing Proof options under `:config` and an
-    optional `:package-root` for relative test and fixture paths.
+   Args:
+   - `context`: Run context containing Proof options under `:config` and an
+     optional `:package-root` for relative test and fixture paths.
 
-  Returns:
-  Proof result maps for the selected tests."
+   Returns:
+   Proof result maps for the selected tests."
   [context]
   (fixture/configure!
     {:fixture-root (absolute-fixture-root context
@@ -226,14 +226,20 @@
 (defun execute!
   "Execute a parsed Proof command and interpret its test outcome as status.
 
-  Args:
-  - `context`: cli-trooper invocation context containing runner data such as
-    `:package-root`.
-  - `options`: Fully resolved Proof command options.
+   Args:
+   - `context`: cli-trooper invocation context containing runner data such as
+     `:package-root`.
+   - `options`: Fully resolved Proof command options.
 
-  Returns:
-  Process status `0` when no selected test failed or errored, otherwise `1`."
+   Returns:
+   Process status `0` when no selected test failed or errored, otherwise `1`."
   [context options]
-  (let [summary (reporter/result-summary
+  (let [tag-filter {:any (:tag options)
+                    :all (:require-tag options)
+                    :none (:exclude-tag options)}
+        options (-> options
+                    (dissoc :tag :require-tag :exclude-tag)
+                    (assoc :tag-filter tag-filter))
+        summary (reporter/result-summary
                  (run (assoc context :config options)))]
     (min 1 (+ (:failed summary) (get summary :errored 0)))))

@@ -26,6 +26,15 @@
                   "-n"
                   "app.checkout-test"
                   "--namespace=app.profile-test"
+                  "-t"
+                  "smoke"
+                  "--tag=logic"
+                  "-i"
+                  "scenario"
+                  "--require-tag=event-propagation"
+                  "-e"
+                  "slow"
+                  "--exclude-tag=network"
                   "--reporter"
                   "tree"
                   "--durations"
@@ -34,6 +43,9 @@
   (p/then [parsed]
     (is (= {:command []
             :options {:namespace ["app.checkout-test" "app.profile-test"]
+                      :tag [:smoke :logic]
+                      :require-tag [:scenario :event-propagation]
+                      :exclude-tag [:slow :network]
                       :test-roots ["test/app/checkout-test.roo"]
                       :filter nil
                       :reporter :tree
@@ -61,6 +73,9 @@
   (p/then [parsed]
     (is (= {:command []
             :options {:namespace ["package.tests"]
+                      :tag []
+                      :require-tag []
+                      :exclude-tag []
                       :test-roots ["spec"]
                       :filter "checkout-*"
                       :reporter :simple
@@ -83,6 +98,9 @@
   (p/then [parsed]
     (is (= {:command []
             :options {:namespace nil
+                      :tag []
+                      :require-tag []
+                      :exclude-tag []
                       :test-roots ["test"]
                       :filter nil
                       :reporter :simple

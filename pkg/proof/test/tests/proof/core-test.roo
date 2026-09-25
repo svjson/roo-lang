@@ -187,6 +187,33 @@
            (for [result results]
              (select-keys result [:name :status]))))))
 
+(deftest run-selected/applies-combined-tag-selection-to-registered-tests
+  [worker]
+  (let [execution (roo.worker/execute-let! (:id worker) []
+                    (ns proof.core-test.run-selected-tags-worker
+                      (:require proof.core))
+                    (clear!)
+                    (register-test! 'smoke-logic
+                                    (fn [] (is true))
+                                    "sample.core"
+                                    [:smoke :logic])
+                    (register-test! 'smoke-logic-slow
+                                    (fn [] (is false))
+                                    "sample.core"
+                                    [:smoke :logic :slow])
+                    (register-test! 'logic-only
+                                    (fn [] (is false))
+                                    "sample.core"
+                                    [:logic])
+                    (run-selected {:tag-filter {:any [:smoke :scenario]
+                                                :all [:logic]
+                                                :none [:slow]}}))
+        results ((:collect! worker) execution)]
+    (is (= [{:name 'smoke-logic
+             :status :pass}]
+           (for [result results]
+             (select-keys result [:name :status]))))))
+
 
 ;; proof.core/run-test-lifecycle
 
@@ -263,3 +290,11 @@
 (deftest deftest/binds-declared-fixtures
   [deftest-fixture]
   (is (= {:fixture :deftest-fixture} deftest-fixture)))
+
+(deftest deftest/registers-declared-tags
+  {:tags [:smoke :logic]}
+  []
+  (let [test (find-first tests
+                         (fn [test]
+                           (= 'deftest/registers-declared-tags (:name test))))]
+    (is (= [:smoke :logic] (:tags test)))))

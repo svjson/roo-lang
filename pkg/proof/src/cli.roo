@@ -10,17 +10,35 @@
               :version false}
    :execute! runner/execute!
    :flags {["n" "namespace"] {:type :string
-                                 :name "namespace"
-                                 :repeatable? true
-                                 :default nil}
+                              :name "namespace"
+                              :repeatable? true
+                              :default nil}
+           ["t" "tag"] {:type :string
+                        :name "tag"
+                        :repeatable? true
+                        :destination :tag
+                        :parse (fn [tag]
+                                 {:value (keyword tag)})}
+           ["i" "require-tag"] {:type :string
+                                :name "tag"
+                                :repeatable? true
+                                :destination :require-tag
+                                :parse (fn [tag]
+                                         {:value (keyword tag)})}
+           ["e" "exclude-tag"] {:type :string
+                                :name "tag"
+                                :repeatable? true
+                                :destination :exclude-tag
+                                :parse (fn [tag]
+                                         {:value (keyword tag)})}
            ["test-root" "test-roots"] {:type :path
-                                          :name "path"
-                                          :repeatable? true
-                                          :destination :test-roots
-                                          :default ["test"]}
+                                       :name "path"
+                                       :repeatable? true
+                                       :destination :test-roots
+                                       :default ["test"]}
            "filter" {:type :string
-                      :name "pattern"
-                      :default nil}
+                     :name "pattern"
+                     :default nil}
            "reporter" {:type :enum
                        :values ["simple" "tree"]
                        :default :simple}
@@ -52,11 +70,11 @@
 (defun main
   "Run Proof through its direct command-line entrypoint.
 
-  Args:
-  - `args`: Command-line argument vector.
+   Args:
+   - `args`: Command-line argument vector.
 
-  Returns:
-  Process status `0` for a passing run or help, `1` for a failing or errored
-  test run, or `2` for invalid command-line input."
+   Returns:
+   Process status `0` for a passing run or help, `1` for a failing or errored
+   test run, or `2` for invalid command-line input."
   [args]
   (cli-trooper/run! application {:args args}))

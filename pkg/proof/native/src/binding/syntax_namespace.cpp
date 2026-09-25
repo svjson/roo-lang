@@ -204,12 +204,12 @@ namespace Roo::Proof
 
       sptr_val name = std::get<LiteralNode>(lower_literal(ctx, elements[1])->data).value;
       auto arg_vec = std::make_shared<AST::Vector>();
-      const bool has_directives = elements.size() >= 4 &&
-                                  elements[2]->get_type() == Form::MAP &&
-                                  elements[3]->get_type() == Form::VECTOR;
-      const bool has_fixtures = has_directives || elements[2]->get_type() == Form::VECTOR;
-      const size_t fixture_index = has_directives ? 3 : 2;
-      const size_t body_start = has_directives ? 4 : has_fixtures ? 3 : 2;
+      const bool has_annotations = elements.size() >= 4 &&
+                                   elements[2]->get_type() == Form::MAP &&
+                                   elements[3]->get_type() == Form::VECTOR;
+      const bool has_fixtures = has_annotations || elements[2]->get_type() == Form::VECTOR;
+      const size_t fixture_index = has_annotations ? 3 : 2;
+      const size_t body_start = has_annotations ? 4 : has_fixtures ? 3 : 2;
 
       if (body_start >= elements.size())
       {
@@ -224,22 +224,44 @@ namespace Roo::Proof
       }
       body = rewrite_scenario_body(body);
 
-      if (has_directives)
+      sptr_val tags = Value::vector({});
+      if (has_annotations)
       {
         sptr_ast_node before = AST::NIL;
         sptr_ast_node after = AST::NIL;
-        auto& directive_elements = elements[2]->get_children();
-        for (size_t i = 0; i < directive_elements.size(); i += 2)
+        auto& annotations = elements[2]->get_children();
+        for (size_t i = 0; i < annotations.size(); i += 2)
         {
-          const auto& key = directive_elements[i];
+          const auto& key = annotations[i];
           if (key->get_type() != Form::KEYWORD ||
-              (!key->has_value("before") && !key->has_value("after")))
+              (!key->has_value("before") && !key->has_value("after") &&
+               !key->has_value("tags")))
           {
-            throw RooException("Invalid deftest directive " + key->to_string() +
-                               ", expected :before or :after.");
+            throw RooException("Invalid deftest annotation " + key->to_string() +
+                               ", expected :before, :after, or :tags.");
           }
 
-          sptr_ast_node directive = directive_elements[i + 1];
+          sptr_ast_node annotation = annotations[i + 1];
+          if (key->has_value("tags"))
+          {
+            if (annotation->get_type() != Form::VECTOR)
+            {
+              throw RooException("Invalid deftest :tags " + annotation->to_string() +
+                                 ", expected a vector of keywords.");
+            }
+            for (const auto& tag : annotation->get_children())
+            {
+              if (tag->get_type() != Form::KEYWORD)
+              {
+                throw RooException("Invalid deftest :tags " + annotation->to_string() +
+                                   ", expected a vector of keywords.");
+              }
+            }
+            tags = std::get<LiteralNode>(lower_literal(ctx, annotation)->data).value;
+            continue;
+          }
+
+          sptr_ast_node directive = annotation;
           const bool lambda = directive->get_type() == Form::LIST &&
                               !directive->get_children().empty() &&
                               directive->get_children()[0]->get_type() == Form::SYMBOL &&
@@ -295,18 +317,22 @@ namespace Roo::Proof
                         body);
 
       return std::make_unique<ExecNode>(
-        SpecialFormNode(this, {name, Value::executable(body_fn)}, {}));
+        SpecialFormNode(this, {name, Value::executable(body_fn), tags}, {}));
     }
 
     EXECNODE_BODY(DefTestForm, execnode_deftest)
     {
-      if (snode.values.size() != 2)
+      if (snode.values.size() != 3)
       {
         throw InvocationException("Invalid deftest execution node.");
       }
 
-      sptr_val_v args = snode.values;
-      args.push_back(Value::string(ctx.get_current_namespace()->get_name()));
+      sptr_val_v args{
+        snode.values[0],
+        snode.values[1],
+        Value::string(ctx.get_current_namespace()->get_name()),
+        snode.values[2],
+      };
       ctx.call("proof.core/register-test!", args);
       return snode.values.front();
     }

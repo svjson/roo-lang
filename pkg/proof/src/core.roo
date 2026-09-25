@@ -79,8 +79,11 @@
   (set! [current-failures] [])
   tests)
 
-(defun register-test! [name body & namespace]
-  (append! tests {:name name :namespace namespace :body body})
+(defun register-test! [name body & namespace tags]
+  (append! tests {:name name
+                  :namespace namespace
+                  :tags tags
+                  :body body})
   name)
 
 (defun annotate-tests! [metadata-by-namespace]
