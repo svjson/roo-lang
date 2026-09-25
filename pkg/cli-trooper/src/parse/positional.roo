@@ -48,9 +48,7 @@
                      (assoc-in claimed
                                [:options destination]
                                (if (:repeatable? positional)
-                                 (append (get-in claimed
-                                                 [:options destination]
-                                                 [])
+                                 (append (get-in claimed [:options destination])
                                          (:value converted))
                                  (:value converted)))
 

@@ -71,7 +71,7 @@
                             (nil? (:parse spec)))
                      (concat (get-in state [:options destination] [])
                              (:value converted))
-                     (append (get-in state [:options destination] [])
+                     (append (get-in state [:options destination])
                              (:value converted)))
                    (:value converted))))
      :ctx
