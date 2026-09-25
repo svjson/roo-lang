@@ -8,7 +8,7 @@
 (defun clear!
   "Clears all in-process cache fixture values.
 
-  Returns the empty fixture cache."
+   Returns the empty fixture cache."
   []
   (set! [entries] {})
   entries)
@@ -16,9 +16,9 @@
 (defun value
   "Returns an in-process cache fixture value.
 
-  `key` identifies the value for the current proof process. `generate` is called
-  only when the key is absent. `opts` may contain `:paths` to retain only stable
-  nested paths from the generated value."
+   `key` identifies the value for the current proof process. `generate` is called
+   only when the key is absent. `opts` may contain `:paths` to retain only stable
+   nested paths from the generated value."
   [key generate & opts &rest]
   (if (contains? entries key)
     (get entries key)

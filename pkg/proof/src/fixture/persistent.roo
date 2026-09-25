@@ -13,8 +13,8 @@
 (defun configure!
   "Configures persistent fixture storage.
 
-  `config` may contain `:fixture-root`. Returns the active persistent fixture
-  root after applying the configuration."
+   `config` may contain `:fixture-root`. Returns the active persistent fixture
+   root after applying the configuration."
   [config]
   (when-let [root (:fixture-root config)]
     (set! [fixture-root] root))
@@ -40,9 +40,9 @@
 (defun value
   "Returns a persistent fixture value.
 
-  Reads the fixture document when it exists and matches `:version`. Otherwise,
-  calls `generate`, writes the resulting document, and returns the generated
-  value. Set `:refresh? true` in `opts` to force regeneration."
+   Reads the fixture document when it exists and matches `:version`. Otherwise,
+   calls `generate`, writes the resulting document, and returns the generated
+   value. Set `:refresh? true` in `opts` to force regeneration."
   [relative-path generate & opts &rest]
   (let [path (fixture-path relative-path)]
     (if (and (not (:refresh? opts))

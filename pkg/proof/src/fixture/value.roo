@@ -3,9 +3,9 @@
 (defun generated
   "Calls `generate` and applies optional fixture value projection.
 
-  `opts` may contain `:paths`, a vector of nested paths to retain from the
-  generated value. When `:paths` is omitted, the full generated value is
-  returned."
+   `opts` may contain `:paths`, a vector of nested paths to retain from the
+   generated value. When `:paths` is omitted, the full generated value is
+   returned."
   [generate opts]
   (let [generated-value (generate)]
     (if-let [paths (:paths opts)]
