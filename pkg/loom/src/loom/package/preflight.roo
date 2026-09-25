@@ -158,7 +158,9 @@
                                                  :native-library
                                                  (:path library)
                                                  false))
-                      (native-library-source-diagnostics package-dir library))
+                      (if require-source?
+                        (native-library-source-diagnostics package-dir library)
+                        []))
                     (append diagnostics
                             {:kind :invalid-native-library
                              :field :native-libraries
@@ -185,7 +187,8 @@
    `:ok? true`, the validated `:manifest`, a serialized symbol index in `:symbols`,
    and an empty diagnostic vector."
   [package-dir]
-  (let [manifest-path (manifest/manifest-path package-dir)]
+  (let [manifest-path (manifest/manifest-path package-dir)
+        symbols-path (io/join-path package-dir "symbols.edn")]
     (if (not (io/exists? manifest-path))
       {:ok? false
        :diagnostics [{:kind :missing-manifest
@@ -197,14 +200,23 @@
            :diagnostics [{:kind :invalid-manifest
                           :path manifest-path
                           :errors manifest-errors}]}
-          (let [diagnostics (concat
+          (let [prepared? (io/exists? symbols-path)
+                prepared-index (when prepared? (io/slurp-edn! symbols-path))
+                diagnostics (concat
                               (load-root-diagnostics package-dir package-manifest)
-                              (native-library-diagnostics package-dir package-manifest))]
+                              (native-library-diagnostics package-dir
+                                                          package-manifest
+                                                          (not prepared?))
+                              (if prepared?
+                                (index/validate prepared-index package-manifest)
+                                []))]
             (if (not-empty? diagnostics)
               {:ok? false
                :manifest package-manifest
                :diagnostics diagnostics}
               {:ok? true
                :manifest package-manifest
-               :symbols (str (index/symbol-index package-dir) "\n")
+               :symbols (if prepared?
+                          (io/slurp! symbols-path)
+                          (str (index/symbol-index package-dir) "\n"))
                :diagnostics []})))))))

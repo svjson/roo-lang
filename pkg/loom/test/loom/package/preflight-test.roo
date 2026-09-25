@@ -46,6 +46,61 @@
     (is (empty? (:diagnostics result)))))
 
 
+(deftest check/accepts-a-prepared-symbol-index-without-native-sources
+  (s/given
+    (let [package-dir (support/fresh-package!
+                        "loom-proof-preflight-prepared-index"
+                        "{:name sample\n :version \"1.0.0\"\n :load-roots [\"src\"]\n :native-libraries [{:name \"sample-native\" :path \"native\" :source [\"include\"]}]}")
+          symbol-index {:format :roo/symbol-index
+                        :version 1
+                        :package {:name "sample" :version "1.0.0"}
+                        :sources []
+                        :namespaces []
+                        :symbols []}]
+      (io/spit! (io/join-path package-dir "src/sample.roo")
+                "(ns sample)\n")
+      (io/spit! (io/join-path package-dir "native/libsample.so") "native")
+      (io/spit-edn! (io/join-path package-dir "symbols.edn") symbol-index)
+      {:package-dir package-dir
+       :symbol-index symbol-index}))
+
+  (s/when [{:keys [package-dir symbol-index]}]
+    {:result (preflight/check package-dir)
+     :symbol-index symbol-index})
+
+  (s/then [{:keys [result symbol-index]}]
+    (is (:ok? result))
+    (is (= (str symbol-index) (:symbols result)))
+    (is (empty? (:diagnostics result)))))
+
+
+(deftest check/rejects-a-prepared-index-for-another-package
+  (s/given
+    (let [package-dir (support/fresh-package!
+                        "loom-proof-preflight-wrong-index"
+                        "{:name sample\n :version \"1.0.0\"\n :load-roots [\"src\"]}")]
+      (io/spit! (io/join-path package-dir "src/sample.roo")
+                "(ns sample)\n")
+      (io/spit-edn! (io/join-path package-dir "symbols.edn")
+                    {:format :roo/symbol-index
+                     :version 1
+                     :package {:name "other" :version "1.0.0"}
+                     :sources []
+                     :namespaces []
+                     :symbols []})
+      package-dir))
+
+  (s/when [package-dir]
+    (preflight/check package-dir))
+
+  (s/then [result]
+    (is (= {:kind :invalid-symbol-index
+            :field :package-name
+            :expected "sample"
+            :actual "other"}
+           (head (:diagnostics result))))))
+
+
 (deftest reports-every-missing-declared-payload
   (s/given
     (support/fresh-package!
