@@ -1,0 +1,284 @@
+(ns proofread.fixup-test
+  (:require proof.core
+            [proofread.fixup :as fixup]))
+
+
+
+;;; Edit application
+
+(deftest apply-edits/applies-ranges-from-right-to-left
+  (is (= "aXXdY"
+         (fixup/apply-edits "abcdef"
+                            [{:start 1 :end 3 :replacement "XX"}
+                             {:start 4 :end 6 :replacement "Y"}]))))
+
+(deftest suggestion-edits/rejects-out-of-source-coordinates
+  (is (nil? (fixup/suggestion-edits
+              "abc"
+              {:edits [{:source {:path "sample.roo"
+                                  :start {:line 1 :column 5}
+                                  :end {:line 1 :column 5}}
+                         :replacement "x"}]}))))
+
+(deftest suggestion-edits/rejects-overlapping-edits
+  (is (nil? (fixup/suggestion-edits
+              "abc"
+              {:edits [{:source {:path "sample.roo"
+                                  :start {:line 1 :column 1}
+                                  :end {:line 1 :column 2}}
+                         :replacement "x"}
+                        {:source {:path "sample.roo"
+                                  :start {:line 1 :column 2}
+                                  :end {:line 1 :column 3}}
+                         :replacement "y"}]}))))
+
+(deftest source-result/applies-fixable-diagnostics
+  (let [result (fixup/source-result "sample.roo"
+                                    "(nth items 0)"
+                                    {:include-rules [:use-head]
+                                     :exclude-rules []})]
+    (is (= "(head items)" (:source result)))
+    (is (= [] (:diagnostics result)))
+    (is (= [:use-head] (map (:resolved result) :rule)))
+    (is (= [] (:messages result)))))
+
+(deftest source-result/filters-included-and-excluded-rules
+  (is (= [:use-head]
+         (map (:diagnostics
+                (fixup/source-result "sample.roo"
+                                     "(nth items 0)"
+                                     {:include-rules [:use-head]
+                                      :exclude-rules [:use-head]}))
+              :rule)))
+  (is (= [:use-head]
+         (map (:diagnostics
+                (fixup/source-result "sample.roo"
+                                     "(nth items 0)"
+                                     {:include-rules [:use-cond]
+                                      :exclude-rules []}))
+              :rule))))
+
+
+
+;;; Conflict selection
+
+(deftest candidates/prefers-errors-before-contained-warnings
+  (let [occurrences [{:id 0
+                      :diagnostic
+                      {:rule :warning-rule
+                       :severity :warning
+                       :message "Inner"
+                       :source {:path "sample.roo"
+                                :start {:line 1 :column 2}
+                                :end {:line 1 :column 3}}
+                       :suggestions
+                       [{:edits [{:source {:path "sample.roo"
+                                           :start {:line 1 :column 2}
+                                           :end {:line 1 :column 3}}
+                                   :replacement "W"}]}]}}
+                     {:id 1
+                      :diagnostic
+                      {:rule :error-rule
+                       :severity :error
+                       :message "Outer"
+                       :source {:path "sample.roo"
+                                :start {:line 1 :column 1}
+                                :end {:line 1 :column 6}}
+                       :suggestions
+                       [{:edits [{:source {:path "sample.roo"
+                                           :start {:line 1 :column 1}
+                                           :end {:line 1 :column 6}}
+                                   :replacement "E"}]}]}}]
+        selected (-> "abcdef"
+                     (fixup/candidates occurrences
+                                       {:include-rules [] :exclude-rules []})
+                     fixup/select-candidates)]
+    (is (= [:error-rule]
+           (for [candidate selected]
+             (-> candidate :diagnostic :rule))))))
+
+(deftest candidates/prefers-inner-ranges-at-equal-severity
+  (let [occurrences [{:id 0
+                      :diagnostic
+                      {:rule :outer-rule
+                       :severity :warning
+                       :message "Outer"
+                       :source {:path "sample.roo"
+                                :start {:line 1 :column 1}
+                                :end {:line 1 :column 6}}
+                       :suggestions
+                       [{:edits [{:source {:path "sample.roo"
+                                           :start {:line 1 :column 1}
+                                           :end {:line 1 :column 6}}
+                                   :replacement "O"}]}]}}
+                     {:id 1
+                      :diagnostic
+                      {:rule :inner-rule
+                       :severity :warning
+                       :message "Inner"
+                       :source {:path "sample.roo"
+                                :start {:line 1 :column 2}
+                                :end {:line 1 :column 3}}
+                       :suggestions
+                       [{:edits [{:source {:path "sample.roo"
+                                           :start {:line 1 :column 2}
+                                           :end {:line 1 :column 3}}
+                                   :replacement "I"}]}]}}]
+        selected (-> "abcdef"
+                     (fixup/candidates occurrences
+                                       {:include-rules [] :exclude-rules []})
+                     fixup/select-candidates)]
+    (is (= [:inner-rule]
+           (for [candidate selected]
+             (-> candidate :diagnostic :rule))))))
+
+
+
+;;; Convergence
+
+(deftest settle/counts-diagnostics-removed-as-a-side-effect
+  (let [fixed {:rule :fixed-rule
+               :severity :warning
+               :message "Fixed"
+               :source {:path "sample.roo"
+                        :line 1
+                        :column 1
+                        :start {:line 1 :column 1}
+                        :end {:line 1 :column 1}}
+               :suggestions
+               [{:edits [{:source {:path "sample.roo"
+                                   :start {:line 1 :column 1}
+                                   :end {:line 1 :column 1}}
+                          :replacement "A"}]}]}
+        side-effect {:rule :side-effect-rule
+                     :severity :warning
+                     :message "Also removed"
+                     :source {:path "sample.roo"
+                              :line 1
+                              :column 2
+                              :start {:line 1 :column 2}
+                              :end {:line 1 :column 2}}}
+        result (fixup/settle "sample.roo"
+                             "ab"
+                             {:file "sample.roo"
+                              :checked 1
+                              :errors 0
+                              :diagnostics [fixed side-effect]}
+                             (fn [_source]
+                               {:file "sample.roo"
+                                :checked 1
+                                :errors 0
+                                :diagnostics []})
+                             {:include-rules [] :exclude-rules []}
+                             20)]
+    (is (= "Ab" (:source result)))
+    (is (= [] (:diagnostics result)))
+    (is (= [:fixed-rule :side-effect-rule]
+           (map (:resolved result) :rule)))
+    (is (= [{:line 1 :column 1} {:line 1 :column 2}]
+           (for [diagnostic (:resolved result)]
+             (select-keys (:source diagnostic) [:line :column]))))))
+
+(deftest settle/restores-first-seen-state-when-replacements-cycle
+  (let [diagnostic (fn [replacement]
+                     {:rule :cycling-rule
+                      :severity :warning
+                      :message "Cycle"
+                      :source {:path "sample.roo"
+                               :line 1
+                               :column 1
+                               :start {:line 1 :column 1}
+                               :end {:line 1 :column 1}}
+                      :suggestions
+                      [{:edits [{:source {:path "sample.roo"
+                                          :start {:line 1 :column 1}
+                                          :end {:line 1 :column 1}}
+                                  :replacement replacement}]}]})
+        inspection-a {:file "sample.roo"
+                      :checked 1
+                      :errors 0
+                      :diagnostics [(diagnostic "b")]}
+        result (fixup/settle "sample.roo"
+                             "a"
+                             inspection-a
+                             (fn [source]
+                               {:file "sample.roo"
+                                :checked 1
+                                :errors 0
+                                :diagnostics [(diagnostic
+                                                (case source
+                                                  "a" "b"
+                                                  :default "a"))]})
+                             {:include-rules [] :exclude-rules []}
+                             20)]
+    (is (= "a" (:source result)))
+    (is (= [:cycling-rule] (map (:diagnostics result) :rule)))
+    (is (= [] (:resolved result)))
+    (is (= [] (:messages result)))))
+
+(deftest settle/rejects-an-edit-batch-that-makes-source-invalid
+  (let [diagnostic {:rule :breaking-rule
+                    :severity :warning
+                    :message "Break"
+                    :source {:path "sample.roo"
+                             :line 1
+                             :column 1
+                             :start {:line 1 :column 1}
+                             :end {:line 1 :column 1}}
+                    :suggestions
+                    [{:edits [{:source {:path "sample.roo"
+                                        :start {:line 1 :column 1}
+                                        :end {:line 1 :column 1}}
+                                :replacement "("}]}]}
+        inspection {:file "sample.roo"
+                    :checked 1
+                    :errors 0
+                    :diagnostics [diagnostic]}
+        result (fixup/settle "sample.roo"
+                             "a"
+                             inspection
+                             (fn [_source]
+                               {:file "sample.roo"
+                                :checked 0
+                                :errors 1
+                                :diagnostics [{:rule :parse
+                                               :severity :error
+                                               :source {:path "sample.roo"}
+                                               :message "Invalid"}]})
+                             {:include-rules [] :exclude-rules []}
+                             20)]
+    (is (= "a" (:source result)))
+    (is (= [diagnostic] (:diagnostics result)))
+    (is (= [] (:resolved result)))))
+
+(deftest settle/restores-original-state-at-the-emergency-pass-limit
+  (let [diagnostic {:rule :fixable-rule
+                    :severity :warning
+                    :message "Fix"
+                    :source {:path "sample.roo"
+                             :line 1
+                             :column 1
+                             :start {:line 1 :column 1}
+                             :end {:line 1 :column 1}}
+                    :suggestions
+                    [{:edits [{:source {:path "sample.roo"
+                                        :start {:line 1 :column 1}
+                                        :end {:line 1 :column 1}}
+                                :replacement "b"}]}]}
+        inspection {:file "sample.roo"
+                    :checked 1
+                    :errors 0
+                    :diagnostics [diagnostic]}
+        result (fixup/settle "sample.roo"
+                             "a"
+                             inspection
+                             (fn [_source] inspection)
+                             {:include-rules [] :exclude-rules []}
+                             0)]
+    (is (= "a" (:source result)))
+    (is (= [diagnostic] (:diagnostics result)))
+    (is (= [] (:resolved result)))
+    (is (= [{:severity :warning
+             :source {:path "sample.roo"}
+             :message "Fixup stopped after 0 passes because replacements did not settle; original source retained."}]
+           (:messages result)))))

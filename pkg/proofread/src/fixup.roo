@@ -1,0 +1,585 @@
+(ns proofread.fixup
+  (:require [proofread.inspection :as inspection]
+            [roo.io :as io]))
+
+(def pass-limit
+  "Maximum number of accepted edit batches for one source before fixup restores
+   the original source."
+  20)
+
+(defun position-before?
+  "Test whether one source position precedes another.
+
+   Args:
+   - `left`: Source position map containing one-based `:line` and `:column`.
+   - `right`: Source position map containing one-based `:line` and `:column`.
+
+   Returns:
+   `true` when `left` precedes `right`, otherwise `false`."
+  [left right]
+  (or (< (:line left) (:line right))
+      (and (= (:line left) (:line right))
+           (< (:column left) (:column right)))))
+
+(defun position-offset
+  "Convert a valid one-based source position to a zero-based offset.
+
+   Args:
+   - `source`: Complete source text.
+   - `position`: Map containing one-based `:line` and `:column`.
+
+   Returns:
+   The corresponding zero-based offset, or `nil` when the position lies outside
+   the source."
+  [source position]
+  (let [lines (split source "\n")
+        line-index (dec (:line position))
+        column-index (dec (:column position))]
+    (when (and (<= 0 line-index)
+               (< line-index (count lines))
+               (<= 0 column-index)
+               (< column-index (count (nth lines line-index))))
+      (+ (reduce (slice lines 0 line-index)
+                 0
+                 (fn [offset line]
+                   (+ offset (count line) 1)))
+         column-index))))
+
+(defun source-range
+  "Convert an inclusive source range to half-open byte offsets.
+
+   Args:
+   - `source`: Complete source text.
+   - `location`: Source map containing `:start` and `:end` positions.
+
+   Returns:
+   A `{:start n :end n}` byte range, or `nil` when either position is absent."
+  [source location]
+  (when (and (:start location) (:end location))
+    (let [start (position-offset source (:start location))
+          end (position-offset source (:end location))]
+      (when (and (some? start) (some? end))
+        {:start start :end (inc end)}))))
+
+(defun ranges-overlap?
+  "Test whether two half-open byte ranges overlap.
+
+   Args:
+   - `left`: Half-open byte range.
+   - `right`: Half-open byte range.
+
+   Returns:
+   `true` when the ranges share at least one byte, otherwise `false`."
+  [left right]
+  (and (< (:start left) (:end right))
+       (< (:start right) (:end left))))
+
+(defun range-contains?
+  "Test whether one half-open byte range contains another.
+
+   Args:
+   - `outer`: Candidate containing range.
+   - `inner`: Candidate contained range.
+
+   Returns:
+   `true` when `outer` contains `inner`, otherwise `false`."
+  [outer inner]
+  (and (<= (:start outer) (:start inner))
+       (<= (:end inner) (:end outer))))
+
+(defun edit-range
+  "Normalize a diagnostic edit to half-open byte offsets.
+
+   Args:
+   - `source`: Complete source text.
+   - `edit`: Suggestion edit containing `:source` and `:replacement`.
+
+   Returns:
+   The edit with `:start` and `:end` byte offsets, or `nil` for an invalid
+   range."
+  [source edit]
+  (when-let [range (source-range source (:source edit))]
+    (when (and (<= 0 (:start range))
+               (<= (:start range) (:end range))
+               (<= (:end range) (count source)))
+      (merge edit range))))
+
+(defun non-overlapping-edits?
+  "Test whether every edit in a replacement set is disjoint.
+
+   Args:
+   - `edits`: Edits containing half-open `:start` and `:end` offsets.
+
+   Returns:
+   `true` when no pair overlaps, otherwise `false`."
+  [edits]
+  (not (any? (for-indexed [index edit edits]
+               {:index index :edit edit})
+             (fn [{:keys [index edit]}]
+               (any? (slice edits (+ index 1))
+                     (fn [other]
+                       (ranges-overlap? edit other)))))))
+
+(defun suggestion-edits
+  "Return a suggestion's validated edits with byte offsets.
+
+   Args:
+   - `source`: Complete source text.
+   - `suggestion`: Suggestion map containing one or more edits.
+
+   Returns:
+   A nonempty vector of mutually disjoint edits, or `nil` when the suggestion
+   cannot be applied atomically."
+  [source suggestion]
+  (let [edits (keep (:edits suggestion)
+                    (fn [edit]
+                      (edit-range source edit)))]
+    (when (and (= (count edits) (count (:edits suggestion)))
+               (not-empty? edits)
+               (non-overlapping-edits? edits))
+      edits)))
+
+(defun eligible-rule?
+  "Test whether CLI rule filters permit a diagnostic fix.
+
+   Args:
+   - `rule`: Diagnostic rule keyword.
+   - `options`: Fixup options containing keyword vectors under `:include-rules`
+     and `:exclude-rules`.
+
+   Returns:
+   `true` when the rule survives include narrowing and exclude subtraction."
+  [rule options]
+  (and (or (empty? (:include-rules options))
+           (contains? (:include-rules options) rule))
+       (not (contains? (:exclude-rules options) rule))))
+
+(defun severity-rank
+  "Return fixup priority for a diagnostic severity.
+
+   Args:
+   - `severity`: Diagnostic severity keyword.
+
+   Returns:
+   Zero for errors, one for warnings, and two for other severities."
+  [severity]
+  (case severity
+    :error 0
+    :warning 1
+    :default 2))
+
+(defun candidate-before?
+  "Order fix candidates by severity, containment depth, and discovery order.
+
+   Args:
+   - `left`: Fix candidate map.
+   - `right`: Fix candidate map.
+
+   Returns:
+   `true` when `left` has priority over `right`."
+  [left right]
+  (let [left-rank (severity-rank (-> left :diagnostic :severity))
+        right-rank (severity-rank (-> right :diagnostic :severity))
+        left-range (:range left)
+        right-range (:range right)]
+    (cond
+      (not= left-rank right-rank)
+      (< left-rank right-rank)
+
+      (and left-range
+           right-range
+           (not= left-range right-range)
+           (range-contains? right-range left-range))
+      true
+
+      (and left-range
+           right-range
+           (not= left-range right-range)
+           (range-contains? left-range right-range))
+      false
+
+      true
+      (< (:index left) (:index right)))))
+
+(defun candidates
+  "Return ordered fix candidates for the current source state.
+
+   Args:
+   - `source`: Complete source text.
+   - `occurrences`: Tracked diagnostic occurrences.
+   - `options`: Fixup rule-selection options.
+
+   Returns:
+   Fixable diagnostics ordered by the accepted selection priority."
+  [source occurrences options]
+  (sort
+    (keep (for-indexed [index occurrence occurrences]
+            {:index index :occurrence occurrence})
+          (fn [{:keys [index occurrence]}]
+            (let [diagnostic (:diagnostic occurrence)
+                  suggestion (head (:suggestions diagnostic))]
+              (when (and (eligible-rule? (:rule diagnostic) options)
+                         suggestion)
+                (when-let [edits (suggestion-edits source suggestion)]
+                  {:index index
+                   :diagnostic diagnostic
+                   :range (source-range source (:source diagnostic))
+                   :edits edits})))))
+    candidate-before?))
+
+(defun candidate-conflict?
+  "Test whether a fix candidate overlaps any selected suggestion.
+
+   Args:
+   - `selected`: Previously selected fix candidates.
+   - `candidate`: Candidate being considered.
+
+   Returns:
+   `true` when any edit overlaps, otherwise `false`."
+  [selected candidate]
+  (any? selected
+        (fn [accepted]
+          (any? (:edits accepted)
+                (fn [left]
+                  (any? (:edits candidate)
+                        (fn [right]
+                          (ranges-overlap? left right))))))))
+
+(defun select-candidates
+  "Select a maximal ordered set of non-overlapping fix candidates.
+
+   Args:
+   - `ordered-candidates`: Candidates in priority order.
+
+   Returns:
+   Selected candidates. Every suggestion remains atomic."
+  [ordered-candidates]
+  (reduce ordered-candidates
+          []
+          (fn [selected candidate]
+            (if (candidate-conflict? selected candidate)
+              selected
+              (append selected candidate)))))
+
+(defun apply-edits
+  "Apply disjoint source edits in descending source order.
+
+   Args:
+   - `source`: Complete source text.
+   - `edits`: Validated edits containing half-open byte offsets.
+
+   Returns:
+   Source text after every replacement."
+  [source edits]
+  (reduce (sort edits
+                (fn [left right]
+                  (> (:start left) (:start right))))
+          source
+          (fn [text edit]
+            (str (substr text 0 (:start edit))
+                 (:replacement edit)
+                 (substr text (:end edit))))))
+
+(defun edit-delta
+  "Return the byte-length change produced by an edit.
+
+   Args:
+   - `edit`: Normalized edit map.
+
+   Returns:
+   Replacement length minus replaced range length."
+  [edit]
+  (- (count (:replacement edit))
+     (- (:end edit) (:start edit))))
+
+(defun transformed-offset
+  "Map an old-source offset through a disjoint edit batch.
+
+   Args:
+   - `offset`: Byte offset in the old source.
+   - `affinity`: `:start` or `:end` boundary affinity inside a replacement.
+   - `edits`: Normalized edits in old-source coordinates.
+
+   Returns:
+   The corresponding offset in the edited source."
+  [offset affinity edits]
+  (let [inside (find-first edits
+                           (fn [edit]
+                             (and (<= (:start edit) offset)
+                                  (< offset (:end edit)))))
+        shift (reduce edits
+                      0
+                      (fn [total edit]
+                        (cond-> total
+                                (<= (:end edit)
+                                    (if inside (:start inside) offset))
+                                (+ (edit-delta edit)))))]
+    (if inside
+      (+ (:start inside)
+         shift
+         (case affinity
+           :end (count (:replacement inside))
+           :default 0))
+      (+ offset shift))))
+
+(defun transformed-range
+  "Map an old-source range through a disjoint edit batch.
+
+   Args:
+   - `range`: Half-open old-source byte range, or `nil`.
+   - `edits`: Normalized edits in old-source coordinates.
+
+   Returns:
+   The corresponding half-open range, or `nil`."
+  [range edits]
+  (when range
+    {:start (transformed-offset (:start range) :start edits)
+     :end (transformed-offset (:end range) :end edits)}))
+
+(defun diagnostic-key
+  "Return the stable semantic fields used to reconcile diagnostics.
+
+   Args:
+   - `diagnostic`: Diagnostic map.
+
+   Returns:
+   A vector containing its rule and message."
+  [diagnostic]
+  [(:rule diagnostic) (:message diagnostic)])
+
+(defun matching-item
+  "Find an available new diagnostic matching an old occurrence.
+
+   Args:
+   - `available`: Unassigned new diagnostic items.
+   - `old`: Old occurrence with its transformed range.
+   - `exact?`: Whether ranges must be equal instead of merely overlapping.
+
+   Returns:
+   The first matching item, or `nil`."
+  [available old exact?]
+  (find-first
+    available
+    (fn [item]
+      (and (= (diagnostic-key (-> old :occurrence :diagnostic))
+              (diagnostic-key (:diagnostic item)))
+           (if exact?
+             (= (:range old) (:range item))
+             (and (:range old)
+                  (:range item)
+                  (ranges-overlap? (:range old) (:range item))))))))
+
+(defun assign-matches
+  "Assign old occurrences to new diagnostics for one reconciliation pass.
+
+   Args:
+   - `old-items`: Unassigned old occurrence items.
+   - `available`: Unassigned new diagnostic items.
+   - `assignments`: Map from new diagnostic indexes to old occurrences.
+   - `exact?`: Whether this pass requires equal ranges.
+
+   Returns:
+   Updated `:old-items`, `:available`, and `:assignments`."
+  [old-items available assignments exact?]
+  (reduce old-items
+          {:old-items []
+           :available available
+           :assignments assignments}
+          (fn [state old]
+            (if-let [match (matching-item (:available state) old exact?)]
+              (-> state
+                  (update :available
+                          (fn [items]
+                            (remove items
+                                    (fn [item]
+                                      (= (:index item) (:index match))))))
+                  (assoc-in [:assignments (:index match)] (:occurrence old)))
+              (update state :old-items [append old])))))
+
+(defun reconcile
+  "Reconcile diagnostic occurrences after an accepted edit batch.
+
+   Args:
+   - `state`: Current convergence state.
+   - `source`: Edited source text.
+   - `inspection`: Inspection result for `source`.
+   - `edits`: Accepted edits in the preceding source coordinates.
+
+   Returns:
+   The next convergence state with shifted occurrences preserved, disappeared
+   diagnostics resolved, and newly introduced diagnostics assigned fresh IDs."
+  [state source inspection edits]
+  (let [old-items (for [occurrence (:occurrences state)]
+                    {:occurrence occurrence
+                     :range (transformed-range
+                              (source-range (:source state)
+                                            (-> occurrence :diagnostic :source))
+                              edits)})
+        new-items (for-indexed [index diagnostic (:diagnostics inspection)]
+                    {:index index
+                     :diagnostic diagnostic
+                     :range (source-range source (:source diagnostic))})
+        exact (assign-matches old-items new-items {} true)
+        overlapping (assign-matches (:old-items exact)
+                                    (:available exact)
+                                    (:assignments exact)
+                                    false)
+        built (reduce new-items
+                      {:occurrences []
+                       :next-id (:next-id state)}
+                      (fn [result item]
+                        (if-let [occurrence (get (:assignments overlapping)
+                                                (:index item))]
+                          (update result
+                                  :occurrences
+                                  [append (assoc occurrence
+                                                 :diagnostic
+                                                 (:diagnostic item))])
+                          (-> result
+                              (update :occurrences
+                                      [append {:id (:next-id result)
+                                               :diagnostic (:diagnostic item)}])
+                              (update :next-id inc)))))]
+    {:source source
+     :inspection inspection
+     :occurrences (:occurrences built)
+     :resolved (concat (:resolved state)
+                       (for [item (:old-items overlapping)]
+                         (-> item :occurrence :diagnostic)))
+     :next-id (:next-id built)}))
+
+(defun initial-state
+  "Create convergence bookkeeping for an inspected source.
+
+   Args:
+   - `source`: Complete source text.
+   - `inspection`: Inspection result for `source`.
+
+   Returns:
+   A convergence state with one occurrence per diagnostic."
+  [source inspection]
+  {:source source
+   :inspection inspection
+   :occurrences (for-indexed [index diagnostic (:diagnostics inspection)]
+                  {:id index :diagnostic diagnostic})
+   :resolved []
+   :next-id (count (:diagnostics inspection))})
+
+(defun settled-result
+  "Build the externally reported result for a settled convergence state.
+
+   Args:
+   - `state`: Selected valid convergence state.
+   - `messages`: Operational message maps produced while settling.
+
+   Returns:
+   An extended inspection result containing final source, remaining diagnostics,
+   resolved diagnostics, and operational messages."
+  [state messages]
+  (merge (:inspection state)
+         {:source (:source state)
+          :diagnostics (map (:occurrences state) :diagnostic)
+          :resolved (:resolved state)
+          :messages messages}))
+
+(defun settle
+  "Apply suggested replacements until a source reaches a stable valid state.
+
+   Args:
+   - `file`: Logical source path.
+   - `source`: Original source text.
+   - `inspection`: Initial one-pass inspection result.
+   - `inspect`: Function accepting source text and returning an inspection result.
+   - `options`: Fixup rule-selection options.
+   - `max-passes`: Maximum accepted edit batches before restoring `source`.
+
+   Returns:
+   An extended inspection result for the selected final state."
+  [file source inspection inspect options max-passes]
+  (let [original (initial-state source inspection)
+        state original
+        seen {source original}
+        passes 0
+        messages []
+        running? true]
+    (while running?
+      (let [selected (select-candidates
+                       (candidates (:source state) (:occurrences state) options))]
+        (cond
+          (or (< 0 (-> state :inspection :errors))
+              (empty? selected))
+          (set! [running?] false)
+
+          (>= passes max-passes)
+          (do
+            (set! [state] original)
+            (set! [messages] [{:severity :warning
+                               :source {:path file}
+                               :message (str "Fixup stopped after "
+                                             max-passes
+                                             " passes because replacements did not settle; original source retained.")}])
+            (set! [running?] false))
+
+          true
+          (let [edits (flat-map selected :edits)
+                next-source (apply-edits (:source state) edits)]
+            (if-let [repeated (get seen next-source)]
+              (do
+                (set! [state] repeated)
+                (set! [running?] false))
+              (let [next-inspection (inspect next-source)]
+                (if (< 0 (:errors next-inspection))
+                  (set! [running?] false)
+                  (let [next-state (reconcile state
+                                              next-source
+                                              next-inspection
+                                              edits)]
+                    (set! [state] next-state)
+                    (set! [seen] (assoc seen next-source next-state))
+                    (set! [passes] (inc passes))))))))))
+    (settled-result state messages)))
+
+(defun source-result
+  "Fix an in-memory source document under a logical path.
+
+   Args:
+   - `file`: Logical source path used for diagnostics and configuration.
+   - `source`: Source text to inspect and transform.
+   - `options`: Fixup rule-selection options.
+
+   Returns:
+   An extended inspection result containing the settled source and reporting
+   data."
+  [file source options]
+  (settle file
+          source
+          (inspection/file-result file {:source source})
+          (fn [next-source]
+            (inspection/file-result file {:source next-source}))
+          options
+          pass-limit))
+
+(defun file-result!
+  "Fix one file and atomically write its settled source when changed.
+
+   Args:
+   - `file`: Source file path.
+   - `options`: Fixup rule-selection options.
+
+   Returns:
+   An extended inspection result. Unreadable or invalid files are not written."
+  [file options]
+  (let [inspection (inspection/file-result file {})]
+    (if (< 0 (:errors inspection))
+      (merge inspection {:source nil :resolved [] :messages []})
+      (let [source (io/slurp! file)
+            settled (settle file
+                            source
+                            inspection
+                            (fn [next-source]
+                              (inspection/file-result file {:source next-source}))
+                            options
+                            pass-limit)]
+        (when (not= source (:source settled))
+          (io/spit! file (:source settled) {:atomic? true}))
+        settled))))

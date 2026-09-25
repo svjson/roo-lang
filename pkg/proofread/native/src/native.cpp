@@ -205,6 +205,27 @@ namespace Roo::Proofread
       }
     };
 
+    class WriteStderrFunction : public Function
+    {
+     public:
+      WriteStderrFunction()
+        : Function(SIG((FN_ARGS((&Type::STRING)),
+                        EXEC_DISPATCH(&WriteStderrFunction::exec_write_stderr))))
+      {
+      }
+
+      static sptr_val make()
+      {
+        return Value::executable(std::make_shared<WriteStderrFunction>());
+      }
+
+      sptr_val exec_write_stderr(Context&, sptr_val_v& args)
+      {
+        std::cerr << args[0]->str() << std::flush;
+        return Constant::NIL;
+      }
+    };
+
     class CheckSourceResultFunction : public Function
     {
      public:
@@ -248,6 +269,7 @@ namespace Roo::Proofread
     ns->store("check-source-result!", CheckSourceResultFunction::make());
     ns->store("fail!", FailFunction::make());
     ns->store("read-stdin!", ReadStdinFunction::make());
+    ns->store("write-stderr!", WriteStderrFunction::make());
     return ns;
   }
 

@@ -30,6 +30,18 @@
   "Styles used for successful summary output."
   [:bold :green])
 
+(def resolved-styles
+  "Styles used for resolved fixup status labels."
+  [:bold :green])
+
+(def unresolved-styles
+  "Styles used for unresolved fixup status labels."
+  [:bold :yellow])
+
+(def resolved-diagnostic-styles
+  "Styles used for resolved diagnostic details."
+  [:dim :gray])
+
 (def group-criterion-styles
   "Styles used for grouped reporter criterion labels."
   [:dim])
@@ -41,11 +53,11 @@
 (defun severity-styles
   "Return styles for a diagnostic severity.
 
-  Args:
-  - `severity`: Diagnostic severity keyword.
+   Args:
+   - `severity`: Diagnostic severity keyword.
 
-  Returns:
-  A soot style vector."
+   Returns:
+   A soot style vector."
   [severity]
   (case severity
     :error error-styles
@@ -55,11 +67,11 @@
 (defun summary-styles
   "Return styles for a proofread summary line.
 
-  Args:
-  - `summary`: Map containing `:warnings` and `:errors` counts.
+   Args:
+   - `summary`: Map containing `:warnings` and `:errors` counts.
 
-  Returns:
-  A soot style vector."
+   Returns:
+   A soot style vector."
   [summary]
   (cond
     (< 0 (:errors summary))
@@ -74,12 +86,12 @@
 (defun location-prefix
   "Return the directory prefix for a diagnostic path.
 
-  Args:
-  - `path`: Diagnostic path.
+   Args:
+   - `path`: Diagnostic path.
 
-  Returns:
-  The directory path plus trailing slash, or an empty string when `path` has no
-  directory."
+   Returns:
+   The directory path plus trailing slash, or an empty string when `path` has no
+   directory."
   [path]
   (let [dirname (io/dirname path)]
     (case dirname
@@ -90,25 +102,45 @@
 (defun diagnostic-location
   "Format one styled diagnostic source location.
 
-  Args:
-  - `source`: Diagnostic source map containing `:path` and optional `:line` and
+   Args:
+   - `source`: Diagnostic source map containing `:path` and optional `:line` and
     `:column`.
 
-  Returns:
-  A styled location string."
+   Returns:
+   A styled location string."
   [source]
   (diagnostic-location-with-options source {}))
+
+(defun diagnostic-location-text
+  "Format one unstyled diagnostic source location.
+
+   Args:
+   - `source`: Diagnostic source map containing `:path` and optional positions.
+   - `options`: Reporter display options.
+
+   Returns:
+   An unstyled location string."
+  [source options]
+  (str (:path source)
+       (if (nil? (:line source))
+         ":"
+         (str ":" (:line source) ":" (:column source)
+              (if (and (:show-ranges? options)
+                       (:end source))
+                (str "-" (:line (:end source)) ":" (:column (:end source)))
+                "")
+              ":"))))
 
 (defun diagnostic-location-with-options
   "Format one styled diagnostic source location with display options.
 
-  Args:
-  - `source`: Diagnostic source map containing `:path`, `:line`, `:column`,
+   Args:
+   - `source`: Diagnostic source map containing `:path`, `:line`, `:column`,
     `:start`, and `:end`.
-  - `options`: Reporter display options.
+   - `options`: Reporter display options.
 
-  Returns:
-  A styled location string."
+   Returns:
+   A styled location string."
   [source options]
   (str (location-prefix (:path source))
        (soot/paint filename-styles (io/basename (:path source)))
@@ -130,12 +162,12 @@
 (defun group-line
   "Format one grouped reporter heading.
 
-  Args:
-  - `criterion`: Grouping criterion keyword.
-  - `value`: Group value.
+   Args:
+   - `criterion`: Grouping criterion keyword.
+   - `value`: Group value.
 
-  Returns:
-  A styled group heading string."
+   Returns:
+   A styled group heading string."
   [criterion value]
   (str (soot/paint group-criterion-styles (str (name criterion) ": "))
        (soot/paint group-value-styles value)))
@@ -143,23 +175,38 @@
 (defun diagnostic-line
   "Format one styled diagnostic for CLI output.
 
-  Args:
-  - `diagnostic`: A diagnostic map from a style rule.
+   Args:
+   - `diagnostic`: A diagnostic map from a style rule.
 
-  Returns:
-  A single warning line containing styled source, severity, rule, and message."
+   Returns:
+   A single warning line containing styled source, severity, rule, and message."
   [diagnostic]
   (diagnostic-line-with-options diagnostic {}))
 
-(defun diagnostic-line-with-options
-  "Format one styled diagnostic for CLI output with display options.
+(defun diagnostic-text-with-options
+  "Format one unstyled diagnostic with display options.
 
-  Args:
-  - `diagnostic`: A diagnostic map from a style rule.
-  - `options`: Reporter display options.
+   Args:
+   - `diagnostic`: Diagnostic map.
+   - `options`: Reporter display options.
 
-  Returns:
-  A single warning line containing styled source, severity, rule, and message."
+   Returns:
+   An unstyled source, severity, rule, and message line."
+  [{:keys [source severity rule message]} options]
+  (str (diagnostic-location-text source options)
+       " " (name severity)
+       " " (name rule)
+       ": " message))
+
+(defun standard-diagnostic-line
+  "Format one diagnostic using the regular severity and source styles.
+
+   Args:
+   - `diagnostic`: Diagnostic map.
+   - `options`: Reporter display options.
+
+   Returns:
+   A styled diagnostic line without a fixup status prefix."
   [{:keys [source severity rule message]} options]
   (str (diagnostic-location-with-options source options)
        " "
@@ -169,19 +216,73 @@
        ": "
        message))
 
+(defun diagnostic-line-with-options
+  "Format one styled diagnostic for CLI output with display options.
+
+   Args:
+   - `diagnostic`: A diagnostic map from a style rule.
+   - `options`: Reporter display options.
+
+   Returns:
+   A single warning line containing styled source, severity, rule, and message."
+  [diagnostic options]
+  (case (:fixup-status diagnostic)
+    :resolved (str (soot/paint resolved-styles "RESOLVED   - ")
+                   (soot/paint resolved-diagnostic-styles
+                               (diagnostic-text-with-options diagnostic options)))
+    :unresolved (str (soot/paint unresolved-styles "UNRESOLVED - ")
+                     (standard-diagnostic-line diagnostic options))
+    :default (standard-diagnostic-line diagnostic options)))
+
+(defun file-diagnostics
+  "Return diagnostics prepared for check or fixup presentation.
+
+   Args:
+   - `file-result`: Completed inspection or fixup result.
+
+   Returns:
+   Ordinary diagnostics for check results. Fixup results contain resolved
+   diagnostics followed by remaining diagnostics with transient status fields."
+  [file-result]
+  (if (contains? file-result :resolved)
+    (concat (for [diagnostic (:resolved file-result)]
+              (assoc diagnostic :fixup-status :resolved))
+            (for [diagnostic (:diagnostics file-result)]
+              (assoc diagnostic :fixup-status :unresolved)))
+    (:diagnostics file-result)))
+
+(defun message-line
+  "Format an operational reporter message.
+
+   Args:
+   - `message`: Map containing `:severity`, `:source`, and `:message`.
+
+   Returns:
+   A styled source-oriented message line."
+  [message]
+  (str (diagnostic-location (:source message))
+       " "
+       (soot/paint (severity-styles (:severity message))
+                   (name (:severity message)))
+       ": "
+       (:message message)))
+
 (defun summary-text
   "Format a proofread run summary.
 
-  Args:
-  - `summary`: A map containing `:files`, `:warnings`, and `:errors` counts.
+   Args:
+   - `summary`: A map containing `:files`, `:warnings`, and `:errors` counts.
 
-  Returns:
-  A single summary line."
-  [{:keys [files warnings errors]}]
+   Returns:
+   A single summary line."
+  [{:keys [files warnings errors] :as summary}]
   (str "proofread: " files " file"
        (case files
          1 ""
          :default "s")
+       (if (contains? summary :fixed)
+         (str ", " (:fixed summary) " fixed")
+         "")
        ", " warnings " warning"
        (case warnings
          1 ""
@@ -194,16 +295,18 @@
 (defun print-summary!
   "Print a proofread run summary.
 
-  Args:
-  - `summary`: A map containing `:files`, `:warnings`, and `:errors` counts.
+   Args:
+   - `summary`: A map containing `:files`, `:warnings`, and `:errors` counts.
+   - `options`: Optional map containing the output function under `:print!`.
 
-  Returns:
-  `summary`."
-  [summary]
+   Returns:
+   `summary`."
+  [summary & options &rest]
   (let [text (summary-text summary)
         separator (apply join (concat [""]
-                                      (repeat (count text) "-")))]
-    (prn! separator)
-    (prn! (soot/paint (summary-styles summary) text))
-    (prn! separator)
+                                      (repeat (count text) "-")))
+        print! (get options :print! prn!)]
+    (print! separator)
+    (print! (soot/paint (summary-styles summary) text))
+    (print! separator)
     summary))

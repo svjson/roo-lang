@@ -1,16 +1,19 @@
 # proofread
 
-`proofread` checks Roo source and EDN files.
+`proofread` provides static analysis and automatic fixes for Roo source.
 
-It verifies that each requested file can be read and parsed. Roo source files
-may also produce style warnings.
-
-## Basic Use
+## Checking Files
 
 Check one or more files:
 
 ```sh
-proofread src/app.roo package.edn
+proofread src/app.roo src/other.roo
+```
+
+The explicit `check` command is equivalent:
+
+```sh
+proofread check src/app.roo src/other.roo
 ```
 
 Check files matched by a shell-style pattern:
@@ -19,192 +22,279 @@ Check files matched by a shell-style pattern:
 proofread 'src/*.roo'
 ```
 
-Check all Roo and EDN files under a directory:
+Quote patterns when you want `proofread` to expand them instead of your shell.
+
+Check a directory recursively:
 
 ```sh
 proofread src
 ```
 
-Quote patterns when you want `proofread` to expand them instead of your shell.
+At Roo package roots, directory discovery honors the package's configured load
+roots. Hidden, `build`, `build-*`, and `dist` directories are skipped.
 
-## Output
+## Standard Input
 
-The default `simple` reporter prints style warnings as files are checked. When
-the run is complete, it prints a short summary:
+Read one source document from standard input while retaining its path as the
+diagnostic and configuration identity:
 
-
-```text
-----------------------------------------
-proofread: 2 files, 0 warnings, 0 errors
-----------------------------------------
+```sh
+proofread --stdin-filename /absolute/path/to/src/app.roo < src/app.roo
 ```
 
-Style warnings include the source location, severity, rule name, and message:
+The logical path does not need to exist. Proofread uses it for source
+locations, file and extension rules, package metadata, and `.proofread.edn`
+discovery, while always checking the document supplied on standard input.
+`--stdin-filename` cannot be combined with positional files, directories, or
+patterns.
+
+## Diagnostics and Exit Status
+
+The default reporter prints diagnostics as each file is checked:
 
 ```text
 src/app.roo:12:3: warning redundant-do: Redundant do form
 ```
 
-Warnings are counted in the summary but do not make the command fail.
+Each diagnostic contains its source location, severity, rule name, and message.
+Use `--show-ranges` to include the complete source range when one is available.
 
-If a file cannot be read, does not match, or fails to parse, `proofread` prints
-the error, includes it in the summary, and exits with a non-zero status.
+The run ends with a summary:
 
-Select the reporter explicitly with `--reporter`:
+```text
+----------------------------------------
+proofread: 2 files, 1 warning, 0 errors
+----------------------------------------
+```
+
+Warnings do not make the command fail. Diagnostics configured as errors, parse
+errors, read failures, and input-discovery failures produce a nonzero exit
+status. Invalid command-line arguments use exit status `2`.
+
+The only selectable reporter is currently `simple`:
 
 ```sh
 proofread --reporter simple src
 ```
 
-Read one source document from standard input while retaining its real path as
-the diagnostic and configuration identity:
-
-```sh
-proofread --reporter simple --stdin-filename /absolute/path/to/src/app.roo
-```
-
-The logical path does not need to exist. Proofread uses it for source
-locations, file-extension and filename checks, package discovery, and nested
-`.proofread.edn` lookup, but always checks the document supplied on standard
-input. `--stdin-filename` cannot be combined with positional files, directories,
-or patterns.
-
-Group warnings with `--group-by`. Criteria are applied in order, so
+Group diagnostics with `--group-by`. Criteria are applied in order, so
 `rule,namespace` groups first by rule and then by namespace:
 
 ```sh
 proofread --group-by rule,namespace src
 ```
 
-Supported grouping criteria:
-
-- `rule`
-- `namespace`
-- `file`
-- `package`
-
-Repeat `--group-by` to build the same cascade incrementally:
+Supported grouping criteria are `rule`, `namespace`, `file`, and `package`.
+The option is repeatable, so the following creates the same kind of cascade:
 
 ```sh
 proofread --group-by package --group-by rule src
 ```
 
-## Style Warnings
+## Fixing Diagnostics
 
-Supported style warnings:
+Apply every eligible mechanical replacement with the `fixup` command:
 
-- `docstring-indentation`: reports nonblank docstring continuation lines that
-  are misaligned against the opening quote.
-- `redundant-do`: reports unnecessary `do` forms, including single-expression
-  wrappers and `do` forms that wrap a whole body where multiple expressions are
-  already allowed.
-- `redundant-function`: reports functions that only name a simple specialized
-  call and are clearer when inlined.
-- `use-when`: reports `if` forms with no meaningful else branch.
-- `use-unless`: reports `if` forms with an empty then branch.
-- `use-if-let`: reports `let` plus `if` forms that can be written as `if-let`.
-- `use-when-let`: reports `let` plus `when` forms and repeated keyword lookup
-  conditions that can be written as `when-let`.
-- `use-case`: reports `if` chains and `cond` forms that dispatch on equality
-  against literals for the same expression, which can be written as `case`.
-- `use-cond`: reports nested predicate `if` chains that can be written as
-  `cond`.
-- `use-head`: reports `(nth value 0)` forms that can be written as `head`.
-- `use-slice`: reports nested `tail` calls that can be written as one `slice`.
-- `flatten-struct-operations`: reports nested `assoc`, `assoc-in`, `dissoc`,
-  `dissoc-in`, `update`, and `update-in` calls that can be written as one
-  variadic call.
-- `use-thread-first`: reports mixed nested `assoc`, `assoc-in`, `dissoc`,
-  `dissoc-in`, `update`, and `update-in` transformations that can be written as
-  one `->` form.
-- `use-empty?`: reports count comparisons to zero that can be written as
-  `empty?`.
-- `use-not-empty?`: reports positive count checks and negated `empty?` calls
-  that can be written as `not-empty?`.
-- `use-not=`: reports negated equality checks that can be written as `not=`.
-- `use-nil?`: reports equality checks against `nil` that can be written as
-  `nil?`.
-- `use-some?`: reports negated `nil?` checks that can be written as `some?`.
-- `use-any?`: reports `find-index` and `find-first` calls used only as
-  presence checks, which can usually be written as `any?`.
-- `use-contains?`: reports `index-of` presence checks and `any?` equality
-  membership scans that can usually be written as `contains?`.
-- `redundant-some?`: reports `some?` checks around non-predicate symbols and
-  keyword lookups in predicate positions.
-- `use-string?`: reports `some?` checks that guard string operations and can
-  be written as `string?`.
-- `redundant-empty-default`: reports empty collection defaults around arguments
-  and binding values whose consumers treat `nil` as the corresponding empty
-  collection.
-- `use-get-with-default`: reports `(or (get value key) default)` forms with
-  simple value fallbacks that can be written as `(get value key default)`.
-  Computed fallbacks and lookup chains remain as `or`.
-- `use-get-in-with-default`: reports `(or (get-in value path) default)` forms
-  with terminal fallbacks. Computed fallbacks and lookup chains remain as `or`.
-- `use-keyword-lookup`: reports `(get value :key)` forms that can be written as
-  `(:key value)`.
-- `kebab-case-name`: reports symbol identifiers containing underscores.
-- `redundant-map-check`: reports redundant `map?` guards before keyword lookup
-  comparisons.
-- `use-flat-map`: reports `(flatten (map seq f))` forms that can be
-  written as `flat-map`.
-- `use-keep`: reports `map` forms with inline functions whose single body form
-  is `when` or `unless` and can be written as `keep`.
-- `use-select-keys`: reports map literals that copy three or more matching keys
-  from the same source map and can be written as `select-keys`.
+```sh
+proofread fixup src
+```
+
+Proofread fixes one file at a time, rechecking it until no further eligible
+replacement remains. A replacement that produces invalid source is not
+retained. Diagnostics that disappear are reported as `RESOLVED`; diagnostics
+that remain are reported as `UNRESOLVED`.
+
+```text
+RESOLVED   - src/app.roo:11:3: warning use-head: Use head
+UNRESOLVED - src/app.roo:27:3: warning redundant-function: Inline redundant function
+-------------------------------------------------
+proofread: 1 file, 1 fixed, 1 warning, 0 errors
+-------------------------------------------------
+```
+
+The fixed count includes diagnostics that disappear as a consequence of
+another replacement. Remaining warnings do not make fixup fail; remaining
+error diagnostics do.
+
+Restrict fixup to selected rules with repeatable `-i` or `--include-rule`
+options. Rule names may also be comma-separated:
+
+```sh
+proofread fixup -i use-head,use-thread-first src
+proofread fixup -i use-head -i use-thread-first src
+```
+
+Remove selected rules from the fixup set with repeatable `-e` or
+`--exclude-rule` options:
+
+```sh
+proofread fixup -e docstring-indentation src
+```
+
+When include and exclude filters name the same rule, exclusion wins. The rule
+is still checked and reported; these options only control which replacements
+fixup may apply. Unknown rule names are rejected.
+
+Fixup selection is not currently read from `.proofread.edn`; use the
+command-line filters for each fixup run.
+
+Fix standard input without mixing reporter output into the transformed source:
+
+```sh
+proofread fixup --stdin-filename /absolute/path/to/src/app.roo \
+  < src/app.roo > fixed.roo
+```
+
+In this mode, transformed source is written to standard output. Diagnostics,
+fixup warnings, and the summary are written to standard error.
+
+## Querying Suggestions
+
+Use `suggest` to retrieve structured suggestions that contain a one-based
+source position:
+
+```sh
+proofread suggest src/app.roo --line 12 --column 5
+```
+
+The command prints matching diagnostics, ordered from the innermost source
+range to the outermost. Diagnostics without a mechanical suggestion are not
+included.
+
+## Rules
+
+Rules are enabled as warnings by default.
+
+### Direct Conditions
+
+| Rule                     | Description                                                                                                                                               |
+|--------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `redundant-self-binding` | Reports `if-let` and `when-let` forms that bind a symbol to itself.                                                                                       |
+| `use-if-let`             | Reports `let` plus `if` forms that can be written as `if-let`.                                                                                            |
+| `use-when-let`           | Reports `let` plus `when` forms, repeated keyword lookup conditions, and `if-let` forms with no meaningful else branch that can be written as `when-let`. |
+| `use-case`               | Reports `if` chains and `cond` forms that dispatch on equality against literals for the same expression and can be written as `case`.                     |
+| `use-cond-thread-first`  | Reports conditional struct transformations and conditional map merges that can be written with `cond->`.                                                  |
+| `flatten-if-pyramid`     | Reports nested `if` forms with repeated branches that can be combined into a flatter condition.                                                           |
+| `use-cond`               | Reports nested predicate `if` chains that can be written as `cond`.                                                                                       |
+| `use-when`               | Reports `if` forms with no meaningful else branch.                                                                                                        |
+| `use-unless`             | Reports `if` forms with an empty then branch.                                                                                                             |
+
+### Higher-Order Sequences
+
+| Rule             | Description                                                                                                                   |
+|------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| `use-flat-map`   | Reports `(flatten (map seq f))` forms that can be written as `flat-map`.                                                      |
+| `use-find-first` | Reports `head` calls over `filter` results that can be written as `find-first`.                                               |
+| `use-keep`       | Reports mapped conditional results, mapped filtered sequences, and filtered mapped nil results that can be written as `keep`. |
+
+### Loops
+
+| Rule              | Description                                                                                         |
+|-------------------|-----------------------------------------------------------------------------------------------------|
+| `use-for-indexed` | Reports `while` loops that manually index through a collection and can be written as `for-indexed`. |
+| `use-reduce`      | Reports collection loops that mutate surrounding loop-carried state and can be written as `reduce`. |
+
+### Simple Expressions
+
+| Rule                         | Description                                                                                                                                                                       |
+|------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `use-head`                   | Reports `(nth value 0)` forms that can be written as `head`.                                                                                                                      |
+| `use-slice`                  | Reports nested `tail` calls that can be written as one `slice`.                                                                                                                   |
+| `flatten-struct-operations`  | Reports nested `assoc`, `assoc-in`, `dissoc`, `dissoc-in`, `update`, and `update-in` calls that can be written as one variadic call.                                              |
+| `use-thread-first`           | Reports mixed nested `assoc`, `assoc-in`, `dissoc`, `dissoc-in`, `update`, and `update-in` transformations that can be written as one `->` form.                                  |
+| `use-clamp`                  | Reports nested `min` and `max` calls that can be written as `clamp`.                                                                                                              |
+| `use-for`                    | Reports `map` calls with inline functions that can be written as `for`.                                                                                                           |
+| `use-empty?`                 | Reports count comparisons to zero that can be written as `empty?`.                                                                                                                |
+| `use-not-empty?`             | Reports positive count checks and negated `empty?` calls that can be written as `not-empty?`.                                                                                     |
+| `use-not=`                   | Reports negated equality checks that can be written as `not=`.                                                                                                                    |
+| `use-nil?`                   | Reports equality checks against `nil` that can be written as `nil?`.                                                                                                              |
+| `use-contains?`              | Reports `index-of` presence checks and `any?` equality membership scans that can be written as `contains?`.                                                                       |
+| `use-any?`                   | Reports `find-index` and `find-first` calls used only as presence checks that can be written as `any?`.                                                                           |
+| `use-some?`                  | Reports negated `nil?` checks that can be written as `some?`.                                                                                                                     |
+| `use-string-starts-with?`    | Reports leading-character substring checks and branches that can use `string/starts-with?`.                                                                                       |
+| `use-string?`                | Reports `some?` checks that guard string operations and can be written as `string?`.                                                                                              |
+| `use-type-predicate`         | Reports `type-of` equality checks that have a direct type predicate.                                                                                                              |
+| `use-update`                 | Reports `assoc` forms that derive a key's new value from its current value and can be written as `update`.                                                                        |
+| `redundant-some?`            | Reports redundant `some?` checks around non-predicate symbols and keyword lookups in predicate positions.                                                                         |
+| `use-argument-destructuring` | Reports function-body `let` bindings that can move keyword lookups into argument destructuring.                                                                                   |
+| `redundant-let`              | Reports single-binding `let` forms whose simple value is used once and can be inlined.                                                                                            |
+| `redundant-let-binding`      | Reports simple bindings used once within larger `let` forms that can be inlined.                                                                                                  |
+| `redundant-let-rebind`       | Reports adjacent self-rebinding `cond->` transformations that can be combined.                                                                                                    |
+| `redundant-empty-default`    | Reports empty collection defaults whose consumers already treat `nil` as an empty collection.                                                                                     |
+| `use-get-with-default`       | Reports `(or (get value key) default)` forms with simple fallbacks that can be written as `(get value key default)`. Computed fallbacks and lookup chains remain as `or`.         |
+| `use-get-in-with-default`    | Reports `(or (get-in value path) default)` forms with simple fallbacks that can be written as `(get-in value path default)`. Computed fallbacks and lookup chains remain as `or`. |
+| `use-keyword-lookup`         | Reports `(get value :key)` forms that can be written as `(:key value)`.                                                                                                           |
+| `redundant-map-check`        | Reports redundant `map?` guards before keyword lookup.                                                                                                                            |
+| `use-append`                 | Reports `(concat values [item])` forms that can be written as `(append values item)`.                                                                                             |
+| `use-select-keys`            | Reports map literals that copy three or more matching keys from the same source map and can be written as `select-keys`.                                                          |
+
+### Names
+
+| Rule                  | Description                                                                           |
+|-----------------------|---------------------------------------------------------------------------------------|
+| `kebab-case-name`     | Reports symbol identifiers containing underscores.                                    |
+| `kebab-case-filename` | Reports underscores in Roo source filenames, except for directory-entry source files. |
+
+### Formatting
+
+| Rule                    | Description                                                                                                         |
+|-------------------------|---------------------------------------------------------------------------------------------------------------------|
+| `docstring-indentation` | Reports nonblank docstring continuation lines that are not indented to at least one column after the opening quote. |
+
+### Redundant Functions
+
+| Rule                 | Description                                                                              |
+|----------------------|------------------------------------------------------------------------------------------|
+| `redundant-function` | Reports functions that only name a simple specialized call and are clearer when inlined. |
+
+### Redundant `do` Forms
+
+| Rule           | Description                                                                                                                                                |
+|----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `redundant-do` | Reports unnecessary `do` forms, including single-expression wrappers and `do` forms that wrap a whole body where multiple expressions are already allowed. |
 
 ## Configuration
 
-`proofread` automatically reads `.proofread.edn` files. Config files are
-discovered from parent directories down to each checked file, and nested config
-files overlay parent config files.
+`proofread` automatically reads `.proofread.edn` files from parent directories
+down to each checked file. Nested files overlay parent configuration; maps
+merge recursively and other values replace their parent value.
 
-For example, a repository-level `.proofread.edn` applies to every checked file
-under that repository. A nested package can add its own `.proofread.edn` to
-override only the settings it needs to change.
+Disable a rule with `:off` or `false`, or change its severity:
 
-Disable a rule:
-
-```clojure
-{:rules {:redundant-do :off}}
-```
-
-Change a rule severity:
-
-```clojure
-{:rules {:use-head {:severity :error}}}
+```edn
+{:rules {:redundant-do :off
+         :use-head {:severity :error}}}
 ```
 
 Rules configured with `:severity :error` are counted as errors and make the run
-exit with a non-zero status.
+fail if they remain unresolved.
 
-Some rules also accept options:
+Some rules accept options under their rule entry:
 
-```clojure
+```edn
 {:rules {:redundant-let
-         {:options {:additional-simple-call-heads ["custom-simple"]}}}}
+         {:options {:additional-simple-call-heads ["custom-simple"]}}
+         :use-argument-destructuring
+         {:options {:allow-renamed-keyword-lookups false}}}}
 ```
 
-`redundant-let` and `redundant-let-binding` support:
+Supported rule options:
 
-- `:additional-simple-call-heads`: call names to treat as simple in addition
-  to the defaults.
-- `:simple-call-heads`: call names to treat as simple instead of the defaults.
+- `redundant-let` and `redundant-let-binding`:
+  - `:additional-simple-call-heads` adds call names treated as simple.
+  - `:simple-call-heads` replaces the default call names treated as simple.
+- `redundant-function`:
+  - `:ignore-function-names` replaces the function names exempt from the rule.
+- `use-argument-destructuring`:
+  - `:allow-renamed-keyword-lookups` controls whether a keyword lookup may be
+    destructured under a different local name.
 
-When configs are merged, maps merge recursively and other values replace the
-parent value.
+## Command Information
 
-## Commands
-
-Show help:
+Show help or the installed version:
 
 ```sh
 proofread --help
-```
-
-Show the installed version:
-
-```sh
 proofread --version
 ```
 
@@ -216,23 +306,10 @@ From a Roo source checkout:
 ./build/roo pkg/proofread src/app.roo
 ```
 
-## Installing
-
-From a Roo source checkout:
-
-```sh
-make install-proofread
-```
-
-This installs Proofread's versioned package through Loom and installs the
-generated `proofread` command under the configured installation prefix.
-
 ## Current Limitations
 
-- Style warnings do not affect the exit status.
-- Recursive `**` glob behavior is not implemented yet. Pass a directory to
-  check a tree recursively.
-- Parse diagnostics currently use the Roo reader's existing error messages.
+- Recursive `**` glob behavior is not implemented. Pass a directory to check a
+  tree recursively.
 
 ## License
 

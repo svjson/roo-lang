@@ -1,6 +1,7 @@
 (ns proofread.cli
   (:require [cli-trooper :as cli-trooper]
             [proofread.command.check :as check-command]
+            [proofread.command.fixup :as fixup-command]
             [proofread.command.suggest :as suggest-command]))
 
 (def version
@@ -12,19 +13,20 @@
   (assoc check-command/command
          :application "proofread"
          :version version
-         :description "check Roo source and EDN files"
+         :description "Static code-analysis and resolution for Roo source files"
          :features {:help {:default? false}}
          :commands {"check" check-command/command
+                    "fixup" fixup-command/command
                     "suggest" suggest-command/command}))
 
 (defun main
   "Run the proofread command line entry point.
 
-  Args:
-  - `args`: Command line arguments.
+   Args:
+   - `args`: Command line arguments.
 
-  Returns:
-  Process exit code `0` after help, version, or successful execution, `1` when
-  checks fail, or `2` for invalid command-line input."
+   Returns:
+   Process exit code `0` after help, version, or successful execution, `1` when
+   checks fail, or `2` for invalid command-line input."
   [args]
   (cli-trooper/run! application {:args args}))

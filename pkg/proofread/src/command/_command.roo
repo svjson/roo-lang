@@ -1,0 +1,132 @@
+(ns proofread.command
+  (:require [proofread.native :as native]
+            [proofread.reporter :as reporter]
+            [soot :as soot]
+            [voodoo.session :as session]
+            [voodoo.widget.spinner :as spinner]))
+
+(defun input-validation-errors
+  "Return semantic diagnostics for source command inputs.
+
+   Args:
+   - `options`: Parsed command options containing `:files` and
+     `:stdin-filename`.
+
+   Returns:
+   A diagnostic vector when standard input conflicts with positional inputs or
+   neither input form was supplied; otherwise an empty vector."
+  [options]
+  (cond
+    (and (some? (:stdin-filename options))
+         (not-empty? (:files options)))
+    [{:kind :conflicting-inputs
+      :message "Cannot combine --stdin-filename with files or patterns."}]
+
+    (and (empty? (:files options))
+         (nil? (:stdin-filename options)))
+    [{:kind :missing-input
+      :message "No files or patterns provided."}]
+
+    true
+    []))
+
+(defun diagnostic-count
+  "Count diagnostics with a given severity.
+
+   Args:
+   - `diagnostics`: Diagnostic maps.
+   - `severity`: Severity keyword to count.
+
+   Returns:
+   The number of matching diagnostics."
+  [diagnostics severity]
+  (count (filter diagnostics
+                 (fn [diagnostic]
+                   (= severity (:severity diagnostic))))))
+
+(defun await-execution!
+  "Animate a status widget until a worker execution becomes terminal.
+
+   Args:
+   - `widget-session`: Voodoo session owned by the parent runtime.
+   - `execution`: Worker execution handle returned by `roo.worker/execute-let!`.
+   - `label`: Status text rendered before the spinner frame.
+
+   Returns:
+   A terminal outcome map containing `:status` and either the collected `:value`
+   or a guarded worker `:error` map."
+  [widget-session execution label]
+  (let [indicator (spinner/make
+                    {:label label
+                     :shape :line
+                     :frames (for [frame (:line spinner/stock-shapes)]
+                               (soot/paint :cyan frame))})
+        handle (session/add! widget-session indicator)
+        report (roo.worker/poll! execution {:timeout-ms 80})]
+    (while (contains? [:queued :running] (:status report))
+      (set! [indicator] (spinner/tick indicator))
+      (session/update! widget-session handle indicator)
+      (set! [report] (roo.worker/poll! execution {:timeout-ms 80})))
+    (session/remove! widget-session handle)
+    (guard
+      (([error] {:status (:status report)
+                 :error error}))
+      {:status (:status report)
+       :value (roo.worker/collect! execution)})))
+
+(defun collect-files!
+  "Discover Proofread inputs on the application worker.
+
+   Args:
+   - `widget-session`: Voodoo session owned by the parent runtime.
+   - `patterns`: CLI file paths and patterns to resolve.
+
+   Returns:
+   The successful `proofread.source.walk/collect` result. Worker failures and
+   collection errors terminate the command with controlled diagnostics."
+  [widget-session patterns]
+  (let [outcome
+        (await-execution!
+          widget-session
+          (roo.worker/execute-let! :proofread/inspection
+            [patterns patterns]
+            (ns proofread.worker.discovery
+              (:require proofread.source.walk))
+            (proofread.source.walk/collect patterns))
+          (str (soot/paint :blue "=>") " Scanning directories"))]
+    (when-let [error (:error outcome)]
+      (native/fail! (str "proofread: file discovery failed: "
+                         (or (:detail error) (:message error)))))
+    (let [collection (:value outcome)]
+      (when (not-empty? (:errors collection))
+        (map (:errors collection) prn!)
+        (native/fail! "proofread: checks failed"))
+      collection)))
+
+(defun record-file-result!
+  "Count and report a completed file result.
+
+   Args:
+   - `run-result`: Map containing the current `:summary` and `:reporter`.
+   - `file-result`: Completed inspection or fixup result.
+
+   Returns:
+   The run-result with updated common summary counts and reporter state. Other
+   fields and command-specific summary counts are preserved."
+  [run-result file-result]
+  (let [summary (:summary run-result)
+        file-errors (:errors file-result)
+        diagnostics (:diagnostics file-result)]
+    (assoc run-result
+           :summary (assoc summary
+                           :files (+ (:files summary)
+                                     (:checked file-result)
+                                     file-errors)
+                           :warnings (+ (:warnings summary)
+                                        (diagnostic-count diagnostics :warning))
+                           :errors (+ (:errors summary)
+                                      (case file-errors
+                                        0 (diagnostic-count diagnostics :error)
+                                        :default file-errors)))
+           :reporter (reporter/report-file! (:reporter run-result)
+                                            file-result))))

@@ -87,6 +87,26 @@ add_test(
 )
 
 add_test(
+  NAME proofread_cli_fixes_stdin_without_mixing_report_output
+  COMMAND ${CMAKE_COMMAND}
+          -DROO=$<TARGET_FILE:roo_cli>
+          -DPROOFREAD_PACKAGE=${PROOFREAD_TEST_PACKAGE}
+          -DLOGICAL_PATH=${PROOFREAD_TEST_ASSETS}/fixup/stdin.roo
+          -DINPUT_PATH=${PROOFREAD_TEST_ASSETS}/fixup/use-head.txt
+          -P ${CMAKE_CURRENT_SOURCE_DIR}/run-stdin-fixup.cmake
+)
+
+add_test(
+  NAME proofread_cli_fixes_file_in_place
+  COMMAND ${CMAKE_COMMAND}
+          -DROO=$<TARGET_FILE:roo_cli>
+          -DPROOFREAD_PACKAGE=${PROOFREAD_TEST_PACKAGE}
+          -DINPUT_PATH=${PROOFREAD_TEST_ASSETS}/fixup/use-head.txt
+          -DOUTPUT_PATH=${CMAKE_CURRENT_BINARY_DIR}/fixup-use-head.roo
+          -P ${CMAKE_CURRENT_SOURCE_DIR}/run-file-fixup.cmake
+)
+
+add_test(
   NAME proofread_rule_tests
   COMMAND $<TARGET_FILE:roo_cli> proof
 )

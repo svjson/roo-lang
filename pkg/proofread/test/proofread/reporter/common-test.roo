@@ -75,3 +75,39 @@
                                   :severity :warning
                                   :rule :redundant-do
                                   :message "Redundant do form"}))))
+
+(deftest formats-resolved-and-unresolved-fixup-diagnostics
+  (let [diagnostic {:source {:path "symbols.roo"
+                             :line 3
+                             :column 2}
+                    :severity :warning
+                    :rule :use-head
+                    :message "Use head"}]
+    (is (= (str (soot/paint common/resolved-styles "RESOLVED   - ")
+                (soot/paint common/resolved-diagnostic-styles
+                            "symbols.roo:3:2: warning use-head: Use head"))
+           (common/diagnostic-line-with-options
+             (assoc diagnostic :fixup-status :resolved)
+             {})))
+    (is (= (str (soot/paint common/unresolved-styles "UNRESOLVED - ")
+                (common/diagnostic-line diagnostic))
+           (common/diagnostic-line-with-options
+             (assoc diagnostic :fixup-status :unresolved)
+             {})))))
+
+(deftest file-diagnostics/marks-fixup-results
+  (let [resolved {:rule :use-head}
+        unresolved {:rule :use-cond}]
+    (is (= [(assoc resolved :fixup-status :resolved)
+            (assoc unresolved :fixup-status :unresolved)]
+           (common/file-diagnostics {:resolved [resolved]
+                                     :diagnostics [unresolved]})))
+    (is (= [unresolved]
+           (common/file-diagnostics {:diagnostics [unresolved]})))))
+
+(deftest summary-text/includes-fixed-count-for-fixup-runs
+  (is (= "proofread: 2 files, 3 fixed, 1 warning, 0 errors"
+         (common/summary-text {:files 2
+                               :fixed 3
+                               :warnings 1
+                               :errors 0}))))

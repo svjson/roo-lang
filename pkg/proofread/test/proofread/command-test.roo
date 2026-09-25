@@ -1,0 +1,52 @@
+(ns proofread.command-test
+  (:require proof.core
+            [proofread.command :as command]
+            [proofread.inspection :as inspection]
+            [voodoo.session :as session]))
+
+
+
+;; proofread.command/await-execution!
+
+(deftest await-execution!/guards-failed-worker-collection
+  (roo.worker/create! :proofread-test/failure)
+  (let [execution (roo.worker/execute-let! :proofread-test/failure []
+                    (raise :proofread.test/planned-failure "planned failure"))
+        outcome (command/await-execution! (session/make {:tty? false})
+                                          execution
+                                          "Scanning test input")]
+    (is (= :failed (:status outcome)))
+    (is (= :proofread.test/planned-failure (get-in outcome [:error :type])))
+    (is (= "planned failure" (get-in outcome [:error :detail])))))
+
+
+
+;; proofread.command/record-file-result!
+
+(deftest record-file-result!/reports-every-diagnostic
+  (let [file-result (inspection/file-result
+                      "assets/valid/overlapping-rules.roo"
+                      {:source "(if a :same (if b :other :same))"})
+        result (command/record-file-result!
+                 {:summary {:files 0 :warnings 0 :errors 0}
+                  :reporter {:state []
+                             :report-file! (fn [state reported]
+                                             (concat state
+                                                     (map (:diagnostics reported)
+                                                          :rule)))}}
+                 file-result)]
+    (is (= {:files 1 :warnings 2 :errors 0}
+           (:summary result)))
+    (is (= [:flatten-if-pyramid :use-cond]
+           (get-in result [:reporter :state])))))
+
+(deftest record-file-result!/preserves-command-specific-summary-counts
+  (let [result (command/record-file-result!
+                 {:summary {:files 0 :fixed 2 :warnings 0 :errors 0}
+                  :reporter {:state nil
+                             :report-file! (fn [state _reported] state)}}
+                 {:checked 1
+                  :errors 0
+                  :diagnostics [{:severity :warning}]})]
+    (is (= {:files 1 :fixed 2 :warnings 1 :errors 0}
+           (:summary result)))))

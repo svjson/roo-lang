@@ -4,40 +4,44 @@
 (defun report-file!
   "Print diagnostics for one checked file.
 
-  Args:
-  - `state`: Reporter state map.
-  - `file-result`: Map containing `:diagnostics` for a checked file.
+   Args:
+   - `state`: Reporter state map.
+   - `file-result`: Map containing `:diagnostics` for a checked file.
 
-  Returns:
-  The unchanged reporter state."
+   Returns:
+   The unchanged reporter state."
   [state file-result]
-  (for [diagnostic (:diagnostics file-result)]
-    (prn! (rc/diagnostic-line-with-options diagnostic (:options state))))
+  (for [message (:messages file-result)]
+    ((:print! state) (rc/message-line message)))
+  (for [diagnostic (rc/file-diagnostics file-result)]
+    ((:print! state)
+     (rc/diagnostic-line-with-options diagnostic (:options state))))
   state)
 
 (defun report-summary!
   "Print the final proofread summary.
 
-  Args:
-  - `state`: Reporter state map.
-  - `summary`: Map containing `:files`, `:warnings`, and `:errors` counts.
+   Args:
+   - `state`: Reporter state map.
+   - `summary`: Map containing `:files`, `:warnings`, and `:errors` counts.
 
-  Returns:
-  `summary`."
+   Returns:
+   `summary`."
   [state summary]
-  (rc/print-summary! summary))
+  (rc/print-summary! summary {:print! (:print! state)}))
 
 (defun make
   "Create the default streaming proofread reporter.
 
-  Args:
-  - `files`: Files selected for the proofread run.
-  - `options`: Reporter display options.
+   Args:
+   - `files`: Files selected for the proofread run.
+   - `options`: Reporter display options.
 
-  Returns:
-  A reporter map that prints diagnostics as each file is checked and prints the
-  final summary at the end."
+   Returns:
+   A reporter map that prints diagnostics as each file is checked and prints the
+   final summary at the end."
   [files options]
-  {:state {:options options}
+  {:state {:options options
+           :print! (get options :print! prn!)}
    :report-file! report-file!
    :report-summary! report-summary!})

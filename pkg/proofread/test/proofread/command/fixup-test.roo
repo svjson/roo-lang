@@ -1,0 +1,21 @@
+(ns proofread.command.fixup-test
+  (:require proof.core
+            [proofread.command.fixup :as fixup-command]))
+
+
+
+;; proofread.command.fixup/record-file-result!
+
+(deftest record-file-result!/counts-fixed-and-remaining-diagnostics
+  (let [result (fixup-command/record-file-result!
+                 {:summary {:files 0 :fixed 0 :warnings 0 :errors 0}
+                  :reporter {:state nil
+                             :report-file! (fn [state _reported] state)}}
+                 {:checked 1
+                  :errors 0
+                  :source "(head items)"
+                  :resolved [{:severity :warning} {:severity :error}]
+                  :diagnostics [{:severity :warning}]})]
+    (is (= {:files 1 :fixed 2 :warnings 1 :errors 0}
+           (:summary result)))
+    (is (= "(head items)" (:source result)))))

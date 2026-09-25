@@ -1,0 +1,83 @@
+(ns scenario.proofread.cli.fixup-test
+  (:require [cli-trooper :as cli-trooper]
+            proof.core
+            [proofread.cli :as proofread-cli]))
+
+(deftest parses-fixup-command-and-rule-filters
+  (is (= {:command "fixup"
+          :options {:reporter :simple
+                    :groups []
+                    :show-ranges? false
+                    :stdin-filename nil
+                    :include-rules ["use-head" "use-thread-first" "use-cond"]
+                    :exclude-rules ["docstring-indentation" "use-cond"]
+                    :files ["src"]}
+          :errors []}
+         (cli-trooper/parse
+           proofread-cli/application
+           {:args ["fixup"
+                   "--include-rule" "use-head,use-thread-first"
+                   "-i" "use-cond"
+                   "--exclude-rule" "docstring-indentation"
+                   "-e" "use-cond"
+                   "src"]}))))
+
+(deftest rejects-fixup-options-on-check
+  (is (= [:unknown-option]
+         (map (:errors
+               (cli-trooper/parse proofread-cli/application
+                                  {:args ["--fixup" "src"]}))
+              :kind)))
+  (is (= [:unknown-option]
+         (map (:errors
+               (cli-trooper/parse proofread-cli/application
+                                  {:args ["-f" "src"]}))
+              :kind)))
+  (is (= [:unknown-option]
+         (map (:errors
+               (cli-trooper/parse proofread-cli/application
+                                  {:args ["--include-rule" "use-head" "src"]}))
+              :kind)))
+  (is (= [:unknown-option]
+         (map (:errors
+               (cli-trooper/parse proofread-cli/application
+                                  {:args ["-i" "use-head" "src"]}))
+              :kind)))
+  (is (= [:unknown-option]
+         (map (:errors
+               (cli-trooper/parse proofread-cli/application
+                                  {:args ["--exclude-rule" "use-head" "src"]}))
+              :kind)))
+  (is (= [:unknown-option]
+         (map (:errors
+               (cli-trooper/parse proofread-cli/application
+                                  {:args ["-e" "use-head" "src"]}))
+              :kind)))
+  (is (= [:unknown-option]
+         (map (:errors
+               (cli-trooper/parse proofread-cli/application
+                                  {:args ["check" "--fixup" "src"]}))
+              :kind))))
+
+(deftest rejects-invalid-fixup-inputs
+  (is (= [:missing-input]
+         (map (:errors
+               (cli-trooper/parse proofread-cli/application
+                                  {:args ["fixup"]}))
+              :kind)))
+  (is (= [:conflicting-inputs]
+         (map (:errors
+               (cli-trooper/parse proofread-cli/application
+                                  {:args ["fixup"
+                                          "--stdin-filename" "src/app.roo"
+                                          "src/other.roo"]}))
+              :kind))))
+
+(deftest rejects-unknown-fixup-rules
+  (is (= [[:unknown-rule "invented-rule"]]
+         (for [error (:errors
+                       (cli-trooper/parse proofread-cli/application
+                                          {:args ["fixup"
+                                                  "--exclude-rule" "invented-rule"
+                                                  "src"]}))]
+           [(:kind error) (:value error)]))))

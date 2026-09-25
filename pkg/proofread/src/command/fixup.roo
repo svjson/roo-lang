@@ -1,0 +1,158 @@
+(ns proofread.command.fixup
+  (:require [proofread.command :as command]
+            proofread.fixup
+            [proofread.native :as native]
+            [proofread.reporter :as reporter]
+            [proofread.rules :as rules]
+            [soot :as soot]
+            [voodoo.session :as session]))
+
+(defun validation-errors
+  "Return semantic diagnostics for parsed fixup options.
+
+   Args:
+   - `options`: Parsed fixup options containing source inputs and rule filters.
+
+   Returns:
+   Input diagnostics and diagnostics for unknown rule names."
+  [options]
+  (concat
+    (command/input-validation-errors options)
+    (keep (concat (:include-rules options) (:exclude-rules options))
+          (fn [rule]
+            (unless (contains? (map rules/rules :id) (keyword rule))
+              {:kind :unknown-rule
+               :value rule
+               :message (str "Unknown proofread rule: " rule)})))))
+
+(defun fix-file!
+  "Fix one file on the application worker.
+
+   Args:
+   - `widget-session`: Voodoo session owned by the parent runtime.
+   - `file`: Filesystem path or logical standard-input filename.
+   - `input-options`: Input options, optionally containing in-memory `:source`.
+   - `options`: Normalized fixup rule-selection options.
+
+   Returns:
+   A transferable settled fixup result. Worker failures terminate the command
+   with a controlled diagnostic."
+  [widget-session file input-options options]
+  (let [outcome
+        (command/await-execution!
+          widget-session
+          (roo.worker/execute-let! :proofread/inspection
+            [file file
+             input-options input-options
+             options options]
+            (ns proofread.worker.fixup
+              (:require proofread.fixup))
+            (if (contains? input-options :source)
+              (proofread.fixup/source-result file (:source input-options) options)
+              (proofread.fixup/file-result! file options)))
+          (str (soot/paint :blue "=>")
+               " Fixing "
+               (soot/paint :bold file)))]
+    (when-let [error (:error outcome)]
+      (native/fail! (str "proofread: failed while fixing "
+                         file
+                         ": "
+                         (or (:detail error) (:message error)))))
+    (:value outcome)))
+
+(defun record-file-result!
+  "Add a completed fixup result to the running command result.
+
+   Args:
+   - `run-result`: Map containing the current summary and reporter state.
+   - `file-result`: Settled fixup result for one file.
+
+   Returns:
+   The run-result with common diagnostic counts, the fixed count, reporter
+   state, and settled source updated."
+  [run-result file-result]
+  (let [result (command/record-file-result! run-result file-result)]
+    (assoc result
+           :summary (update (:summary result)
+                            :fixed
+                            [+ (count (:resolved file-result))])
+           :source (:source file-result))))
+
+(defun execute!
+  "Apply eligible Proofread replacements with parsed command options.
+
+   Args:
+   - `_context`: The cli-trooper invocation context.
+   - `options`: Parsed fixup options.
+
+   Returns:
+   A summary map when no error diagnostics remain."
+  [_context options]
+  (let [stdin-filename (:stdin-filename options)
+        source-options (if stdin-filename
+                         {:source (native/read-stdin!)}
+                         {})
+        report-options (cond-> options
+                               stdin-filename
+                               (assoc :print!
+                                      (fn [line]
+                                        (native/write-stderr! (str line "\n")))))
+        fix-options {:include-rules (map (:include-rules options) keyword)
+                     :exclude-rules (map (:exclude-rules options) keyword)}
+        widget-session (session/make)]
+    (roo.worker/create! :proofread/inspection {:environment :application})
+    (let [files-to-fix (if stdin-filename
+                         [stdin-filename]
+                         (:files (command/collect-files! widget-session
+                                                         (:files options))))
+          run-result (reduce files-to-fix
+                             {:summary {:files 0
+                                        :fixed 0
+                                        :warnings 0
+                                        :errors 0}
+                              :reporter (reporter/make report-options
+                                                       files-to-fix)}
+                             (fn [result file]
+                               (record-file-result!
+                                 result
+                                 (fix-file! widget-session
+                                            file
+                                            source-options
+                                            fix-options))))
+          summary (:summary run-result)]
+      (reporter/report-summary! (:reporter run-result) summary)
+      (when (and stdin-filename (some? (:source run-result)))
+        (pr! (:source run-result)))
+      (case (:errors summary)
+        0 summary
+        :default (native/fail! "proofread: checks failed")))))
+
+(def command
+  "cli-trooper declaration for Proofread's `fixup` command."
+  {:description "Apply eligible fixes to Roo source files."
+   :execute! execute!
+   :flags {"reporter" {:type :enum
+                        :values ["simple"]
+                        :default :simple}
+           "group-by" {:type :enum
+                        :values ["rule" "namespace" "file" "package"]
+                        :delimiter ","
+                        :repeatable? true
+                        :destination :groups}
+           "show-ranges" {:type :flag
+                           :destination :show-ranges?}
+           "stdin-filename" {:type :path}
+           ["i" "include-rule"] {:type :string
+                                  :delimiter ","
+                                  :repeatable? true
+                                  :destination :include-rules}
+           ["e" "exclude-rule"] {:type :string
+                                  :delimiter ","
+                                  :repeatable? true
+                                  :destination :exclude-rules}}
+   :positional [{:type :path
+                 :name "file-or-pattern"
+                 :destination :files
+                 :repeatable? true
+                 :optional? true}]
+   :validate validation-errors})
