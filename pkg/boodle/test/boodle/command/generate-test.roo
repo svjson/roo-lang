@@ -146,6 +146,41 @@
     (is (= false declared-version-path?))
     (io/remove-tree! root)))
 
+(deftest execute!/replaces-current-package-publication
+  (p/given (let [root "boodle-generate-replacement-test"
+                  index-file (io/join-path root "roo.edn")
+                  output-dir (io/join-path root "docs")]
+             (when (io/exists? root)
+               (io/remove-tree! root))
+             (io/spit! (io/join-path output-dir
+                                     "packages/roo/versions/next/stale.md")
+                       "stale")
+             (io/spit-edn! index-file lookup-index)
+             {:root root
+              :index-file index-file
+              :output-dir output-dir}))
+
+  (p/when [{:keys [root index-file output-dir]}]
+    (generate/execute! {:cli-trooper/print! (fn [line] nil)}
+                       {:format :github-pages
+                        :out output-dir
+                        :navigation-style :breadcrumbs
+                        :publication-mode :development
+                        :publication-identity "next"
+                        :package-groups []
+                        :indexes [index-file]})
+    {:root root
+     :paths {:generated (io/exists? (io/join-path output-dir
+                                                  "packages/roo/versions/next/index.md"))
+             :stale (io/exists? (io/join-path output-dir
+                                              "packages/roo/versions/next/stale.md"))}})
+
+  (p/then [{:keys [root paths]}]
+    (is (= {:generated true
+            :stale false}
+           paths))
+    (io/remove-tree! root)))
+
 (deftest execute!/includes-materialized-package-versions
   (p/given
     (let [root "boodle-generate-versions-test"

@@ -288,6 +288,11 @@
         publication (publication/make (:publication-mode options)
                                       (:publication-identity options))]
     (apply-retention! (:out options) catalog publication)
+    (doseq [package (:packages catalog)]
+      (let [publication-dir (io/join-path (versions-dir (:out options) package)
+                                          (:identity publication))]
+        (when (io/exists? publication-dir)
+          (io/remove-tree! publication-dir))))
     (let [written (files/write! (:out options)
                                 (generated-files options catalog publication))
           output (str "boodle: wrote " (count written) " files to " (:out options))
