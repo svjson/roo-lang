@@ -1,0 +1,270 @@
+(ns wraparoo.format.indent
+  "Indent Roo source from compiled formatting rules."
+  (:require [wraparoo.lex :as lex]))
+
+(defun newline?
+  "Return whether TEXT contains a line-feed scalar.
+
+   Args:
+   - `text`: Source token text.
+
+   Returns:
+   `true` when TEXT contains `\n`, otherwise `false`."
+  [text]
+  (contains? (split text "") "\n"))
+
+(defun ending-column
+  "Return the output column after appending TEXT at COLUMN.
+
+   Args:
+   - `column`: Column before TEXT is appended.
+   - `text`: Exact source text to append.
+
+   Returns:
+   The resulting output column."
+  [column text]
+  (let [lines (split text "\n")]
+    (if (> (count lines) 1)
+      (count (split (last lines) ""))
+      (+ column (count (split text ""))))))
+
+(defun indented-whitespace
+  "Replace the final line's leading whitespace with INDENT spaces.
+
+   Every line-feed sequence and preceding whitespace is preserved. When TEXT
+   contains no line feed, its complete value is replaced.
+
+   Args:
+   - `text`: Whitespace preceding a source token at the beginning of a line.
+   - `indent`: Required source column for that token.
+
+   Returns:
+   The adjusted whitespace."
+  [text indent]
+  (let [lines (split text "\n")
+        prefix (if (> (count lines) 1)
+                 (str (apply join
+                             (concat ["\n"]
+                                     (slice lines 0 (dec (count lines)))))
+                      "\n")
+                 "")]
+    (str prefix (apply str (repeat indent " ")))))
+
+(defun next-element-indent
+  "Return the indentation for the next direct element of FRAME.
+
+   Parenthesized body arguments use two spaces beyond the opener. Other call
+   arguments align with the first argument, and collection elements align with
+   their first element.
+
+   Args:
+   - `frame`: Open source-container frame derived from already emitted source.
+
+   Returns:
+   The output column for the next direct element."
+  [frame]
+  (let [position (:element-position frame)
+        body-after (get-in frame [:rule :body-after])]
+    (cond
+      (= 0 position)
+      (inc (:opener-column frame))
+
+      (and (= :paren (:delimiter frame))
+           (some? body-after)
+           (>= (dec position) body-after))
+      (+ (:opener-column frame) 2)
+
+      (and (= :paren (:delimiter frame))
+           (:first-argument-column frame))
+      (:first-argument-column frame)
+
+      (:first-element-column frame)
+      (:first-element-column frame)
+
+      true
+      (inc (:opener-column frame)))))
+
+(defun token-indent
+  "Return the indentation required before TOKEN in STATE.
+
+   A matching closing delimiter aligns with its opener. Other tokens use the
+   containing frame's next-element indentation.
+
+   Args:
+   - `state`: Current indentation traversal state.
+   - `token`: Next non-whitespace token.
+
+   Returns:
+   The token's output column."
+  [state token]
+  (if-let [frame (last (:stack state))]
+    (if (and (= :delimiter (:kind token))
+             (= :close (:side token))
+             (= (:delimiter frame) (:delimiter token)))
+      (:opener-column frame)
+      (next-element-indent frame))
+    0))
+
+(defun begin-element
+  "Record a direct source element beginning at COLUMN.
+
+   Args:
+   - `state`: Current indentation traversal state.
+   - `token`: Token beginning the direct element.
+   - `column`: Token column in the newly indented output.
+   - `forms`: Resolved exact call-head formatting rules.
+
+   Returns:
+   The state with the containing frame updated."
+  [state token column forms]
+  (if-let [frame (last (:stack state))]
+    (let [position (:element-position frame)
+          head? (and (= :paren (:delimiter frame))
+                     (= 0 position)
+                     (= :symbol (:kind token))
+                     (not (:data? frame)))
+          next-frame (cond-> (assoc frame :element-position (inc position))
+                       (and (not= :paren (:delimiter frame))
+                            (= 0 position))
+                       (assoc :first-element-column column)
+
+                       (and (= :paren (:delimiter frame))
+                            (= 1 position))
+                       (assoc :first-argument-column column)
+
+                       head?
+                       (assoc :head (:text token)
+                              :rule (get forms (:text token))))]
+      (assoc-in state
+                [:stack (dec (count (:stack state)))]
+                next-frame))
+    state))
+
+(defun append-token
+  "Append TOKEN at the current output position and update structural state.
+
+   Args:
+   - `state`: Traversal state after leading whitespace has been emitted.
+   - `token`: Non-whitespace source token.
+   - `forms`: Resolved exact call-head formatting rules.
+
+   Returns:
+   The updated traversal state."
+  [state token forms]
+  (let [column (:column state)
+        frame (last (:stack state))
+        data? (or (:prefix-next? state) (:data? frame))
+        structural-state
+        (cond
+          (contains? [:quote :discard-prefix] (:kind token))
+          (assoc state :prefix-next? true)
+
+          (and (= :delimiter (:kind token))
+               (= :open (:side token)))
+          (-> state
+              (begin-element token column forms)
+              (update :stack
+                      [append {:delimiter (:delimiter token)
+                               :opener-column column
+                               :element-position 0
+                               :first-element-column nil
+                               :first-argument-column nil
+                               :head nil
+                               :rule nil
+                               :data? data?}])
+              (assoc :prefix-next? false))
+
+          (and (= :delimiter (:kind token))
+               (= :close (:side token)))
+          (-> state
+              (cond->
+                (and frame (= (:delimiter frame) (:delimiter token)))
+                (update :stack [slice 0 (dec (count (:stack state)))]))
+              (assoc :prefix-next? false))
+
+          (= :comment (:kind token))
+          state
+
+          true
+          (-> state
+              (begin-element token column forms)
+              (assoc :prefix-next? false)))]
+    (-> structural-state
+        (update :output [append (:text token)])
+        (assoc :column (ending-column column (:text token))
+               :line-start? false))))
+
+(defun append-whitespace
+  "Append or defer whitespace according to its source-line position.
+
+   Leading whitespace and whitespace containing a line feed remain pending
+   until the next source token determines their indentation.
+
+   Args:
+   - `state`: Current indentation traversal state.
+   - `text`: Exact whitespace token text.
+
+   Returns:
+   The updated traversal state."
+  [state text]
+  (if (or (:line-start? state) (newline? text))
+    (assoc state
+           :pending-whitespace (str (or (:pending-whitespace state) "") text)
+           :line-start? true)
+    (-> state
+        (update :output [append text])
+        (assoc :column (ending-column (:column state) text)))))
+
+(defun append-source-token
+  "Append one lossless TOKEN while correcting leading indentation.
+
+   Args:
+   - `state`: Current indentation traversal state.
+   - `token`: Token returned by `wraparoo.lex/scan`.
+   - `forms`: Resolved exact call-head formatting rules.
+
+   Returns:
+   The updated traversal state."
+  [state token forms]
+  (case (:kind token)
+    :whitespace
+    (append-whitespace state (:text token))
+
+    :default
+    (let [pending (:pending-whitespace state)
+          whitespace (when pending
+                       (indented-whitespace pending (token-indent state token)))
+          emitted-state (cond-> state
+                          pending
+                          (-> (update :output [append whitespace])
+                              (assoc :column (ending-column (:column state) whitespace)
+                                     :pending-whitespace nil)))]
+      (append-token emitted-state token forms))))
+
+(defun indent
+  "Indent Roo SOURCE according to compiled FORM-RULES.
+
+   Tokens, comments, whitespace inside strings, and existing line-feed
+   sequences are preserved. Only whitespace preceding a token at the beginning
+   of a source line may change. Qualified call heads match only exact configured
+   symbols.
+
+   Args:
+   - `source`: Complete or incomplete Roo source string.
+   - `form-rules`: Compiled map from exact call heads to terminal form rules.
+
+   Returns:
+   The complete source string with leading indentation corrected."
+  [source form-rules]
+  (let [state (reduce (lex/scan source)
+                      {:output []
+                       :column 0
+                       :line-start? true
+                       :pending-whitespace nil
+                       :prefix-next? false
+                       :stack []}
+                      (fn [state token]
+                        (append-source-token state token form-rules)))]
+    (apply str (cond-> (:output state)
+                 (:pending-whitespace state)
+                 (append (:pending-whitespace state))))))

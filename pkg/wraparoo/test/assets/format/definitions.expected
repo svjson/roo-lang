@@ -1,0 +1,13 @@
+(defun describe
+  "Describe VALUE."
+  [value]
+  (if value
+    (str value)
+    "missing"))
+
+(proof.core/deftest describe/returns-text
+  (is (= "value" (describe "value"))))
+
+(proof.fixture/deffixture database
+  {:before (fn [] (connect))
+   :after (fn [] (disconnect))})

@@ -1,0 +1,55 @@
+(ns wraparoo.format.indent-test
+  (:require proof.core
+            [roo.io :as io]
+            [wraparoo.format.config :as c]
+            [wraparoo.format.indent :as i]))
+
+(def formatting (c/compile c/standard))
+
+
+
+;; wraparoo.format.indent/indent
+
+(deftest indent/indents-source-assets
+  (doseq [asset ["ordinary-call" "nested-body" "definitions"]]
+    (is (= (io/slurp! (str "assets/format/" asset ".expected"))
+           (i/indent (io/slurp! (str "assets/format/" asset ".input"))
+                     formatting)))))
+
+(deftest indent/is-idempotent
+  (doseq [asset ["ordinary-call" "nested-body" "definitions"]]
+    (let [source (io/slurp! (str "assets/format/" asset ".expected"))]
+      (is (= source (i/indent source formatting))))))
+
+(deftest indent/preserves-line-breaks-comments-and-string-content
+  (let [source (str "(defun describe\r\n"
+                    "\"first line\r\n"
+                    "    retained string indentation\"\r\n"
+                    "  ; retained comment\r\n"
+                    "[]\r\n"
+                    "value)\r\n")]
+    (is (= (str "(defun describe\r\n"
+                "  \"first line\r\n"
+                "    retained string indentation\"\r\n"
+                "  ; retained comment\r\n"
+                "  []\r\n"
+                "  value)\r\n")
+           (i/indent source formatting)))))
+
+(deftest indent/matches-qualified-forms-exactly
+  (is (= (str "(deftest example\n"
+              "         (is true))\n"
+              "(proof.core/deftest example\n"
+              "  (is true))\n")
+         (i/indent (str "(deftest example\n"
+                        "(is true))\n"
+                        "(proof.core/deftest example\n"
+                        "(is true))\n")
+                   formatting))))
+
+(deftest indent/reuses-compiled-formatting
+  (is (= ["(if first\n  one)"
+          "(if second\n  two)"]
+         (for [source ["(if first\none)"
+                       "(if second\ntwo)"]]
+           (i/indent source formatting)))))

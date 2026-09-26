@@ -1,0 +1,4 @@
+(let [my-value (find-value)]
+(if my-value
+(do-thing my-value)
+   (do-other-thing)))

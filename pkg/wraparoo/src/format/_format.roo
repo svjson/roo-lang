@@ -1,0 +1,16 @@
+(ns wraparoo.format
+  "Format Roo source using compiled formatting configuration."
+  (:require [wraparoo.format.indent :as i]))
+
+(defun indent
+  "Indent Roo SOURCE using compiled FORMATTING without changing line breaks.
+
+   Args:
+   - `source`: Complete or incomplete Roo source string.
+   - `formatting`: Formatting model returned by
+     `wraparoo.format.config/compile`.
+
+   Returns:
+   The complete source string with leading indentation corrected."
+  [source formatting]
+  (i/indent source formatting))

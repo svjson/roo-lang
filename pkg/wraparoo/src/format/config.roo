@@ -1,0 +1,97 @@
+(ns wraparoo.format.config
+  "Compile declarative formatting configuration into runtime form rules.")
+
+(def standard
+  "The standard Roo formatting configuration.
+
+   The `:formatting :forms` map associates exact call-head symbols with rules.
+   `:body-after n` treats the first `n` direct arguments after the call head as
+   distinguished arguments and indents every later argument as body content.
+   `:format-as form` uses another exact form declaration."
+  {:formatting {:forms {'if {:body-after 1}
+                        'let {:body-after 1}
+                        'defun {:body-after 1}
+                        'proof.core/deftest {:format-as 'defun}
+                        'proof.fixture/deffixture {:format-as 'defun}}}})
+
+(defun error
+  "Raise a typed error by concatenating message fragments.
+
+   Args:
+   - `rest`: Message fragments converted to strings and concatenated.
+
+   Returns:
+   Never returns; raises `:wraparoo.format/invalid-configuration`."
+  [&rest]
+  (raise :wraparoo.format/invalid-configuration (apply str rest)))
+
+(defun resolve-rule
+  "Resolve FORM's formatting rule through `:format-as` references.
+
+   Invalid, missing, and cyclic declarations raise
+   `:wraparoo.format/invalid-configuration`.
+
+   Args:
+   - `forms`: Map from exact form symbols to formatting rule maps.
+   - `form`: Exact form symbol whose rule should be resolved.
+   - `trail`: Forms already visited while resolving this rule.
+
+   Returns:
+   A terminal `{:body-after n}` rule."
+  [forms form trail]
+  (when (contains? trail form)
+    (error "Cyclic :format-as reference at " form))
+  (let [rule (get forms form)]
+    (unless (map? rule)
+      (error "Formatting rule for " form " must be a map"))
+    (unless (every? (keys rule)
+                    (fn [key]
+                      (contains? [:body-after :format-as] key)))
+      (error "Formatting rule for " form " has unknown fields"))
+    (cond
+      (and (contains-key? rule :body-after)
+           (contains-key? rule :format-as))
+      (error "Formatting rule for " form
+             " cannot combine :body-after and :format-as")
+
+      (contains-key? rule :body-after)
+      (let [body-after (:body-after rule)]
+        (when (or (not (int? body-after)) (< body-after 0))
+          (error ":body-after for " form " must be a non-negative integer"))
+        {:body-after body-after})
+
+      (contains-key? rule :format-as)
+      (let [base (:format-as rule)]
+        (when (not= "symbol" (type-of base))
+          (error ":format-as for " form " must name a form symbol"))
+        (unless (contains-key? forms base)
+          (error ":format-as for " form " references missing form " base))
+        (resolve-rule forms base (append trail form)))
+
+      true
+      (error "Formatting rule for " form
+             " must contain :body-after or :format-as"))))
+
+(defun compile
+  "Compile declarative CONFIGURATION into exact runtime form rules.
+
+   Compilation validates every declaration and resolves all `:format-as`
+   references. Invalid declarations raise
+   `:wraparoo.format/invalid-configuration`.
+
+   Args:
+   - `configuration`: Formatting configuration containing
+     `{:formatting {:forms {form rule}}}`.
+
+   Returns:
+   A map from exact call-head strings to terminal `{:body-after n}` rules."
+  [configuration]
+  (let [forms (get-in configuration [:formatting :forms])]
+    (unless (map? forms)
+      (error "Formatting configuration must contain a :formatting :forms map"))
+    (reduce (keys forms)
+            {}
+            (fn [result form]
+              (when (not= "symbol" (type-of form))
+                (error "Formatting form names must be symbols"))
+              (assoc result (str form) (resolve-rule forms form []))))))
