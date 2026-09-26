@@ -1,38 +1,38 @@
 (ns wraparoo.delimiter
   "Derive delimiter relationships from Wraparoo's lossless token stream.
 
-  `analyze` pairs only properly nested collection delimiters and reports the
-  remaining openers and closers in source order. `pair-at` selects a pair next
-  to a Unicode-scalar cursor position, preferring a delimiter immediately
-  before the cursor over one beginning at it.
+   `analyze` pairs only properly nested collection delimiters and reports the
+   remaining openers and closers in source order. `pair-at` selects a pair next
+   to a Unicode-scalar cursor position, preferring a delimiter immediately
+   before the cursor over one beginning at it.
 
-  Examples:
+   Examples:
 
-  ```roo
-  (require '[wraparoo :as wraparoo])
-  (require '[wraparoo.delimiter :as delimiter])
+   ```roo
+   (require '[wraparoo :as wraparoo])
+   (require '[wraparoo.delimiter :as delimiter])
 
-  (def analysis (wraparoo/analyze \"([value])\"))
+   (def analysis (wraparoo/analyze \"([value])\"))
 
-  (delimiter/pair-at analysis 2)
-  (:unmatched-delimiters (wraparoo/analyze \"(value\"))
-  ```
+   (delimiter/pair-at analysis 2)
+   (:unmatched-delimiters (wraparoo/analyze \"(value\"))
+   ```
 
-  Call `analyze` with tokens from `wraparoo.lex/scan` when composing the lower
-  level passes directly.")
+   Call `analyze` with tokens from `wraparoo.lex/scan` when composing the lower
+   level passes directly.")
 
 (defun analyze
   "Find structurally valid delimiter pairs and unmatched delimiters in TOKENS.
 
-  Args:
-  - `tokens`: Lossless token vector returned by `wraparoo.lex/scan`.
+   Args:
+   - `tokens`: Lossless token vector returned by `wraparoo.lex/scan`.
 
-  Returns:
-  A map containing `:delimiter-pairs` and source-ordered
-  `:unmatched-delimiters`. A closing delimiter pairs only with a matching opener
-  at the top of the structural stack, so malformed source never produces
-  crossing pairs. Delimiters inside strings, characters, and comments are not
-  delimiter tokens and therefore require no special treatment here."
+   Returns:
+   A map containing `:delimiter-pairs` and source-ordered
+   `:unmatched-delimiters`. A closing delimiter pairs only with a matching opener
+   at the top of the structural stack, so malformed source never produces
+   crossing pairs. Delimiters inside strings, characters, and comments are not
+   delimiter tokens and therefore require no special treatment here."
   [tokens]
   (let [state
         (reduce tokens
@@ -83,15 +83,15 @@
 (defun pair-at
   "Return the delimiter pair touching scalar cursor POSITION in ANALYSIS.
 
-  Args:
-  - `analysis`: Result returned by `wraparoo/analyze`.
-  - `position`: Unicode-scalar cursor offset between source scalars.
+   Args:
+   - `analysis`: Result returned by `wraparoo/analyze`.
+   - `position`: Unicode-scalar cursor offset between source scalars.
 
-  Returns:
-  The pair whose opening or closing range ends at POSITION, preferring the
-  delimiter immediately before the cursor. If none ends there, returns the pair
-  whose delimiter starts at POSITION. Returns `nil` when no pair touches the
-  cursor."
+   Returns:
+   The pair whose opening or closing range ends at POSITION, preferring the
+   delimiter immediately before the cursor. If none ends there, returns the pair
+   whose delimiter starts at POSITION. Returns `nil` when no pair touches the
+   cursor."
   [analysis position]
   (or (find-first (:delimiter-pairs analysis)
                   (fn [pair]

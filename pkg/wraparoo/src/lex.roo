@@ -1,29 +1,29 @@
 (ns wraparoo.lex
   "Losslessly scan complete or incomplete Roo source into lexical tokens.
 
-  `scan` retains whitespace, comments, and exact token text so concatenating
-  the token text reconstructs the original source. Token ranges are half-open
-  Unicode-scalar offsets, and incomplete strings or escaped characters are
-  returned with `:status :incomplete` instead of raising an error.
+   `scan` retains whitespace, comments, and exact token text so concatenating
+   the token text reconstructs the original source. Token ranges are half-open
+   Unicode-scalar offsets, and incomplete strings or escaped characters are
+   returned with `:status :incomplete` instead of raising an error.
 
-  Examples:
+   Examples:
 
-  ```roo
-  (require '[wraparoo.lex :as lex])
+   ```roo
+   (require '[wraparoo.lex :as lex])
 
-  (def tokens (lex/scan \"(+ 1 2\"))
+   (def tokens (lex/scan \"(+ 1 2\"))
 
-  (select-keys (head tokens) [:kind :text :range :status])
-  ```
+   (select-keys (head tokens) [:kind :text :range :status])
+   ```
 
-  Most integrations can use `wraparoo/analyze`, which combines this token
-  stream with delimiter analysis.")
+   Most integrations can use `wraparoo/analyze`, which combines this token
+   stream with delimiter analysis.")
 
 (def delimiter-specs
   "Roo collection delimiter characters and their structural roles.
 
-  The map is keyed by the exact one-scalar source text and each value is shaped
-  as `{:delimiter :paren|:bracket|:curly :side :open|:close}`."
+   The map is keyed by the exact one-scalar source text and each value is shaped
+   as `{:delimiter :paren|:bracket|:curly :side :open|:close}`."
   {"(" {:delimiter :paren
         :side :open}
    ")" {:delimiter :paren
@@ -40,12 +40,12 @@
 (defun boundary?
   "Return whether SCALAR ends an ordinary Roo atom during source analysis.
 
-  Args:
-  - `scalar`: One Unicode scalar string.
+   Args:
+   - `scalar`: One Unicode scalar string.
 
-  Returns:
-  `true` for whitespace, collection delimiters, comment/string/quote starts,
-  and the discard prefix; otherwise `false`."
+   Returns:
+   `true` for whitespace, collection delimiters, comment/string/quote starts,
+   and the discard prefix; otherwise `false`."
   [scalar]
   (or (blank? scalar)
       (contains? [";" "\"" "'" "#"] scalar)
@@ -54,13 +54,13 @@
 (defun number-token?
   "Return whether TEXT has the lexical shape of a Roo number.
 
-  Args:
-  - `text`: Exact atom text.
+   Args:
+   - `text`: Exact atom text.
 
-  Returns:
-  `true` for Roo's optional-minus decimal spelling, with at most one decimal
-  point after the required leading digits, and for lowercase `0x` hexadecimal
-  spelling; otherwise `false`."
+   Returns:
+   `true` for Roo's optional-minus decimal spelling, with at most one decimal
+   point after the required leading digits, and for lowercase `0x` hexadecimal
+   spelling; otherwise `false`."
   [text]
   (let [scalars (split text "")
         decimal-start (case (head scalars)
@@ -94,16 +94,16 @@
 (defun token
   "Construct one lossless source token.
 
-  Args:
-  - `scalars`: Complete source split into Unicode scalar strings.
-  - `start`: Inclusive scalar offset.
-  - `end`: Exclusive scalar offset.
-  - `kind`: Lexical token kind keyword.
-  - `status`: `:complete` or `:incomplete`.
-  - `fields`: Additional token fields, such as delimiter role data.
+   Args:
+   - `scalars`: Complete source split into Unicode scalar strings.
+   - `start`: Inclusive scalar offset.
+   - `end`: Exclusive scalar offset.
+   - `kind`: Lexical token kind keyword.
+   - `status`: `:complete` or `:incomplete`.
+   - `fields`: Additional token fields, such as delimiter role data.
 
-  Returns:
-  A token retaining the exact source slice and a half-open scalar range."
+   Returns:
+   A token retaining the exact source slice and a half-open scalar range."
   [scalars start end kind status fields]
   (merge {:kind kind
           :text (apply str (slice scalars start end))
@@ -115,15 +115,15 @@
 (defun span-end
   "Find the exclusive end of a token span while CONTINUES? accepts scalars.
 
-  Args:
-  - `scalars`: Complete source split into Unicode scalar strings.
-  - `start`: First scalar offset to test.
-  - `continues?`: Function receiving one scalar and returning whether it remains
+   Args:
+   - `scalars`: Complete source split into Unicode scalar strings.
+   - `start`: First scalar offset to test.
+   - `continues?`: Function receiving one scalar and returning whether it remains
     part of the span.
 
-  Returns:
-  The first scalar offset rejected by CONTINUES?, or the source size when every
-  remaining scalar is accepted."
+   Returns:
+   The first scalar offset rejected by CONTINUES?, or the source size when every
+   remaining scalar is accepted."
   [scalars start continues?]
   (or (find-first (if (>= start (count scalars))
                     []
@@ -135,13 +135,13 @@
 (defun string-span
   "Analyze a string token beginning at START without requiring its closing quote.
 
-  Args:
-  - `scalars`: Complete source split into Unicode scalar strings.
-  - `start`: Offset of the opening double quote.
+   Args:
+   - `scalars`: Complete source split into Unicode scalar strings.
+   - `start`: Offset of the opening double quote.
 
-  Returns:
-  A map containing exclusive `:end` and `:status :complete|:incomplete`. Escaped
-  quotes remain inside the string."
+   Returns:
+   A map containing exclusive `:end` and `:status :complete|:incomplete`. Escaped
+   quotes remain inside the string."
   [scalars start]
   (let [size (count scalars)
         state (reduce (if (>= (inc start) size)
@@ -170,13 +170,13 @@
 (defun scan-token
   "Scan the source token beginning at START.
 
-  Args:
-  - `scalars`: Complete source split into Unicode scalar strings.
-  - `start`: Offset of the first scalar in the token.
+   Args:
+   - `scalars`: Complete source split into Unicode scalar strings.
+   - `start`: Offset of the first scalar in the token.
 
-  Returns:
-  One lossless token map whose range begins at START and ends after at least one
-  scalar."
+   Returns:
+   One lossless token map whose range begins at START and ends after at least one
+   scalar."
   [scalars start]
   (let [size (count scalars)
         scalar (nth scalars start)
@@ -256,14 +256,14 @@
 (defun scan
   "Scan complete or incomplete Roo SOURCE into lossless lexical tokens.
 
-  Args:
-  - `source`: Roo source string.
+   Args:
+   - `source`: Roo source string.
 
-  Returns:
-  A vector of source-ordered token maps. Their `:text` values concatenate back
-  to SOURCE exactly. Ranges are half-open Unicode-scalar offsets. Whitespace and
-  comments remain tokens, and an unterminated string or escaped character is
-  returned with `:status :incomplete` instead of raising."
+   Returns:
+   A vector of source-ordered token maps. Their `:text` values concatenate back
+   to SOURCE exactly. Ranges are half-open Unicode-scalar offsets. Whitespace and
+   comments remain tokens, and an unterminated string or escaped character is
+   returned with `:status :incomplete` instead of raising."
   [source]
   (let [scalars (split source "")]
     (:tokens

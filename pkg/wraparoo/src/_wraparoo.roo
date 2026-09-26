@@ -1,27 +1,27 @@
 (ns wraparoo
   "Analyze complete or incomplete Roo source for editors and source tools.
 
-  `analyze` is the usual entry point. It preserves the complete token stream
-  and reports structurally valid delimiter pairs and unmatched delimiters
-  without evaluating, repairing, or otherwise changing the source. All ranges
-  are half-open Unicode-scalar offsets into the supplied string.
+   `analyze` is the usual entry point. It preserves the complete token stream
+   and reports structurally valid delimiter pairs and unmatched delimiters
+   without evaluating, repairing, or otherwise changing the source. All ranges
+   are half-open Unicode-scalar offsets into the supplied string.
 
-  Examples:
+   Examples:
 
-  ```roo
-  (require '[wraparoo :as wraparoo])
+   ```roo
+   (require '[wraparoo :as wraparoo])
 
-  (def analysis (wraparoo/analyze \"(map values\"))
+   (def analysis (wraparoo/analyze \"(map values\"))
 
-  (:tokens analysis)
-  (:syntax-ranges analysis)
-  (:delimiter-pairs analysis)
-  (:unmatched-delimiters analysis)
-  ```
+   (:tokens analysis)
+   (:syntax-ranges analysis)
+   (:delimiter-pairs analysis)
+   (:unmatched-delimiters analysis)
+   ```
 
-  Use `wraparoo.lex/scan` directly when only lexical tokens are needed,
-  `wraparoo.syntax/classify` directly when tokens are already available, and
-  `wraparoo.delimiter/pair-at` to find the delimiter pair adjacent to a cursor."
+   Use `wraparoo.lex/scan` directly when only lexical tokens are needed,
+   `wraparoo.syntax/classify` directly when tokens are already available, and
+   `wraparoo.delimiter/pair-at` to find the delimiter pair adjacent to a cursor."
   (:require [wraparoo.delimiter :as delimiter]
             [wraparoo.lex :as lex]
             [wraparoo.syntax :as syntax]))
@@ -29,20 +29,20 @@
 (defun analyze
   "Analyze complete or incomplete Roo SOURCE without evaluating or repairing it.
 
-  Args:
-  - `source`: Roo source string to analyze.
+   Args:
+   - `source`: Roo source string to analyze.
 
-  Returns:
-  A map containing lossless `:tokens`, neutral `:syntax-ranges`, structurally
-  valid `:delimiter-pairs`, and source-ordered `:unmatched-delimiters`. Every
-  range is a half-open Unicode-scalar range into SOURCE.
+   Returns:
+   A map containing lossless `:tokens`, neutral `:syntax-ranges`, structurally
+   valid `:delimiter-pairs`, and source-ordered `:unmatched-delimiters`. Every
+   range is a half-open Unicode-scalar range into SOURCE.
 
-  ```roo
-  {:tokens [...]
+   ```roo
+   {:tokens [...]
    :syntax-ranges [...]
    :delimiter-pairs [...]
    :unmatched-delimiters [...]}
-  ```"
+   ```"
   [source]
   (let [tokens (lex/scan source)]
     (merge {:tokens tokens

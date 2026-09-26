@@ -1,10 +1,10 @@
 (ns wraparoo.syntax
   "Classify lexical tokens by their source-level Roo syntax roles.
 
-  `classify` works from Wraparoo's lossless token stream and returns neutral,
-  typed source ranges. It recognizes lexical roles and the structural roles
-  available from incomplete source, including call heads, definition names,
-  and docstrings. It does not resolve symbols or choose presentation styles.")
+   `classify` works from Wraparoo's lossless token stream and returns neutral,
+   typed source ranges. It recognizes lexical roles and the structural roles
+   available from incomplete source, including call heads, definition names,
+   and docstrings. It does not resolve symbols or choose presentation styles.")
 
 (def special-forms
   "Vector of unqualified Roo call-head strings with special-form semantics."
@@ -40,13 +40,13 @@
 (defun lexical-ranges
   "Classify TOKEN using lexical facts independent of its containing form.
 
-  Args:
-  - `token`: One token returned by `wraparoo.lex/scan`.
+   Args:
+   - `token`: One token returned by `wraparoo.lex/scan`.
 
-  Returns:
-  A vector of typed ranges. Qualified keywords are split into keyword marker,
-  qualifier, and local-name ranges. Qualified symbols contribute a qualifier
-  range while their local name remains available for contextual classification."
+   Returns:
+   A vector of typed ranges. Qualified keywords are split into keyword marker,
+   qualifier, and local-name ranges. Qualified symbols contribute a qualifier
+   range while their local name remains available for contextual classification."
   [{:keys [kind text range]}]
   (case kind
       :comment
@@ -102,12 +102,12 @@
 (defun local-name-range
   "Return the local-name portion of symbol TOKEN.
 
-  Args:
-  - `token`: Symbol token returned by `wraparoo.lex/scan`.
+   Args:
+   - `token`: Symbol token returned by `wraparoo.lex/scan`.
 
-  Returns:
-  TOKEN's complete range when unqualified, or the range beginning at the slash
-  and ending after the local name when qualified."
+   Returns:
+   TOKEN's complete range when unqualified, or the range beginning at the slash
+   and ending after the local name when qualified."
   [token]
   (let [scalars (split (:text token) "")
         slash (index-of scalars "/")]
@@ -121,15 +121,15 @@
 (defun begin-element
   "Record TOKEN as the next direct element of the current source container.
 
-  Args:
-  - `state`: Classification state containing `:stack` and accumulated `:ranges`.
-  - `token`: Token beginning the element.
-  - `data?`: Whether the element occurs in quoted or discarded data context.
+   Args:
+   - `state`: Classification state containing `:stack` and accumulated `:ranges`.
+   - `token`: Token beginning the element.
+   - `data?`: Whether the element occurs in quoted or discarded data context.
 
-  Returns:
-  Updated classification state. Parentheses classify their first unquoted
-  symbol as a call head, definition forms classify their name, and a definition
-  string becomes a docstring once a following value or form begins."
+   Returns:
+   Updated classification state. Parentheses classify their first unquoted
+   symbol as a call head, definition forms classify their name, and a definition
+   string becomes a docstring once a following value or form begins."
   [state token data?]
   (if-let [frame (last (:stack state))]
     (let [position (:element-position frame)
@@ -175,24 +175,22 @@
 
             true
             (assoc frame :element-position (inc position)))]
-      (assoc (assoc-in state
-                       [:stack (dec (count (:stack state)))]
-                       next-frame)
-             :ranges
-             ranges))
+      (-> state
+          (assoc-in [:stack (dec (count (:stack state)))] next-frame)
+          (assoc :ranges ranges)))
     state))
 
 (defun classify
   "Classify complete or incomplete Roo TOKENS into typed syntax ranges.
 
-  Args:
-  - `tokens`: Lossless token vector returned by `wraparoo.lex/scan`.
+   Args:
+   - `tokens`: Lossless token vector returned by `wraparoo.lex/scan`.
 
-  Returns:
-  A vector of maps shaped as `{:range {:start n :end n} :role keyword}`.
-  Lexical ranges precede contextual overlays. Contextual roles include call
-  heads, special forms, definition names, and docstrings. Call heads are not
-  emitted inside quoted or discarded forms."
+   Returns:
+   A vector of maps shaped as `{:range {:start n :end n} :role keyword}`.
+   Lexical ranges precede contextual overlays. Contextual roles include call
+   heads, special forms, definition names, and docstrings. Call heads are not
+   emitted inside quoted or discarded forms."
   [tokens]
   (:ranges
    (reduce tokens
