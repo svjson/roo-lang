@@ -3,6 +3,12 @@
 
 using PrettyStrFunction = RooTest::RuntimeTestFixture;
 
+TEST_F(PrettyStrFunction, trims_trailing_fractional_zeros)
+{
+  EXPECT_EQ(runtime.eval("(pretty-str {:x 0.5000 :y (float 0.4000) :z 0.0})")->str(),
+            "{\n  :x 0.5\n  :y 0.4\n  :z 0\n}");
+}
+
 TEST_F(PrettyStrFunction, formats_nested_values)
 {
   EXPECT_EQ(*runtime.eval(R"((pretty-str {:a 1 :b [true nil]}))"), *Roo::Value::string(R"({

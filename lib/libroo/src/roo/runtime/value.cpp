@@ -482,22 +482,22 @@ namespace Roo
       case Value::NumberType::FLOAT:
       case Value::NumberType::DOUBLE:
       {
-        const double number = num.get_double();
-        if (std::isfinite(number) && std::trunc(number) == number)
-        {
-          std::array<char, std::numeric_limits<double>::max_exponent10 + 3> buffer;
-          const auto result = std::to_chars(buffer.data(),
-                                            buffer.data() + buffer.size(),
-                                            number,
-                                            std::chars_format::fixed,
-                                            0);
-          if (result.ec != std::errc{}) throw TypeError("Cannot format runtime number");
-          r.append(buffer.data(), result.ptr);
-        }
-        else
-        {
-          r += std::to_string(number);
-        }
+        std::array<char,
+                   std::numeric_limits<double>::max_exponent10 -
+                     std::numeric_limits<double>::min_exponent10 +
+                     std::numeric_limits<double>::max_digits10 + 4>
+          buffer;
+        const auto result = num.num_type == Value::NumberType::FLOAT
+                              ? std::to_chars(buffer.data(),
+                                              buffer.data() + buffer.size(),
+                                              num.float_value,
+                                              std::chars_format::fixed)
+                              : std::to_chars(buffer.data(),
+                                              buffer.data() + buffer.size(),
+                                              num.double_value,
+                                              std::chars_format::fixed);
+        if (result.ec != std::errc{}) throw TypeError("Cannot format runtime number");
+        r.append(buffer.data(), result.ptr);
         break;
       }
       }

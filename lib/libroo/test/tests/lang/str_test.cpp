@@ -29,3 +29,18 @@ TEST_F(StrFunction, collections_print_whole_floating_numbers_without_a_fractiona
             "{:x 15 :y 30 :w 100 :h 150}");
   EXPECT_EQ(runtime.eval("(str [0.0 15.0 (float -15)])")->str(), "[0 15 -15]");
 }
+
+TEST_F(StrFunction, trims_trailing_fractional_zeros)
+{
+  EXPECT_EQ(runtime.eval("(str 15.2500)")->str(), "15.25");
+  EXPECT_EQ(runtime.eval("(str (float 0.4000))")->str(), "0.4");
+  EXPECT_EQ(runtime.eval("(str -1.0000000001)")->str(), "-1.0000000001");
+  EXPECT_EQ(runtime.eval("(str 0.0000000001)")->str(), "0.0000000001");
+}
+
+TEST_F(StrFunction, formats_fractions_inside_collections)
+{
+  EXPECT_EQ(runtime.eval("(str {:x 0.5000 :y (float 0.4000) :z 0.0})")->str(),
+            "{:x 0.5 :y 0.4 :z 0}");
+  EXPECT_EQ(runtime.eval("(str [15.2500 -0.0000000001])")->str(), "[15.25 -0.0000000001]");
+}

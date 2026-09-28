@@ -1,4 +1,5 @@
 
+#include <charconv>
 #include <cmath>
 #include <limits>
 #include <type_traits>
@@ -182,5 +183,62 @@ TEST(ValueNumber, whole_floating_numbers_print_beyond_the_integer_range)
     const auto text = number->to_string();
     EXPECT_EQ(text.find_first_of(".eE"), std::string::npos);
     EXPECT_EQ(std::stod(text), number->f64());
+  }
+}
+
+TEST(ValueNumber, trims_trailing_fractional_zeros)
+{
+  using Roo::Value;
+  EXPECT_EQ(Value::number(15.2500f)->to_string(), "15.25");
+  EXPECT_EQ(Value::number(15.2500)->to_string(), "15.25");
+  EXPECT_EQ(Value::number(-0.4000f)->to_string(), "-0.4");
+  EXPECT_EQ(Value::number(-0.4000)->to_string(), "-0.4");
+  EXPECT_EQ(Value::number(1.0000001f)->to_string(), "1.0000001");
+  EXPECT_EQ(Value::number(1.0000000001)->to_string(), "1.0000000001");
+  EXPECT_EQ(Value::number(0.0000001f)->to_string(), "0.0000001");
+  EXPECT_EQ(Value::number(0.0000000001)->to_string(), "0.0000000001");
+}
+
+TEST(ValueNumber, fractional_float_text_preserves_precision)
+{
+  for (float expected : {0.4f,
+                         -0.4f,
+                         1.0000001f,
+                         std::nextafter(1.0f, 0.0f),
+                         std::numeric_limits<float>::min(),
+                         std::numeric_limits<float>::denorm_min(),
+                         -std::numeric_limits<float>::denorm_min()})
+  {
+    const auto text = Roo::Value::number(expected)->to_string();
+    SCOPED_TRACE(text);
+    EXPECT_EQ(text.find_first_of("eE"), std::string::npos);
+    EXPECT_NE(text.back(), '0');
+    float parsed = 0;
+    const auto result = std::from_chars(text.data(), text.data() + text.size(), parsed);
+    ASSERT_EQ(result.ec, std::errc{});
+    EXPECT_EQ(result.ptr, text.data() + text.size());
+    EXPECT_EQ(parsed, expected);
+  }
+}
+
+TEST(ValueNumber, fractional_double_text_preserves_precision)
+{
+  for (double expected : {0.4,
+                          -0.4,
+                          1.0000000001,
+                          std::nextafter(1.0, 0.0),
+                          std::numeric_limits<double>::min(),
+                          std::numeric_limits<double>::denorm_min(),
+                          -std::numeric_limits<double>::denorm_min()})
+  {
+    const auto text = Roo::Value::number(expected)->to_string();
+    SCOPED_TRACE(text);
+    EXPECT_EQ(text.find_first_of("eE"), std::string::npos);
+    EXPECT_NE(text.back(), '0');
+    double parsed = 0;
+    const auto result = std::from_chars(text.data(), text.data() + text.size(), parsed);
+    ASSERT_EQ(result.ec, std::errc{});
+    EXPECT_EQ(result.ptr, text.data() + text.size());
+    EXPECT_EQ(parsed, expected);
   }
 }
