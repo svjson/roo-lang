@@ -1,10 +1,71 @@
 
+#include <string>
+
 #include <roo/runtime/value.h>
 
 #include "runtime_fixture.h"
 #include <gtest/gtest.h>
 
 using Semantic_NumberTypes = RooTest::RuntimeTestFixture;
+
+TEST_F(Semantic_NumberTypes, zero_compares_equal_across_numeric_kinds_and_signs)
+{
+  runtime.get_current_namespace().store("long-zero", Roo::Value::number(0LL));
+  const char* zeros[] = {"0", "long-zero", "0.0", "-0.0", "(float 0)", "(float -0.0)"};
+
+  for (const char* left : zeros)
+  {
+    for (const char* right : zeros)
+    {
+      const std::string expression = std::string("(= ") + left + " " + right + ")";
+      SCOPED_TRACE(expression);
+      EXPECT_EQ(runtime.eval(expression), Roo::Constant::BOOL_TRUE);
+    }
+  }
+}
+
+TEST_F(Semantic_NumberTypes, exact_whole_numbers_compare_equal_across_numeric_kinds)
+{
+  runtime.get_current_namespace().store("long-positive", Roo::Value::number(42LL));
+  runtime.get_current_namespace().store("long-negative", Roo::Value::number(-42LL));
+  const char* representations[][4] = {
+    {"42", "long-positive", "42.0", "(float 42)"},
+    {"-42", "long-negative", "-42.0", "(float -42)"},
+  };
+
+  for (const auto& equivalents : representations)
+  {
+    for (const char* left : equivalents)
+    {
+      for (const char* right : equivalents)
+      {
+        const std::string expression = std::string("(= ") + left + " " + right + ")";
+        SCOPED_TRACE(expression);
+        EXPECT_EQ(runtime.eval(expression), Roo::Constant::BOOL_TRUE);
+      }
+    }
+  }
+}
+
+TEST_F(Semantic_NumberTypes, numeric_equality_is_preserved_inside_collections)
+{
+  const char* expressions[] = {
+    "(= {:x 0.5 :y 0.4 :z 0} {:x 0.5 :y 0.4 :z 0.0})",
+    "(= {:x 0.5 :y 0.4 :z 0.0} {:x 0.5 :y 0.4 :z 0})",
+    "(= [0 42 -42] [(float -0.0) 42.0 (float -42)])",
+    "(= [(float -0.0) 42.0 (float -42)] [0 42 -42])",
+    "(= '(0 42) '(0.0 42.0))",
+    "(= '(0.0 42.0) '(0 42))",
+    "(= {:points [{:z 0}]} {:points [{:z (float -0.0)}]})",
+    "(= {:points [{:z (float -0.0)}]} {:points [{:z 0}]})",
+  };
+
+  for (const char* expression : expressions)
+  {
+    SCOPED_TRACE(expression);
+    EXPECT_EQ(runtime.eval(expression), Roo::Constant::BOOL_TRUE);
+  }
+}
 
 TEST_F(Semantic_NumberTypes, decimal_literals_preserve_double_precision)
 {
