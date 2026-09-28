@@ -6,7 +6,7 @@
 namespace RooTest
 {
   inline const std::string NS_PIXILS_POINT = R"(
-    (ns pixils.point)
+    (ns pixils.point (:require [roo.math :as math]))
                                      )";
 
   inline const std::string DEFUN_PT_PLUS = R"(
@@ -23,8 +23,8 @@ namespace RooTest
 
   inline const std::string DEFUN_PT_ROTATE = R"(
     (defun rotate [p amount]
-      (let [s (sin amount)
-            c (cos amount)]
+      (let [s (math/sin amount)
+            c (math/cos amount)]
         {:x (- (* (:x p) c) (* (:y p) s))
          :y (+ (* (:x p) s) (* (:y p) c))}))
                                      )";
@@ -43,7 +43,8 @@ namespace RooTest
 
   inline std::string pixils_point_ns__as(const std::string& ns_name)
   {
-    return "(ns " + ns_name + ")\n" + PIXILS__POINT__PURE_LISP__DEFS;
+    return "(ns " + ns_name + " (:require [roo.math :as math]))\n" +
+           PIXILS__POINT__PURE_LISP__DEFS;
   }
 
 } // namespace RooTest

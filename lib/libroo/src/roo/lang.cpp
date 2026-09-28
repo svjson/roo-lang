@@ -91,7 +91,6 @@ namespace Roo
     lang_symbols.emplace("contains-any?", ContainsAnyPFunction::make());
     lang_symbols.emplace("contains-key?", ContainsKeyPFunction::make());
     lang_symbols.emplace("contains?", ContainsPFunction::make());
-    lang_symbols.emplace("cos", CosFunction::make());
     lang_symbols.emplace("count", CountFunction::make());
     lang_symbols.emplace("dec", DecFunction::make());
     lang_symbols.emplace("deep-copy", DeepCopyFunction::make());
@@ -205,7 +204,6 @@ namespace Roo
     lang_symbols.emplace("seqable?", SeqablePFunction::make());
     lang_symbols.emplace("sequential?", SequentialPFunction::make());
     lang_symbols.emplace("set!", SetBangForm::make());
-    lang_symbols.emplace("sin", SinFunction::make());
     lang_symbols.emplace("sleep!", SleepBangFunction::make());
     lang_symbols.emplace("slice", SliceFunction::make());
     lang_symbols.emplace("some?", SomePFunction::make());

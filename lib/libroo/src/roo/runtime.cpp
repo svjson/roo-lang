@@ -20,6 +20,7 @@
 #include <roo/lang.h>
 #include <roo/lang/ast/ast_namespace.h>
 #include <roo/lang/io/io_namespace.h>
+#include <roo/lang/math/math_namespace.h>
 #include <roo/lang/string/string_namespace.h>
 #include <roo/lang/tty/tty_namespace.h>
 #include <roo/lang/worker/worker_namespace.h>
@@ -87,6 +88,8 @@ namespace Roo
     namespaces.emplace(io.get_name(), std::move(io));
     Namespace ast = make_ast_namespace();
     namespaces.emplace(ast.get_name(), std::move(ast));
+    Namespace math = make_math_namespace();
+    namespaces.emplace(math.get_name(), std::move(math));
     Namespace string = make_string_namespace();
     namespaces.emplace(string.get_name(), std::move(string));
     Namespace tty = make_tty_namespace();

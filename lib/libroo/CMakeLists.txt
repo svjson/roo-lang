@@ -48,6 +48,8 @@ set(roo_SOURCES
   src/roo/lang/io/path.cpp
   src/roo/lang/loop.cpp
   src/roo/lang/math.cpp
+  src/roo/lang/math/math_namespace.cpp
+  src/roo/lang/math/trig.cpp
   src/roo/lang/num.cpp
   src/roo/lang/operator.cpp
   src/roo/lang/predicate.cpp

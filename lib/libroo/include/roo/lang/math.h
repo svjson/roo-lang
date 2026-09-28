@@ -56,15 +56,6 @@ namespace Roo
   FUNC(CeilFunction, ceil)
 
   /*!
-   * @brief Return the cosine of a number.
-   *
-   * | Arg   | Description                                                        |
-   * | ----- | ------------------------------------------------------------------ |
-   * | angle | Angle in radians.                                                  |
-   */
-  FUNC(CosFunction, cos);
-
-  /*!
    * @brief Round a number down to the nearest integer.
    *
    * | Arg    | Description                                                        |
@@ -91,15 +82,6 @@ namespace Roo
    * | number | The number to round.                                               |
    */
   FUNC(RoundFunction, round)
-
-  /*!
-   * @brief Return the sine of a number.
-   *
-   * | Arg   | Description                                                        |
-   * | ----- | ------------------------------------------------------------------ |
-   * | angle | Angle in radians.                                                  |
-   */
-  FUNC(SinFunction, sin);
 
   /*!
    * @brief Return the square root of a number.

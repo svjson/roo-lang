@@ -114,26 +114,6 @@ namespace Roo
     return rounded_number(num, std::round);
   }
 
-  /** SinFunction - roo/sin */
-  FUNC_IMPL(SinFunction,
-            SIG((FN_ARGS((&Type::NUMBER)), EXEC_DISPATCH(&SinFunction::exec_sin))))
-
-  EXEC_BODY(SinFunction, exec_sin)
-  {
-    return Value::number(
-      std::sin(std::get<const Value::Number>(args[0]->value).get_float()));
-  }
-
-  /** CosFunction - roo/cos */
-  FUNC_IMPL(CosFunction,
-            SIG((FN_ARGS((&Type::NUMBER)), EXEC_DISPATCH(&CosFunction::exec_cos))))
-
-  EXEC_BODY(CosFunction, exec_cos)
-  {
-    return Value::number(
-      std::cos(std::get<const Value::Number>(args[0]->value).get_float()));
-  }
-
   /** PowFunction - roo/pow */
   FUNC_IMPL(PowFunction,
             SIG((FN_ARGS((&Type::NUMBER), (&Type::NUMBER)),
