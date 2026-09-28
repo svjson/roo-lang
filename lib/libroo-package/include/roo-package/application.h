@@ -1,6 +1,7 @@
 #ifndef ROO_PACKAGE_APPLICATION_H
 #define ROO_PACKAGE_APPLICATION_H
 
+#include <cmath>
 #include <cstddef>
 #include <sstream>
 #include <string>
@@ -248,21 +249,23 @@ namespace Roo::Package::Application
   /**
    * @brief Converts an application result into a process exit code.
    *
-   * Integer results from 0 through 255 are exit codes. Other result types mean success.
+   * Numeric results are truncated toward zero. Truncated results from 0 through
+   * 255 select the exit code. Other results, including nonfinite numbers and
+   * numbers outside that range, use the success default of 0.
+   *
+   * @return An exit code from 0 through 255, or 0 for an ineligible result.
    */
   inline int exit_code(const sptr_val& result)
   {
-    if (!result || result->type != Value::Type::NUMBER ||
-        result->num().num_type == Value::NumberType::FLOAT)
+    if (!result || result->type != Value::Type::NUMBER)
     {
       return 0;
     }
 
-    const auto code = result->i64();
-    if (code < 0 || code > 255)
+    const double code = std::trunc(result->f64());
+    if (!std::isfinite(code) || code < 0 || code > 255)
     {
-      throw RooException("Application returned invalid exit code " + std::to_string(code) +
-                         ". Expected an integer from 0 to 255.");
+      return 0;
     }
     return static_cast<int>(code);
   }

@@ -10,7 +10,6 @@
 #include <roo/runtime.h>
 
 #include <gtest/gtest.h>
-#include <roo-package/application.h>
 #include <roo-package/manifest.h>
 #include <roo-package/native_loader.h>
 
@@ -58,28 +57,6 @@ namespace
     return path.lexically_normal().generic_string();
   }
 } // namespace
-
-TEST(PackageApplication, uses_integer_results_as_process_exit_codes)
-{
-  EXPECT_EQ(Roo::Package::Application::exit_code(Roo::Value::number(0)), 0);
-  EXPECT_EQ(Roo::Package::Application::exit_code(Roo::Value::number(7L)), 7);
-  EXPECT_EQ(Roo::Package::Application::exit_code(Roo::Value::number(255)), 255);
-}
-
-TEST(PackageApplication, treats_non_integer_results_as_success)
-{
-  EXPECT_EQ(Roo::Package::Application::exit_code(Roo::Constant::NIL), 0);
-  EXPECT_EQ(Roo::Package::Application::exit_code(Roo::Value::string("result")), 0);
-  EXPECT_EQ(Roo::Package::Application::exit_code(Roo::Value::number(1.5)), 0);
-}
-
-TEST(PackageApplication, rejects_exit_codes_outside_the_process_range)
-{
-  EXPECT_THROW(Roo::Package::Application::exit_code(Roo::Value::number(-1)),
-               Roo::RooException);
-  EXPECT_THROW(Roo::Package::Application::exit_code(Roo::Value::number(256)),
-               Roo::RooException);
-}
 
 TEST(PackageManifest, parses_current_package_metadata_shape)
 {

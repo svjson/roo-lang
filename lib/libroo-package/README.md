@@ -470,9 +470,10 @@ from inside the application package loads the normal package environment, finds
 the `proof` dependency, then invokes its `run` tool with a context map containing
 the application package root, package name, load paths, tool name, and the
 `proof` config block. Arguments after the tool name are forwarded in the context
-as `:args`. When a package tool returns an integer from 0 through 255, `roo` uses
-it as the process exit status. Any other return value represents successful tool
-execution and produces exit status 0.
+as `:args`. When a package tool returns a number, `roo` truncates it toward zero
+and uses the resulting integer as the process exit status when it is from 0
+through 255. Nonfinite numbers, truncated results outside that range, and
+nonnumeric return values all use the success default of exit status 0.
 
 ## Loading From the `roo` Binary
 
