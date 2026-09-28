@@ -5,83 +5,85 @@
    `:insert` records containing the original values. This namespace does not
    format those records or assign them presentation concerns such as colors.
 
-   The implementation builds a longest common subsequence table and backtracks
-   through it to produce a shortest insertion and deletion script. For input
-   lengths N and M, it uses O(NM) time and O(NM) memory.")
+   Myers' algorithm searches successive edit distances and follows matching
+   values along each diagonal. Frontier rows use indexed vectors and are
+   retained independently for backtracking. For combined input length N and
+   minimum edit count D, search takes O(N(D+1)) time. Reconstruction history
+   uses O((D+1)^2) memory; the resulting edit script adds O(N) memory.")
 
-(defun lcs-table [left right]
-  (reduce (range 0 (count left))
-          {}
-          (fn [lengths left-count]
-            (reduce (range 0 (count right))
-                    lengths
-                    (fn [lengths right-count]
-                      (assoc lengths
-                             [left-count right-count]
-                             (cond
-                               (or (= left-count 0) (= right-count 0))
-                               0
+(defun snake
+  "Find the end of a matching run starting at X and Y."
+  [left right x y]
+  (let [position {:x x :y y}]
+    (while (and (< (:x position) (count left))
+                (< (:y position) (count right))
+                (= (nth left (:x position)) (nth right (:y position))))
+      (assoc! position :x (inc (:x position)) :y (inc (:y position))))
+    (:x position)))
 
-                               (= (nth left (dec left-count))
-                                  (nth right (dec right-count)))
-                               (inc (get lengths [(dec left-count)
-                                                  (dec right-count)]))
+(defun frontier
+  "Build the next frontier row from the preceding edit distance.
 
-                               true
-                               (max (get lengths [(dec left-count) right-count])
-                                    (get lengths [left-count (dec right-count)])))))))))
+   At distance D, index I represents diagonal 2I-D and stores the furthest
+   reachable left-input position. Equal predecessor positions prefer a
+   deletion, making replacement ordering deterministic. Each row is a fresh
+   vector; earlier rows remain unchanged for backtracking."
+  [left right previous]
+  (let [distance (count previous)]
+    (for [index (range 0 distance)]
+      (let [diagonal (- (* 2 index) distance)
+            x (cond
+                (= distance 0) 0
+                (= index 0) (nth previous index)
+                (= index distance) (inc (nth previous (dec index)))
+                (< (nth previous (dec index)) (nth previous index)) (nth previous index)
+                true (inc (nth previous (dec index))))]
+        (snake left right x (- x diagonal))))))
 
-(defun backtrack [left right lengths left-count right-count edits]
-  (cond
-    (and (= left-count 0) (= right-count 0))
-    (reverse edits)
+(defun complete?
+  "Test whether a frontier row reaches the end of both inputs."
+  [row left-count right-count]
+  (let [distance (dec (count row))
+        diagonal (- left-count right-count)]
+    (and (>= distance (abs diagonal))
+         (even? (+ diagonal distance))
+         (>= (nth row (int (/ (+ diagonal distance) 2))) left-count))))
 
-    (= left-count 0)
-    (backtrack left
-               right
-               lengths
-               left-count
-               (dec right-count)
-               (append edits {:kind :insert
-                              :value (nth right (dec right-count))}))
-
-    (= right-count 0)
-    (backtrack left
-               right
-               lengths
-               (dec left-count)
-               right-count
-               (append edits {:kind :delete
-                              :value (nth left (dec left-count))}))
-
-    (= (nth left (dec left-count))
-       (nth right (dec right-count)))
-    (backtrack left
-               right
-               lengths
-               (dec left-count)
-               (dec right-count)
-               (append edits {:kind :equal
-                              :value (nth left (dec left-count))}))
-
-    (> (get lengths [(dec left-count) right-count])
-       (get lengths [left-count (dec right-count)]))
-    (backtrack left
-               right
-               lengths
-               (dec left-count)
-               right-count
-               (append edits {:kind :delete
-                              :value (nth left (dec left-count))}))
-
-    true
-    (backtrack left
-               right
-               lengths
-               left-count
-               (dec right-count)
-               (append edits {:kind :insert
-                              :value (nth right (dec right-count))}))))
+(defun backtrack
+  "Reconstruct an ordered edit script from independent frontier rows."
+  [left right trace]
+  (let [position {:x (count left) :y (count right)}
+        edits []]
+    (for [row (reverse trace)]
+      (let [distance (dec (count row))
+            index (int (/ (+ (- (:x position) (:y position)) distance) 2))
+            previous (nth trace (dec distance))
+            insert? (and (> distance 0)
+                         (or (= index 0)
+                             (and (< index distance)
+                                  (< (nth previous (dec index)) (nth previous index)))))
+            previous-index (if insert? index (dec index))
+            previous-x (case distance
+                         0 0
+                         :default (nth previous previous-index))
+            previous-y (case distance
+                         0 0
+                         :default (- previous-x (- (* 2 previous-index) (dec distance))))]
+        (while (and (> (:x position) previous-x) (> (:y position) previous-y))
+          (append! edits {:kind :equal
+                          :value (nth left (dec (:x position)))})
+          (assoc! position :x (dec (:x position)) :y (dec (:y position))))
+        (when (> distance 0)
+          (if insert?
+            (do
+              (append! edits {:kind :insert
+                              :value (nth right (dec (:y position)))})
+              (assoc! position :y (dec (:y position))))
+            (do
+              (append! edits {:kind :delete
+                              :value (nth left (dec (:x position)))})
+              (assoc! position :x (dec (:x position))))))))
+    (reverse edits)))
 
 (defun make
   "Produce a shortest ordered edit script for two sequences.
@@ -91,16 +93,7 @@
    produce `:insert` records. The values are retained without formatting so
    callers can render or otherwise interpret the edit script themselves.
 
-   Args:
-   - `left`: First sequence to compare.
-   - `right`: Second sequence to compare.
-
-   Returns:
-   A vector of edit records in source order. Each record contains `:kind`, with
-   the value `:equal`, `:delete`, or `:insert`, and `:value`, containing the
-   corresponding sequence value.
-
-   Examples:
+   Usage:
    ```roo
    (make [:a :b] [:a :c :b])
    => [{:kind :equal
@@ -109,11 +102,18 @@
         :value :c}
        {:kind :equal
         :value :b}]
-   ```"
+   ```
+
+   Args:
+   - `left`: First sequence to compare.
+   - `right`: Second sequence to compare.
+
+   Returns:
+   A vector of edit records in source order. Each record contains `:kind`, with
+   the value `:equal`, `:delete`, or `:insert`, and `:value`, containing the
+   corresponding sequence value."
   [left right]
-  (backtrack left
-             right
-             (lcs-table left right)
-             (count left)
-             (count right)
-             []))
+  (let [trace []]
+    (while (not (complete? (last trace) (count left) (count right)))
+      (append! trace (frontier left right (last trace))))
+    (backtrack left right trace)))

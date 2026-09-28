@@ -2,6 +2,20 @@
   (:require proof.core
             [proof.diff :as diff]))
 
+(defun edit-distance
+  "Calculate the minimum edit count independently by recursive enumeration."
+  [left right]
+  (cond
+    (empty? left) (count right)
+    (empty? right) (count left)
+    (= (head left) (head right)) (edit-distance (tail left) (tail right))
+    true (inc (min (edit-distance (tail left) right)
+                   (edit-distance left (tail right))))))
+
+
+
+;; proof.diff/make
+
 (deftest make/keeps-common-values-after-an-insertion
   (is (= [{:kind :equal
            :value "a"}
@@ -60,3 +74,76 @@
           {:kind :equal
            :value 3}]
          (diff/make [1 2 3] [1 4 3]))))
+
+
+(deftest make/aligns-repeated-values-deterministically
+  (is (= [{:kind :delete
+           :value :a}
+          {:kind :equal
+           :value :b}
+          {:kind :equal
+           :value :a}
+          {:kind :insert
+           :value :b}]
+         (diff/make [:a :b :a] [:b :a :b]))))
+
+(deftest make/groups-completely-different-sequences
+  (is (= [{:kind :delete
+           :value :a}
+          {:kind :delete
+           :value :b}
+          {:kind :insert
+           :value :c}
+          {:kind :insert
+           :value :d}]
+         (diff/make [:a :b] [:c :d]))))
+
+(deftest make/preserves-inputs-and-earlier-results-across-calls
+  (let [left [:a :b]
+        right [:a :c :b]
+        first (diff/make left right)
+        second (diff/make [:x] [:y])]
+    (is (= {:left [:a :b]
+            :right [:a :c :b]
+            :first [{:kind :equal
+                     :value :a}
+                    {:kind :insert
+                     :value :c}
+                    {:kind :equal
+                     :value :b}]
+            :second [{:kind :delete
+                      :value :x}
+                     {:kind :insert
+                      :value :y}]}
+           {:left left
+            :right right
+            :first first
+            :second second}))))
+
+(deftest make/keeps-a-long-matching-run-between-edits
+  (let [edits (diff/make (range 1 2048) (concat [-1] (range 2 2048) [2049]))]
+    (is (= {:count 2050
+            :changes [{:kind :delete
+                       :value 1}
+                      {:kind :insert
+                       :value -1}
+                      {:kind :insert
+                       :value 2049}]}
+           {:count (count edits)
+            :changes (filter edits (fn [edit] (not= :equal (:kind edit))))}))))
+
+(deftest make/reconstructs-both-inputs-with-minimal-edits
+  (let [samples [[] [:a] [:b] [:a :a] [:a :b] [:b :a] [:b :b]
+                 [:a :a :a] [:a :a :b] [:a :b :a] [:a :b :b]
+                 [:b :a :a] [:b :a :b] [:b :b :a] [:b :b :b]]]
+    (for [left samples]
+      (for [right samples]
+        (let [edits (diff/make left right)]
+          (is (= {:left left
+                  :right right
+                  :distance (edit-distance left right)}
+                 {:left (for [edit (filter edits (fn [edit] (not= :insert (:kind edit))))]
+                          (:value edit))
+                  :right (for [edit (filter edits (fn [edit] (not= :delete (:kind edit))))]
+                           (:value edit))
+                  :distance (count (filter edits (fn [edit] (not= :equal (:kind edit)))))})))))))
