@@ -24,6 +24,7 @@
                                :package-dir input
                                :roots (:roots options)
                                :excludes (:excludes options)
+                               :scope :main
                                :errors []})
 
     (io/directory? input)

@@ -179,12 +179,12 @@
            (get-in result [:thing :resolution :parameter])))))
 
 
-;; lookup.command.thing-at/resolve-namespace
+;; lookup.command.thing-at/resolve-ns
 
 
-(deftest resolve-namespace/resolves-a-declared-namespace-by-its-own-name
+(deftest resolve-ns/resolves-a-declared-namespace-by-its-own-name
   (p/when []
-    (thing-at/resolve-namespace "." "lookup.index"))
+    (thing-at/resolve-ns "." "lookup.index" :main))
 
   (p/then [resolution]
     (is (= {:kind :namespace
@@ -197,23 +197,36 @@
             :signature "namespace"}
            resolution))))
 
-(deftest resolve-namespace/returns-nil-for-a-name-that-is-not-a-declared-namespace
+(deftest resolve-ns/returns-nil-for-a-name-that-is-not-a-declared-namespace
   (p/when []
-    (thing-at/resolve-namespace "." "lookup.not-a-real-namespace"))
+    (thing-at/resolve-ns "." "lookup.not-a-real-namespace" :main))
 
   (p/then [resolution]
     (is (nil? resolution))))
 
+(deftest resolve-ns/selects-development-namespaces-by-scope
+  (is (nil? (thing-at/resolve-ns "test/assets/scoped-package"
+                                 "scoped-package.dev"
+                                 :main)))
+  (is (= "test/dev.roo"
+         (:path
+           (:source
+             (thing-at/resolve-ns "test/assets/scoped-package"
+                                  "scoped-package.dev"
+                                  :all))))))
 
-;; lookup.command.thing-at/with-namespace-fallback
+
+;; lookup.command.thing-at/with-ns-fallback
 
 
-(deftest with-namespace-fallback/adds-a-resolution-for-a-namespace-reference
+(deftest with-ns-fallback/adds-a-resolution-for-a-namespace-reference
   (p/when []
-    (thing-at/with-namespace-fallback
-      "."
-      {:status :ok
-       :thing {:text "lookup.index" :kind :symbol :role :reference}}))
+    (thing-at/with-ns-fallback "."
+                               {:status :ok
+                                :thing {:text "lookup.index"
+                                        :kind :symbol
+                                        :role :reference}}
+                               :main))
 
   (p/then [result]
     (is (= {:status :ok
@@ -230,15 +243,17 @@
                                  :signature "namespace"}}}
            result))))
 
-(deftest with-namespace-fallback/leaves-an-existing-resolution-untouched
+(deftest with-ns-fallback/leaves-an-existing-resolution-untouched
   (p/when []
-    (thing-at/with-namespace-fallback
-      "."
-      {:status :ok
-       :thing {:text "lookup.index"
-               :kind :symbol
-               :role :local-reference
-               :resolution {:kind :local :name "x" :signature "local binding"}}}))
+    (thing-at/with-ns-fallback "."
+                               {:status :ok
+                                :thing {:text "lookup.index"
+                                        :kind :symbol
+                                        :role :local-reference
+                                        :resolution {:kind :local
+                                                     :name "x"
+                                                     :signature "local binding"}}}
+                               :main))
 
   (p/then [result]
     (is (= {:status :ok
@@ -248,12 +263,14 @@
                     :resolution {:kind :local :name "x" :signature "local binding"}}}
            result))))
 
-(deftest with-namespace-fallback/leaves-an-unresolvable-reference-unresolved
+(deftest with-ns-fallback/leaves-an-unresolvable-reference-unresolved
   (p/when []
-    (thing-at/with-namespace-fallback
-      "."
-      {:status :ok
-       :thing {:text "not/a-namespace-or-symbol" :kind :symbol :role :reference}}))
+    (thing-at/with-ns-fallback "."
+                               {:status :ok
+                                :thing {:text "not/a-namespace-or-symbol"
+                                        :kind :symbol
+                                        :role :reference}}
+                               :main))
 
   (p/then [result]
     (is (= {:status :ok

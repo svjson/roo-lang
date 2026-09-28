@@ -1,0 +1,6 @@
+(ns scoped-package.main)
+
+(defun main-value
+  "Return the main fixture value."
+  []
+  :main)

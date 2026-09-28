@@ -3,50 +3,51 @@
             [lookup.reader :as reader]
             [lookup.index :as index]))
 
-(defun resolve-namespace [package-dir name]
+(defun resolve-ns
   "Look up NAME as a namespace declared in PACKAGE-DIR's own symbol index -
-  the fallback for a namespace reference (e.g. in a `:require` clause) that
-  the native local resolver never sees, since it only walks the queried
-  file's own AST.
+   the fallback for a namespace reference (e.g. in a `:require` clause) that
+   the native local resolver never sees, since it only walks the queried
+   file's own AST.
 
-  Args:
-  - `package-dir`: Package root containing `package.edn`.
-  - `name`: Candidate namespace name, exactly as written at the query
-    position.
+   Args:
+   - `package-dir`: Package root containing `package.edn`.
+   - `name`: Candidate namespace name, exactly as written at the query
+     position.
+   - `scope`: Package source scope.
 
-  Returns:
-  A `:resolution` map shaped like the native resolver's own, if NAME
-  matches a declared namespace's own name, else nil."
-  [package-dir name]
-  (when-let [entry (find-first (:namespaces (index/symbol-index package-dir))
+   Returns:
+   A `:resolution` map shaped like the native resolver's own, if NAME
+   matches a declared namespace's own name, else nil."
+  [package-dir name scope]
+  (when-let [entry (find-first (:namespaces (index/symbol-index package-dir scope))
                                 (fn [namespace] (= (:name namespace) name)))]
     {:kind :namespace
      :name (:name entry)
      :source (:source entry)
      :signature "namespace"}))
 
-(defun with-namespace-fallback [package-dir result]
+(defun with-ns-fallback
   "Populate RESULT's `:thing :resolution` from PACKAGE-DIR's own namespaces
-  when the native resolver found nothing - `thing-at` only resolves local
-  bindings and parameters on its own; this is the first step past that,
-  narrower than general symbol resolution since a namespace reference is
-  already written in complete form at the point of use (no alias mapping
-  needed).
+   when the native resolver found nothing - `thing-at` only resolves local
+   bindings and parameters on its own; this is the first step past that,
+   narrower than general symbol resolution since a namespace reference is
+   already written in complete form at the point of use (no alias mapping
+   needed).
 
-  Args:
-  - `package-dir`: Package root containing `package.edn`.
-  - `result`: The `analysis/thing-at!` result map.
+   Args:
+   - `package-dir`: Package root containing `package.edn`.
+   - `result`: The `analysis/thing-at!` result map.
+   - `scope`: Package source scope.
 
-  Returns:
-  RESULT, with `:thing :resolution` populated when its `:thing :text`
-  names a namespace declared in PACKAGE-DIR's own index."
-  [package-dir result]
-  (let [thing (:thing result)]
-    (if (and thing (nil? (:resolution thing)))
-      (if-let [resolution (resolve-namespace package-dir (:text thing))]
-        (assoc result :thing (assoc thing :resolution resolution))
-        result)
-      result)))
+   Returns:
+   RESULT, with `:thing :resolution` populated when its `:thing :text`
+   names a namespace declared in PACKAGE-DIR's own index."
+  [package-dir {:keys [thing] :as result} scope]
+  (if (and thing (nil? (:resolution thing)))
+    (if-let [resolution (resolve-ns package-dir (:text thing) scope)]
+      (assoc result :thing (assoc thing :resolution resolution))
+      result)
+    result))
 
 (defun execute!
   "Resolve and print the Roo entity at a source position.
@@ -58,18 +59,20 @@
    Returns:
    The analysis result, with namespace fallback resolution applied."
   [_context options]
-  (let [result (with-namespace-fallback (:package-dir options)
-                 (analysis/thing-at! (:package-dir options)
-                                     (:file options)
-                                     (:line options)
-                                     (:column options)
-                                     (reader/read-stdin!)))]
+  (let [result (with-ns-fallback (:package-dir options)
+                                 (analysis/thing-at! (:package-dir options)
+                                                     (:file options)
+                                                     (:line options)
+                                                     (:column options)
+                                                     (reader/read-stdin!))
+                                 (:scope options))]
     (prn! result)
     result))
 
 (def command
   "cli-trooper declaration for the `lookup thing-at` command."
   {:description "Resolve the Roo entity at a source position."
+   :mixin :package-scope
    :execute! execute!
    :positional [{:type :dir
                  :name "package-dir"}

@@ -1,6 +1,7 @@
 (ns lookup.source-test
   (:require proof.core
-            [lookup.source :as source]))
+            [lookup.source :as source]
+            [lookup.source.path :as path]))
 
 (deftest source/identifies-roo-source-files
   (is (source/source-file? "src/index/_index.roo"))
@@ -13,14 +14,34 @@
                    :source {:path "test/assets/broken-syntax.roo"}}]}
          (source/source-entry "test/assets/broken-syntax.roo"))))
 
-(deftest package-load-roots/combines-explicit-and-inferred-production-roots
+(deftest package-load-roots/combines-explicit-and-inferred-main-roots
   (is (= ["lib" "assets" "generated" "testing"]
-         (source/package-load-roots
-           {:load-roots ["src/../lib" "./assets"]
-            :namespace-roots {"app" "lib/app"
-                              "generated" "generated"
-                              "fixtures" "testing"}
-            :dev {:namespace-roots {"app" "test"}}}))))
+         (source/package-load-roots {:load-roots ["src/../lib" "./assets"]
+                                     :namespace-roots {"app" "lib/app"
+                                                       "generated" "generated"
+                                                       "fixtures" "testing"}
+                                     :dev {:namespace-roots {"app" "test"}}}
+                                    :main))))
 
-(deftest package-load-roots/defaults-to-src-without-source-root-fields
-  (is (= ["src"] (source/package-load-roots {}))))
+(deftest package-load-roots/defaults-main-to-src-without-source-root-fields
+  (is (= ["src"] (source/package-load-roots {} :main))))
+
+(deftest package-load-roots/selects-development-roots-without-a-src-default
+  (is (= ["test" "fixtures"]
+         (source/package-load-roots {:dev {:namespace-roots {"app" "test"
+                                                             "fixtures" "fixtures"}}}
+                                    :dev)))
+  (is (= [] (source/package-load-roots {} :dev))))
+
+(deftest package-load-roots/combines-main-and-development-roots-once
+  (is (= ["src" "shared" "test"]
+         (source/package-load-roots {:load-roots ["src" "shared"]
+                                     :dev {:load-roots ["shared" "test"]}}
+                                    :all))))
+
+(deftest package-source-files/deduplicates-files-reached-through-aliased-roots
+  (is (= ["src/main.roo"]
+         (for [file (source/package-source-files "test/assets/scoped-package"
+                                                 {:load-roots ["src" "src/."]}
+                                                 :main)]
+           (path/package-relative "test/assets/scoped-package" file)))))

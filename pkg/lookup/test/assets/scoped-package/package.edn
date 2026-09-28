@@ -1,0 +1,7 @@
+{:name scoped-package
+ :version "0.1.0"
+ :description "Lookup source-scope fixture."
+ :load-roots ["src" "src/."]
+ :namespace-roots {scoped-package "src"}
+ :dev {:load-roots ["test"]
+       :namespace-roots {scoped-package.test ["test" "test/."]}}}

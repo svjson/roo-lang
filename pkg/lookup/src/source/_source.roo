@@ -30,16 +30,18 @@
    :version (:version manifest)
    :description (:description manifest)})
 
-(defun package-load-roots
-  "Return the effective production source roots declared by a manifest.
+(defun declared-load-roots
+  "Return the effective source roots declared by one manifest section.
 
    Args:
-   - `manifest`: Parsed package manifest map.
+   - `manifest`: A package manifest or nested development configuration.
+   - `default-src?`: Whether an empty declaration defaults to `src`.
 
    Returns:
    An ordered vector containing explicit load roots and uncovered namespace-root paths."
-  [manifest]
-  (let [roots (map (if (and (nil? (:load-roots manifest))
+  [manifest default-src?]
+  (let [roots (map (if (and default-src?
+                            (nil? (:load-roots manifest))
                             (empty? (:namespace-roots manifest)))
                      ["src"]
                      (:load-roots manifest))
@@ -51,13 +53,41 @@
                                            :default [value])
                                          io/normalize-path)))]
     (reduce namespace-roots
-            roots
-            (fn [roots path]
+            (reduce roots
+                    []
+                    (fn [roots root]
+                      (if (contains? roots root)
+                        roots
+                        (append roots root))))
+            (fn [roots root]
               (if (any? roots
-                        (fn [root]
-                          (path/within? path root)))
+                        (fn [candidate]
+                          (path/within? root candidate)))
                 roots
-                (append roots path))))))
+                (append roots root))))))
+
+(defun package-load-roots
+  "Return the package source roots selected by SCOPE.
+
+   Args:
+   - `manifest`: Parsed package manifest map.
+   - `scope`: `:main`, `:dev`, or `:all` source selector.
+
+   Returns:
+   An ordered vector of selected, normalized source roots."
+  [manifest scope]
+  (let [main (declared-load-roots manifest true)
+        dev (declared-load-roots (:dev manifest) false)]
+    (case scope
+      :main main
+      :dev dev
+      :all (reduce dev
+                   main
+                   (fn [roots root]
+                     (if (contains? roots root)
+                       roots
+                       (append roots root))))
+      :default (raise (str "Unsupported package scope: " scope)))))
 
 (defun source-file?
   "Test whether a path names a Roo source file.
@@ -113,14 +143,22 @@
    Args:
    - `package-dir`: Package root containing the source roots.
    - `manifest`: Parsed package manifest map.
+   - `scope`: Package source scope.
 
    Returns:
    A sorted vector of source file paths."
-  [package-dir manifest]
-  (sort (flat-map (package-load-roots manifest)
-                  (fn [root]
-                    (source-files-in (io/join-path package-dir (str root)))))
-        <))
+  [package-dir manifest scope]
+  (let [files (flat-map (package-load-roots manifest scope)
+                        (fn [root]
+                          (source-files-in (io/join-path package-dir (str root)))))
+        unique (reduce files
+                       []
+                       (fn [files file]
+                         (let [file (path/canonical file)]
+                           (if (contains? files file)
+                             files
+                             (append files file)))))]
+    (sort unique <)))
 
 
 
@@ -131,13 +169,14 @@
 
    Args:
    - `package-dir`: Package root containing `package.edn`.
+   - `scope`: Package source scope.
 
    Returns:
    Package metadata and parsed Roo source entries."
-  [package-dir]
+  [package-dir scope]
   (let [manifest (read-manifest! package-dir)]
     {:package (package-info manifest)
-     :sources (for [source-path (package-source-files package-dir manifest)]
+     :sources (for [source-path (package-source-files package-dir manifest scope)]
                 (source-entry-for-index source-path (path/package-relative package-dir source-path)))}))
 
 (defun extract-pkg-symbols
@@ -147,14 +186,19 @@
    - `package-dir`: Package root containing `package.edn`.
    - `roots`: Additional native source roots.
    - `excludes`: Paths excluded from additional roots.
+   - `scope`: Package source scope.
 
    Returns:
    Package metadata, source paths, namespaces, and symbols."
-  [package-dir roots excludes]
-  (let [forms (package-forms package-dir)
+  [package-dir roots excludes scope]
+  (let [forms (package-forms package-dir scope)
         package-name (:name (:package forms))
         sources (:sources forms)
-        package-native (native/package-entries! package-dir)
+        package-native (case scope
+                         :main (native/package-entries! package-dir)
+                         :dev []
+                         :all (native/package-entries! package-dir)
+                         :default (raise (str "Unsupported package scope: " scope)))
         root-native (native/root-entries! roots excludes)]
     {:package (:package forms)
      :sources (for [source sources] {:path (:path source)})
@@ -266,25 +310,35 @@
    Args:
    - `package-dir`: Package root containing the indexed sources.
    - `package`: Package metadata attached to extracted entries.
+   - `scope`: Package source scope.
 
    Returns:
    Roo and native contributions in source order."
-  [package-dir package]
+  [package-dir package scope]
   (let [manifest (read-manifest! package-dir)
         package-name (:name package)]
-    (concat (for [source-path (package-source-files package-dir manifest)]
+    (concat (for [source-path (package-source-files package-dir manifest scope)]
               (roo-contribution package-dir package-name source-path))
-            (native-contributions package-dir package-name))))
+            (case scope
+              :main (native-contributions package-dir package-name)
+              :dev []
+              :all (native-contributions package-dir package-name)
+              :default (raise (str "Unsupported package scope: " scope))))))
 
 (defun package-inputs
   "Discover the current Roo and native package input paths.
 
    Args:
    - `package-dir`: Package root containing the indexed sources.
+   - `scope`: Package source scope.
 
    Returns:
    A map containing `:roo` and `:native` source paths."
-  [package-dir]
+  [package-dir scope]
   (let [manifest (read-manifest! package-dir)]
-    {:roo (package-source-files package-dir manifest)
-     :native (native/package-files package-dir)}))
+    {:roo (package-source-files package-dir manifest scope)
+     :native (case scope
+               :main (native/package-files package-dir)
+               :dev []
+               :all (native/package-files package-dir)
+               :default (raise (str "Unsupported package scope: " scope)))}))

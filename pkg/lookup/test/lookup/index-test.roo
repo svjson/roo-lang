@@ -9,7 +9,7 @@
 
 (deftest source-form-index/builds-source-form-index
   (p/when []
-    (index/source-form-index "."))
+    (index/source-form-index "." :main))
 
   (p/then [source-index]
     (let [sources (:sources source-index)
@@ -52,7 +52,7 @@
 
 (deftest symbol-index/builds-symbol-index-v1
   (p/when []
-    (index/symbol-index "."))
+    (index/symbol-index "." :main))
 
   (p/then [symbol-index]
     (let [sources (:sources symbol-index)
@@ -87,7 +87,7 @@
       (is (= :function (:kind symbol-index-symbol)))
       (is (= "Build a symbol index for a package."
              (:summary symbol-index-symbol)))
-      (is (= "(symbol-index package-dir)" (:display symbol-index-signature)))
+      (is (= "(symbol-index package-dir scope)" (:display symbol-index-signature)))
       (is (= [{:name "args"
                :display "args"
                :optional? false
@@ -100,19 +100,46 @@
                :optional? false
                :rest? false
                :content [{:kind :text
-                          :content "Package root containing `package.edn`."}]}]
+                          :content "Package root containing `package.edn`."}]}
+              {:name "scope"
+               :display "scope"
+               :optional? false
+               :rest? false
+               :content [{:kind :text
+                          :content "Package source scope."}]}]
              (:params symbol-index-signature)))
-      (is (= {:min 1 :max 1 :variadic false}
+      (is (= {:min 2 :max 2 :variadic false}
              (:arity symbol-index-signature)))
       (is (nil? (:format (head (:content symbol-index-symbol)))))
       (is (= "src/index/_index.roo"
              (:path (:source symbol-index-symbol)))))))
 
+(deftest symbol-index/selects-main-development-and-all-package-sources
+  (let [package-dir "test/assets/scoped-package"
+        main (index/symbol-index package-dir :main)
+        dev (index/symbol-index package-dir :dev)
+        all (index/symbol-index package-dir :all)]
+    (is (= ["scoped-package.main/main-value"]
+           (map (:symbols main) :qualified-name)))
+    (is (= ["scoped-package.dev/dev-value"]
+           (map (:symbols dev) :qualified-name)))
+    (is (= ["scoped-package.main/main-value"
+            "scoped-package.dev/dev-value"]
+           (map (:symbols all) :qualified-name)))
+    (is (= ["src/main.roo" "test/dev.roo"]
+           (map (:sources all) :path)))))
+
+(deftest symbol-index/development-scope-excludes-main-native-sources
+  (let [index (index/symbol-index "test/assets/native-package" :dev)]
+    (is (= [] (:sources index)))
+    (is (= [] (:namespaces index)))
+    (is (= [] (:symbols index)))))
+
 
 
 (deftest symbol-index/builds-native-symbols
   (p/when []
-    (index/symbol-index "test/assets/native-package"))
+    (index/symbol-index "test/assets/native-package" :main))
 
   (p/then [symbol-index]
     (let [symbols (:symbols symbol-index)
@@ -270,10 +297,10 @@
 
 (deftest symbol-index-with-roots/includes-symbols-from-generic-roots
   (p/when []
-    (index/symbol-index-with-roots
-      "test/assets/native-package"
-      ["test/assets/native-root-only"]
-      []))
+    (index/symbol-index-with-roots "test/assets/native-package"
+                                   ["test/assets/native-root-only"]
+                                   []
+                                   :main))
 
   (p/then [symbol-index]
     (let [native-symbol (find-first (:symbols symbol-index)

@@ -15,20 +15,26 @@
   [name]
   (let [root (io/join-path "build" name)
         package-dir (io/join-path root "package")
-        source-path (io/join-path package-dir "src/sample.roo")]
+        source-path (io/join-path package-dir "src/sample.roo")
+        dev-source-path (io/join-path package-dir "test/sample-test.roo")]
     (io/spit-edn! (io/join-path package-dir "package.edn")
                   {:name 'sample
                    :version "1.0.0"
                    :description "Incremental index fixture."
                    :load-roots ["src"]
+                   :dev {:load-roots ["test"]}
                    :native-libraries []})
     (io/spit! source-path
               "(ns sample)\n(defun value \"Return a value.\" [] 1)\n")
+    (io/spit! dev-source-path
+              "(ns sample-test)\n(defun dev-value \"Return a development value.\" [] 2)\n")
     {:root root
      :package-dir package-dir
      :source-path source-path
+     :dev-source-path dev-source-path
      :options {:package-dir package-dir
                :extractors [:symbols]
+               :scope :main
                :state (io/join-path root "state")}}))
 
 (deffixture new-index-state {:storage :cache}
@@ -39,6 +45,7 @@
     {:state-dir state-dir
      :options {:package-dir "test/assets/native-package"
                :extractors [:symbols]
+               :scope :main
                :state state-dir}}))
 
 (deffixture changed-index-state {:storage :cache}
@@ -52,6 +59,26 @@
   (let [fixture (fresh-package! "lookup-incremental-removed-source")]
     (incremental/index-with-state (:options fixture))
     (io/remove-tree! (:source-path fixture))
+    fixture))
+
+(deffixture all-index-state {:storage :cache}
+  (fresh-package! "lookup-incremental-all-state"))
+
+(deffixture excluded-dev-update {:storage :cache}
+  (let [fixture (fresh-package! "lookup-incremental-excluded-dev-update")]
+    (incremental/index-with-state (:options fixture))
+    fixture))
+
+(deffixture removed-dev-source {:storage :cache}
+  (let [fixture (fresh-package! "lookup-incremental-removed-dev-source")
+        options (assoc (:options fixture) :scope :all)]
+    (incremental/index-with-state options)
+    (io/remove-tree! (:dev-source-path fixture))
+    (assoc fixture :options options)))
+
+(deffixture changed-scope-index-state {:storage :cache}
+  (let [fixture (fresh-package! "lookup-incremental-changed-scope")]
+    (incremental/index-with-state (:options fixture))
     fixture))
 
 
@@ -71,8 +98,8 @@
            (:path (:source (head (:namespaces (:snapshot result)))))))
     (is (= (:snapshot result)
            (:reset (:delta result))))
-    (is (contains? (:sources (:manifest result))
-                   (path/canonical (:source-path new-index-state))))))
+    (is (contains-key? (:sources (:manifest result))
+                       (path/canonical (:source-path new-index-state))))))
 
 (deftest index-with-state/publishes-package-relative-native-paths
   {:after (io/remove-tree! (:state-dir new-native-index-state))}
@@ -123,3 +150,55 @@
   (p/then [result]
     (is (= ["src/sample.roo"]
            (:remove (:delta result))))))
+
+(deftest index-with-state/indexes-main-and-development-inputs-for-all-scope
+  {:after (io/remove-tree! (:root all-index-state))}
+  [all-index-state]
+  (p/when []
+    (incremental/index-with-state
+      (assoc (:options all-index-state) :scope :all)))
+
+  (p/then [result]
+    (is (= :all (get-in result [:manifest :options :scope])))
+    (is (= ["src/sample.roo" "test/sample-test.roo"]
+           (map (:sources (:snapshot result)) :path)))))
+
+(deftest index-with-state/ignores-explicit-updates-outside-the-selected-scope
+  {:after (io/remove-tree! (:root excluded-dev-update))}
+  [excluded-dev-update]
+  (p/when []
+    (incremental/index-with-state
+      (assoc (:options excluded-dev-update)
+             :updates [(:dev-source-path excluded-dev-update)]
+             :emit-delta :edn)))
+
+  (p/then [result]
+    (is (= {} (:replace (:delta result))))
+    (is (= [] (:remove (:delta result))))))
+
+(deftest index-with-state/removes-an-explicitly-updated-tracked-deletion
+  {:after (io/remove-tree! (:root removed-dev-source))}
+  [removed-dev-source]
+  (p/when []
+    (incremental/index-with-state
+      (assoc (:options removed-dev-source)
+             :updates [(:dev-source-path removed-dev-source)]
+             :emit-delta :edn)))
+
+  (p/then [result]
+    (is (= ["test/sample-test.roo"]
+           (:remove (:delta result))))))
+
+(deftest index-with-state/rebuilds-state-when-the-package-scope-changes
+  {:after (io/remove-tree! (:root changed-scope-index-state))}
+  [changed-scope-index-state]
+  (p/when []
+    (incremental/index-with-state
+      (assoc (:options changed-scope-index-state)
+             :scope :all
+             :emit-delta :edn)))
+
+  (p/then [result]
+    (is (= 1 (:base-revision (:delta result))))
+    (is (= ["src/sample.roo" "test/sample-test.roo"]
+           (map (:sources (:reset (:delta result))) :path)))))

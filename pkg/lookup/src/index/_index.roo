@@ -6,12 +6,13 @@
 
    Args:
    - `package-dir`: Package root containing `package.edn`.
+   - `scope`: Package source scope.
 
    Returns:
    A `:roo/source-forms` index map with package metadata and parsed top-level
    forms."
-  [package-dir]
-  (let [forms (source/package-forms package-dir)]
+  [package-dir scope]
+  (let [forms (source/package-forms package-dir scope)]
     {:format :roo/source-forms
      :version 1
      :package (:package forms)
@@ -19,10 +20,11 @@
 
 (defun symbol-index-with-roots
   "Build a package symbol index, optionally enriched with generic roots."
-  [package-dir roots excludes]
+  [package-dir roots excludes scope]
   (let [symbols (source/extract-pkg-symbols package-dir
                                             roots
-                                            excludes)]
+                                            excludes
+                                            scope)]
     {:format :roo/symbol-index
      :version 1
      :package (:package symbols)
@@ -39,11 +41,12 @@
 
    Args:
    - `package-dir`: Package root containing `package.edn`.
+   - `scope`: Package source scope.
 
    Returns:
    A `:roo/symbol-index` map for editor lookup and documentation generation."
-  [package-dir]
-  (symbol-index-with-roots package-dir [] []))
+  [package-dir scope]
+  (symbol-index-with-roots package-dir [] [] scope))
 
 (defun validate
   "Validate SYMBOL-INDEX as the package index for PACKAGE.
@@ -156,6 +159,7 @@
         extractors (:extractors options)
         roots (:roots options)
         excludes (:excludes options)
+        scope (:scope options)
         forms? (contains? extractors :forms)
         symbols? (contains? extractors :symbols)
         package (explicit-package options)]
@@ -174,8 +178,8 @@
                    :package package})
 
       (and forms? symbols?)
-      (let [forms-index (source-form-index package-dir)
-            symbols-index (symbol-index-with-roots package-dir roots excludes)]
+      (let [forms-index (source-form-index package-dir scope)
+            symbols-index (symbol-index-with-roots package-dir roots excludes scope)]
         {:format :roo/index
          :version 1
          :package (:package symbols-index)
@@ -183,13 +187,13 @@
          :symbols symbols-index})
 
       forms?
-      (source-form-index package-dir)
+      (source-form-index package-dir scope)
 
       symbols?
-      (symbol-index-with-roots package-dir roots excludes)
+      (symbol-index-with-roots package-dir roots excludes scope)
 
       true
-      (symbol-index-with-roots package-dir roots excludes))))
+      (symbol-index-with-roots package-dir roots excludes scope))))
 
 (defun index-with-extractors
   "Build an index using the requested extractors.
@@ -197,17 +201,18 @@
    Args:
    - `package-dir`: Package root containing `package.edn`.
    - `extractors`: Vector containing `:forms`, `:symbols`, or both.
+   - `scope`: Package source scope.
 
    Returns:
    A source-form index, a symbol index, or a combined `:roo/index` map."
-  [package-dir extractors]
+  [package-dir extractors scope]
   (let [forms? (contains? extractors :forms)
         symbols? (contains? extractors :symbols)]
     (cond
 
       (and forms? symbols?)
-      (let [forms-index (source-form-index package-dir)
-            symbols-index (symbol-index package-dir)]
+      (let [forms-index (source-form-index package-dir scope)
+            symbols-index (symbol-index package-dir scope)]
         {:format :roo/index
          :version 1
          :package (:package symbols-index)
@@ -215,10 +220,10 @@
          :symbols symbols-index})
 
       forms?
-      (source-form-index package-dir)
+      (source-form-index package-dir scope)
 
       symbols?
-      (symbol-index package-dir)
+      (symbol-index package-dir scope)
 
       true
-      (symbol-index package-dir))))
+      (symbol-index package-dir scope))))

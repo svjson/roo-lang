@@ -10,19 +10,23 @@
    :version "0.1.0"
    :description "build Roo symbol index artifacts"
    :features {:help {:after [""
-                              "Extractors: forms, symbols, native"
-                              "Default: symbols for packages, native for roots"
-                              "Roots are scanned by applicable extractors; excludes skip paths and subtrees"]}}
-   :mixins {:source-paths
-            {:flags {"root" {:type :dir
-                              :name "dir"
-                              :repeatable? true
-                              :destination :roots
-                              :default []}
-                     "exclude" {:type :path
-                                :repeatable? true
-                                :destination :excludes
-                                :default []}}}}
+                             "Extractors: forms, symbols, native"
+                             "Default: symbols for packages, native for roots"
+                             "Roots are scanned by applicable extractors; excludes skip paths and subtrees"
+                             "Package scope selects main, dev, or all manifest source roots"
+                             "Additional roots are independent of package scope"]}}
+   :mixins {:source-paths {:flags {"root" {:type :dir
+                                           :name "dir"
+                                           :repeatable? true
+                                           :destination :roots
+                                           :default []}
+                                   "exclude" {:type :path
+                                              :repeatable? true
+                                              :destination :excludes
+                                              :default []}}}
+            :package-scope {:flags {"scope" {:type :enum
+                                             :values ["main" "dev" "all"]
+                                             :default :main}}}}
    :commands {"index" index/command
               "audit" audit/command
               "thing-at" thing-at/command}})

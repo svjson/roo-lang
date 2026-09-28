@@ -40,6 +40,28 @@ lookup index -x forms ./path/to/package
 lookup index -x forms -x symbols ./path/to/package
 ```
 
+Package indexes use the main source configuration by default. Select only the
+nested `:dev` source configuration, or the union of both configurations, with
+`--scope`:
+
+```sh
+lookup index --scope dev ./path/to/package
+lookup index --scope all ./path/to/package
+```
+
+`main` applies the package's ordinary `src` fallback. `dev` has no implicit
+source root: it indexes only `:load-roots` and `:namespace-roots` declared under
+`:dev`. `all` indexes both sets and records a source file only once when roots
+overlap. Package native declarations belong to `main`; additional `--root`
+inputs are independent of package scope.
+
+`thing-at` accepts the same option when its namespace fallback should search a
+development namespace:
+
+```sh
+lookup thing-at --scope all ./path/to/package src/example.roo 12 8
+```
+
 Index generic source roots with `--root`. A root-only index defaults to the
 native extractor:
 

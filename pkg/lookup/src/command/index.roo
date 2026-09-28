@@ -15,7 +15,11 @@
   [options]
   (let [has-package? (some? (:package-dir options))
         has-roots? (not-empty? (:roots options))
-        state? (some? (:state options))]
+        state? (some? (:state options))
+        scope (:scope options)
+        package-sources? (and has-package?
+                              (or (contains? (:extractors options) :forms)
+                                  (contains? (:extractors options) :symbols)))]
     (cond
       (and (or (:package-version options)
                (:package-description options))
@@ -26,6 +30,12 @@
       (and (not has-package?) (not has-roots?))
       [{:kind :index-input-required
         :message "Missing package directory or root"}]
+
+      (and (not= :main scope)
+           (not package-sources?))
+      [{:kind :invalid-scope
+        :scope scope
+        :message "Non-main scopes require indexing package forms or symbols"}]
 
       (and (contains? (:extractors options) :forms)
            (not has-package?))
@@ -39,12 +49,14 @@
         :extractor :native
         :message "Root required for native extractor"}]
 
-      (and (not-empty? (:updates options)) (not state?))
+      (and (not-empty? (:updates options))
+           (not state?))
       [{:kind :state-required
         :argument "--update"
         :message "--update requires --state"}]
 
-      (and (some? (:emit-delta options)) (not state?))
+      (and (some? (:emit-delta options))
+           (not state?))
       [{:kind :state-required
         :argument "--emit-delta"
         :message "--emit-delta requires --state"}]
@@ -87,7 +99,7 @@
 (def command
   "cli-trooper declaration for the `lookup index` command."
   {:description "Build a Roo index artifact."
-   :mixin :source-paths
+   :mixin [:source-paths :package-scope]
    :execute! execute!
    :validate validation-errors
    :flags {"x" {:type :enum

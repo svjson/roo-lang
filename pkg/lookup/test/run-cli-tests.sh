@@ -40,13 +40,15 @@ fi
 assert_eq "lookup --help output" \
   "lookup: build Roo symbol index artifacts
 
-Usage: lookup index [<package-dir>] [--root <dir>]... [--exclude <path>]... [-x <extractor>]... [-o,--out <file>] [--package-name <name>] [--package-version <version>] [--package-description <text>] [--state <dir>] [--update <file>]... [--emit-delta <edn>]
+Usage: lookup index [<package-dir>] [--root <dir>]... [--exclude <path>]... [--scope <main|dev|all>] [-x <extractor>]... [-o,--out <file>] [--package-name <name>] [--package-version <version>] [--package-description <text>] [--state <dir>] [--update <file>]... [--emit-delta <edn>]
        lookup audit <index-file|source-root|package-dir> [--root <dir>]... [--exclude <path>]... [-o,--output-format <edn|text>] [--require-summary] [--require-param-docs] [--require-signatures] [--allow-zero-arity <symbol>]... [--fail-on <warning|error>]
-       lookup thing-at <package-dir> <file> <line> <column>
+       lookup thing-at <package-dir> <file> <line> <column> [--scope <main|dev|all>]
 
 Extractors: forms, symbols, native
 Default: symbols for packages, native for roots
-Roots are scanned by applicable extractors; excludes skip paths and subtrees" \
+Roots are scanned by applicable extractors; excludes skip paths and subtrees
+Package scope selects main, dev, or all manifest source roots
+Additional roots are independent of package scope" \
   "$HELP_OUTPUT"
 
 if ! VERSION_OUTPUT=$("$ROO" "$LOOKUP_PACKAGE" --version); then
@@ -66,6 +68,19 @@ case "$INDEX_OUTPUT" in
     printf '%s\n' "unexpected lookup index output:" >&2
     printf '%s\n' "$INDEX_OUTPUT" >&2
     fail "lookup index output"
+    ;;
+esac
+
+SCOPED_PACKAGE="$LOOKUP_PACKAGE/test/assets/scoped-package"
+if ! SCOPED_INDEX_OUTPUT=$("$ROO" "$LOOKUP_PACKAGE" index --scope all "$SCOPED_PACKAGE"); then
+  fail "lookup index --scope all command failed"
+fi
+case "$SCOPED_INDEX_OUTPUT" in
+  *":qualified-name \"scoped-package.main/main-value\""*":qualified-name \"scoped-package.dev/dev-value\""*) ;;
+  *)
+    printf '%s\n' "unexpected lookup index --scope all output:" >&2
+    printf '%s\n' "$SCOPED_INDEX_OUTPUT" >&2
+    fail "lookup index --scope all output"
     ;;
 esac
 
@@ -118,6 +133,10 @@ case "$NATIVE_ROOT_OUTPUT" in
     fail "lookup index --root exclude output"
     ;;
 esac
+
+if "$ROO" "$LOOKUP_PACKAGE" index --scope dev --root "$LOOKUP_PACKAGE"/test/assets >/dev/null 2>&1; then
+  fail "lookup accepted non-main scope for a root-only index"
+fi
 
 printf '%s\n' "==> Testing lookup audit"
 AUDIT_FILE="/tmp/lookup-audit-input-$$.edn"
@@ -189,5 +208,17 @@ case "$THING_AT_OUTPUT" in
     printf '%s\n' "unexpected lookup thing-at output:" >&2
     printf '%s\n' "$THING_AT_OUTPUT" >&2
     fail "lookup thing-at output"
+    ;;
+esac
+
+if ! SCOPED_THING_AT_OUTPUT=$(printf '(ns sample (:require scoped-package.dev))\n' | "$ROO" "$LOOKUP_PACKAGE" thing-at --scope all "$SCOPED_PACKAGE" src/sample.roo 1 22); then
+  fail "lookup thing-at --scope all command failed"
+fi
+case "$SCOPED_THING_AT_OUTPUT" in
+  *":kind :namespace"*":name \"scoped-package.dev\""*":path \"test/dev.roo\""*) ;;
+  *)
+    printf '%s\n' "unexpected lookup thing-at --scope all output:" >&2
+    printf '%s\n' "$SCOPED_THING_AT_OUTPUT" >&2
+    fail "lookup thing-at --scope all output"
     ;;
 esac

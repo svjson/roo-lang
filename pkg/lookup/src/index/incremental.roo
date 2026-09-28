@@ -17,7 +17,8 @@
   "Select and normalize the index options that identify compatible state."
   [options]
   {:package-dir (path/canonical (:package-dir options))
-   :extractors (:extractors options)})
+   :extractors (:extractors options)
+   :scope (:scope options)})
 
 (defun manifest-path
   "Return the manifest path beneath STATE-DIR."
@@ -112,7 +113,9 @@
         package-manifest (source/read-manifest! package-dir)
         package (source/package-info package-manifest)
         revision (if (nil? base-revision) 1 (+ base-revision 1))
-        contributions (source/package-contributions package-dir package)
+        contributions (source/package-contributions package-dir
+                                                      package
+                                                      (:scope options))
         persisted (persist-contributions! state-dir revision contributions)
         full-snapshot (snapshot package contributions)
         manifest {:format (:state-format metadata)
@@ -241,7 +244,8 @@
 (defun reconcile!
   "Reconcile persisted state against all current package inputs by mtime."
   [metadata options state-dir manifest]
-  (let [inputs (source/package-inputs (path/canonical (:package-dir options)))
+  (let [inputs (source/package-inputs (path/canonical (:package-dir options))
+                                      (:scope options))
         current (unique-paths (concat (:roo inputs) (:native inputs)))
         existing (keys (:sources manifest))
         changed (filter current
@@ -254,6 +258,29 @@
     (if (any? affected (fn [path] (native-path? manifest path)))
       (full-build! metadata options state-dir (:revision manifest))
       (update-roo-sources! metadata state-dir manifest affected))))
+
+(defun scoped-updates
+  "Select explicit updates belonging to the current package scope.
+
+   Paths already tracked by MANIFEST remain eligible so deletions can remove
+   their persisted contributions.
+
+   Args:
+   - `options`: Parsed incremental-index options.
+   - `manifest`: Persisted incremental state manifest.
+   - `updates`: Canonical update paths supplied by the caller.
+
+   Returns:
+   Update paths that are selected inputs or existing tracked sources."
+  [options manifest updates]
+  (let [inputs (source/package-inputs (path/canonical (:package-dir options))
+                                      (:scope options))
+        eligible (unique-paths (concat (:roo inputs) (:native inputs)))
+        tracked (keys (:sources manifest))]
+    (filter updates
+            (fn [update]
+              (or (contains? eligible update)
+                  (contains? tracked update))))))
 
 (defun index-with-state
   "Update or initialize a dynamic lookup index state store.
@@ -281,9 +308,10 @@
           (full-build! metadata options state-dir (:revision existing))
 
           (not-empty? updates)
-          (if (any? updates (fn [path] (native-path? existing path)))
-            (full-build! metadata options state-dir (:revision existing))
-            (update-roo-sources! metadata state-dir existing updates))
+          (let [updates (scoped-updates options existing updates)]
+            (if (any? updates (fn [path] (native-path? existing path)))
+              (full-build! metadata options state-dir (:revision existing))
+              (update-roo-sources! metadata state-dir existing updates)))
 
           true
           (reconcile! metadata options state-dir existing))

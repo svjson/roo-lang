@@ -1,0 +1,6 @@
+(ns scoped-package.dev)
+
+(defun dev-value
+  "Return the development fixture value."
+  []
+  :dev)
