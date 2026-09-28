@@ -150,3 +150,37 @@ TEST(ValueNumber, equality_does_not_narrow_payloads)
   const auto nan = Value::number(std::numeric_limits<double>::quiet_NaN());
   EXPECT_FALSE(*nan == *nan);
 }
+
+TEST(ValueNumber, whole_numbers_print_without_a_fractional_suffix)
+{
+  using Roo::Value;
+  for (const auto& number :
+       {Value::number(15), Value::number(15LL), Value::number(15.0f), Value::number(15.0)})
+  {
+    EXPECT_EQ(number->to_string(), "15");
+  }
+  EXPECT_EQ(Value::number(-15.0f)->to_string(), "-15");
+  EXPECT_EQ(Value::number(-15.0)->to_string(), "-15");
+  EXPECT_EQ(Value::number(0.0f)->to_string(), "0");
+  EXPECT_EQ(Value::number(0.0)->to_string(), "0");
+  EXPECT_EQ(Value::number(-0.0f)->to_string(), "-0");
+  EXPECT_EQ(Value::number(-0.0)->to_string(), "-0");
+}
+
+TEST(ValueNumber, whole_floating_numbers_print_beyond_the_integer_range)
+{
+  using Roo::Value;
+  EXPECT_EQ(Value::number(0x1p64f)->to_string(), "18446744073709551616");
+  EXPECT_EQ(Value::number(0x1p64)->to_string(), "18446744073709551616");
+  EXPECT_EQ(Value::number(-0x1p64)->to_string(), "-18446744073709551616");
+
+  for (const auto& number : {Value::number(std::numeric_limits<float>::max()),
+                             Value::number(std::numeric_limits<float>::lowest()),
+                             Value::number(std::numeric_limits<double>::max()),
+                             Value::number(std::numeric_limits<double>::lowest())})
+  {
+    const auto text = number->to_string();
+    EXPECT_EQ(text.find_first_of(".eE"), std::string::npos);
+    EXPECT_EQ(std::stod(text), number->f64());
+  }
+}

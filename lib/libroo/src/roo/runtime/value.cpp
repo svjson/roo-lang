@@ -1,6 +1,8 @@
 
 #include "roo/runtime/value.h"
 
+#include <array>
+#include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -478,11 +480,26 @@ namespace Roo
         r += std::to_string(num.long_value);
         break;
       case Value::NumberType::FLOAT:
-        r += std::to_string(num.float_value);
-        break;
       case Value::NumberType::DOUBLE:
-        r += std::to_string(num.double_value);
+      {
+        const double number = num.get_double();
+        if (std::isfinite(number) && std::trunc(number) == number)
+        {
+          std::array<char, std::numeric_limits<double>::max_exponent10 + 3> buffer;
+          const auto result = std::to_chars(buffer.data(),
+                                            buffer.data() + buffer.size(),
+                                            number,
+                                            std::chars_format::fixed,
+                                            0);
+          if (result.ec != std::errc{}) throw TypeError("Cannot format runtime number");
+          r.append(buffer.data(), result.ptr);
+        }
+        else
+        {
+          r += std::to_string(number);
+        }
         break;
+      }
       }
     }
     break;
