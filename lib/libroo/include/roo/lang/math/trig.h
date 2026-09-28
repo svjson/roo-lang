@@ -13,20 +13,20 @@ namespace Roo
    * Zero radians points along the positive horizontal axis; increasing angles
    * turn counterclockwise.
    *
-   * The calculation uses single-precision floating-point arithmetic, so results
-   * are approximate even when the input is stored with greater precision.
+   * The calculation uses double-precision floating-point arithmetic. Integer
+   * angles are converted to double precision before evaluation.
    *
    * Usage:
    * @code
-   * (roo.math/cos 0) => 1.0
-   * (roo.math/cos 3.141592653589793) => -1.0
+   * (roo.math/cos 0) => 1
+   * (roo.math/cos 0.5) ; approximately 0.8775825618903728
    * @endcode
    *
    * | Arg   | Description                                                        |
    * | ----- | ------------------------------------------------------------------ |
    * | angle | Angle in radians.                                                  |
    *
-   * @return A floating-point number.
+   * @return A number, using double precision for nonintegral results.
    */
   FUNC(CosFunction, cos);
 
@@ -38,20 +38,20 @@ namespace Roo
    * Zero radians points along the positive horizontal axis; increasing angles
    * turn counterclockwise.
    *
-   * The calculation uses single-precision floating-point arithmetic, so results
-   * are approximate even when the input is stored with greater precision.
+   * The calculation uses double-precision floating-point arithmetic. Integer
+   * angles are converted to double precision before evaluation.
    *
    * Usage:
    * @code
-   * (roo.math/sin 0) => 0.0
-   * (roo.math/sin 1.5707963267948966) => 1.0
+   * (roo.math/sin 0) => 0
+   * (roo.math/sin 0.5) ; approximately 0.479425538604203
    * @endcode
    *
    * | Arg   | Description                                                        |
    * | ----- | ------------------------------------------------------------------ |
    * | angle | Angle in radians.                                                  |
    *
-   * @return A floating-point number.
+   * @return A number, using double precision for nonintegral results.
    */
   FUNC(SinFunction, sin);
 } // namespace Roo
