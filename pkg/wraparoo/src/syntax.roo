@@ -132,7 +132,7 @@
    string becomes a docstring once a following value or form begins."
   [state token data?]
   (if-let [frame (last (:stack state))]
-    (let [position (:element-position frame)
+    (let [position (:element-pos frame)
           call-head? (and (= :paren (:delimiter frame))
                           (= 0 position)
                           (= :symbol (:kind token))
@@ -162,7 +162,7 @@
           (cond
             call-head?
             (assoc frame
-                   :element-position (inc position)
+                   :element-pos (inc position)
                    :head (:text token))
 
             (and (= 2 position)
@@ -170,11 +170,11 @@
                  (contains? ["def" "defun"] (:head frame))
                  (not (:data? frame)))
             (assoc frame
-                   :element-position (inc position)
+                   :element-pos (inc position)
                    :docstring-candidate (:range token))
 
             true
-            (assoc frame :element-position (inc position)))]
+            (assoc frame :element-pos (inc position)))]
       (-> state
           (assoc-in [:stack (dec (count (:stack state)))] next-frame)
           (assoc :ranges ranges)))
@@ -213,7 +213,7 @@
                    (-> element-state
                        (update :stack [append {:delimiter (:delimiter token)
                                                :data? data?
-                                               :element-position 0
+                                               :element-pos 0
                                                :head nil
                                                :docstring-candidate nil}])
                        (assoc :data-next? false)))

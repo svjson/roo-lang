@@ -11,15 +11,38 @@
 ;; wraparoo.format.indent/indent
 
 (deftest indent/indents-source-assets
-  (doseq [asset ["ordinary-call" "nested-body" "definitions"]]
+  (doseq [asset ["ordinary-call"
+                 "nested-body"
+                 "definitions"
+                 "collection-forms"
+                 "body-forms"]]
     (is (= (io/slurp! (str "assets/format/" asset ".expected"))
            (i/indent (io/slurp! (str "assets/format/" asset ".input"))
                      formatting)))))
 
 (deftest indent/is-idempotent
-  (doseq [asset ["ordinary-call" "nested-body" "definitions"]]
+  (doseq [asset ["ordinary-call"
+                 "nested-body"
+                 "definitions"
+                 "collection-forms"
+                 "body-forms"]]
     (let [source (io/slurp! (str "assets/format/" asset ".expected"))]
       (is (= source (i/indent source formatting))))))
+
+(deftest indent/aligns-body-after-zero-with-first-argument
+  (let [formatting
+        (c/compile {:formatting {:forms {'branch {:body-after 0}}}})]
+    (is (= (str "(branch condition\n"
+                "        result)\n"
+                "(branch\n"
+                "  condition\n"
+                "  result)\n")
+           (i/indent (str "(branch condition\n"
+                          "result)\n"
+                          "(branch\n"
+                          "condition\n"
+                          "result)\n")
+                     formatting)))))
 
 (deftest indent/preserves-line-breaks-comments-and-string-content
   (let [source (str "(defun describe\r\n"

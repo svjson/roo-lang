@@ -7,10 +7,31 @@
    The `:formatting :forms` map associates exact call-head symbols with rules.
    `:body-after n` treats the first `n` direct arguments after the call head as
    distinguished arguments and indents every later argument as body content.
-   `:format-as form` uses another exact form declaration."
-  {:formatting {:forms {'if {:body-after 1}
-                        'let {:body-after 1}
+   With zero distinguished arguments, continuations align with a first argument
+   on the opener line. `:format-as form` uses another exact form declaration."
+  {:formatting {:forms {'comment {:body-after 0}
+                        'cond {:body-after 0}
+                        'cond-let {:body-after 0}
+                        'do {:body-after 0}
+                        'or {:body-after 0}
+                        'case {:body-after 1}
+                        'cond-> {:body-after 1}
+                        'def {:body-after 1}
                         'defun {:body-after 1}
+                        'doseq {:body-after 1}
+                        'dotimes {:body-after 1}
+                        'fn {:body-after 1}
+                        'for {:body-after 1}
+                        'for-indexed {:body-after 1}
+                        'if {:body-after 1}
+                        'if-let {:body-after 1}
+                        'let {:body-after 1}
+                        'ns {:body-after 1}
+                        'set! {:body-after 1}
+                        'unless {:body-after 1}
+                        'when {:body-after 1}
+                        'when-let {:body-after 1}
+                        'while {:body-after 1}
                         'proof.core/deftest {:format-as 'defun}
                         'proof.fixture/deffixture {:format-as 'defun}}}})
 

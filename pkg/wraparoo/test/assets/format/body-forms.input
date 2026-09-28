@@ -1,0 +1,47 @@
+(case value
+:first
+one)
+
+(cond-> value
+condition
+transform)
+
+(def name
+value)
+
+(fn [value]
+(process value))
+
+(ns sample
+(:require dependency
+another))
+
+(unless condition
+(body))
+
+(when condition
+(body))
+
+(doseq [item items]
+(process item))
+
+(dotimes [index total]
+(process index))
+
+(for [item items]
+(process item))
+
+(for-indexed [index item items]
+(process index item))
+
+(if-let [value candidate]
+(process value))
+
+(when-let [value candidate]
+(process value))
+
+(while condition
+(step))
+
+(set! target
+value)

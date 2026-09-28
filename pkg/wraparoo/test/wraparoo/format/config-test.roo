@@ -4,27 +4,14 @@
 
 
 
-;; wraparoo.format.config/standard
-
-(deftest standard/contains-the-initial-roo-form-rules
-  (is (= {:formatting {:forms {'if {:body-after 1}
-                               'let {:body-after 1}
-                               'defun {:body-after 1}
-                               'proof.core/deftest {:format-as 'defun}
-                               'proof.fixture/deffixture {:format-as 'defun}}}}
-         c/standard)))
-
-
-
 ;; wraparoo.format.config/compile
 
 (deftest compile/resolves-form-references
-  (is (= {"if" {:body-after 1}
-          "let" {:body-after 1}
-          "defun" {:body-after 1}
-          "proof.core/deftest" {:body-after 1}
-          "proof.fixture/deffixture" {:body-after 1}}
-         (c/compile c/standard))))
+  (is (= {"body-form" {:body-after 1}
+          "alias-form" {:body-after 1}}
+         (c/compile
+           {:formatting {:forms {'body-form {:body-after 1}
+                                 'alias-form {:format-as 'body-form}}}}))))
 
 (deftest compile/rejects-invalid-form-rules
   (is (= [:wraparoo.format/invalid-configuration

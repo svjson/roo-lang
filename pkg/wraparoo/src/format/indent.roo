@@ -53,9 +53,10 @@
 (defun next-element-indent
   "Return the indentation for the next direct element of FRAME.
 
-   Parenthesized body arguments use two spaces beyond the opener. Other call
-   arguments align with the first argument, and collection elements align with
-   their first element.
+   Parenthesized body arguments use two spaces beyond the opener. When every
+   argument is body content, continuations align with the first argument.
+   Other call arguments and collection elements also align with their first
+   element.
 
    Args:
    - `frame`: Open source-container frame derived from already emitted source.
@@ -63,26 +64,31 @@
    Returns:
    The output column for the next direct element."
   [frame]
-  (let [position (:element-position frame)
+  (let [position (:element-pos frame)
         body-after (get-in frame [:rule :body-after])]
     (cond
       (= 0 position)
-      (inc (:opener-column frame))
+      (inc (:opener-col frame))
+
+      (and (= :paren (:delimiter frame))
+           (= 0 body-after)
+           (:first-arg-col frame))
+      (:first-arg-col frame)
 
       (and (= :paren (:delimiter frame))
            (some? body-after)
            (>= (dec position) body-after))
-      (+ (:opener-column frame) 2)
+      (+ (:opener-col frame) 2)
 
       (and (= :paren (:delimiter frame))
-           (:first-argument-column frame))
-      (:first-argument-column frame)
+           (:first-arg-col frame))
+      (:first-arg-col frame)
 
-      (:first-element-column frame)
-      (:first-element-column frame)
+      (:first-element-col frame)
+      (:first-element-col frame)
 
       true
-      (inc (:opener-column frame)))))
+      (inc (:opener-col frame)))))
 
 (defun token-indent
   "Return the indentation required before TOKEN in STATE.
@@ -101,7 +107,7 @@
     (if (and (= :delimiter (:kind token))
              (= :close (:side token))
              (= (:delimiter frame) (:delimiter token)))
-      (:opener-column frame)
+      (:opener-col frame)
       (next-element-indent frame))
     0))
 
@@ -118,19 +124,19 @@
    The state with the containing frame updated."
   [state token column forms]
   (if-let [frame (last (:stack state))]
-    (let [position (:element-position frame)
+    (let [position (:element-pos frame)
           head? (and (= :paren (:delimiter frame))
                      (= 0 position)
                      (= :symbol (:kind token))
                      (not (:data? frame)))
-          next-frame (cond-> (assoc frame :element-position (inc position))
+          next-frame (cond-> (assoc frame :element-pos (inc position))
                        (and (not= :paren (:delimiter frame))
                             (= 0 position))
-                       (assoc :first-element-column column)
+                       (assoc :first-element-col column)
 
                        (and (= :paren (:delimiter frame))
                             (= 1 position))
-                       (assoc :first-argument-column column)
+                       (assoc :first-arg-col column)
 
                        head?
                        (assoc :head (:text token)
@@ -151,7 +157,7 @@
    Returns:
    The updated traversal state."
   [state token forms]
-  (let [column (:column state)
+  (let [column (:col state)
         frame (last (:stack state))
         data? (or (:prefix-next? state) (:data? frame))
         structural-state
@@ -165,10 +171,10 @@
               (begin-element token column forms)
               (update :stack
                       [append {:delimiter (:delimiter token)
-                               :opener-column column
-                               :element-position 0
-                               :first-element-column nil
-                               :first-argument-column nil
+                               :opener-col column
+                               :element-pos 0
+                               :first-element-col nil
+                               :first-arg-col nil
                                :head nil
                                :rule nil
                                :data? data?}])
@@ -191,7 +197,7 @@
               (assoc :prefix-next? false)))]
     (-> structural-state
         (update :output [append (:text token)])
-        (assoc :column (ending-column column (:text token))
+        (assoc :col (ending-column column (:text token))
                :line-start? false))))
 
 (defun append-whitespace
@@ -213,7 +219,7 @@
            :line-start? true)
     (-> state
         (update :output [append text])
-        (assoc :column (ending-column (:column state) text)))))
+        (assoc :col (ending-column (:col state) text)))))
 
 (defun append-source-token
   "Append one lossless TOKEN while correcting leading indentation.
@@ -237,7 +243,7 @@
           emitted-state (cond-> state
                           pending
                           (-> (update :output [append whitespace])
-                              (assoc :column (ending-column (:column state) whitespace)
+                              (assoc :col (ending-column (:col state) whitespace)
                                      :pending-whitespace nil)))]
       (append-token emitted-state token forms))))
 
@@ -258,7 +264,7 @@
   [source form-rules]
   (let [state (reduce (lex/scan source)
                       {:output []
-                       :column 0
+                       :col 0
                        :line-start? true
                        :pending-whitespace nil
                        :prefix-next? false

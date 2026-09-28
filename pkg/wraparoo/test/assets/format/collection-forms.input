@@ -1,0 +1,15 @@
+(comment
+note
+detail)
+
+(cond
+condition
+(do
+first
+second))
+
+(cond-let condition
+result)
+
+(or first
+second)
