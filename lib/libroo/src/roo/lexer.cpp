@@ -107,19 +107,43 @@ namespace Roo
     size_t token_start = 0;
     auto emit_value = [&](Token token, const std::string& value, size_t end)
     {
-      if (std::regex_match(value, regex_hexnum))
+      if (token == Token::STRING)
       {
-        tokens.push_back(
-          TokenSymbol(Token::NUMBER, hex_to_int_str(value), span_for(token_start, end)));
+        throw ParseException("Unterminated string at end of input");
       }
-      else if (std::regex_match(value, regex_num))
+      if (token == Token::KEYWORD && value.empty())
       {
-        tokens.push_back(TokenSymbol(Token::NUMBER, value, span_for(token_start, end)));
+        throw ParseException("A keyword must have a name");
       }
-      else
+      if (token == Token::NUMBER || token == Token::SYMBOL)
       {
-        tokens.push_back(TokenSymbol(token, value, span_for(token_start, end)));
+        if (!tokens.empty() && tokens.back().token == Token::SQUOT)
+        {
+          token = Token::SYMBOL;
+        }
+        else if (token == Token::NUMBER)
+        {
+          // Prefix recognition has already validated the body. Only incomplete
+          // decimal and hexadecimal prefixes need to fall back to symbols.
+          if (value.back() == '.' || value == "0x")
+          {
+            token = Token::SYMBOL;
+          }
+          else if (value.size() > 2 && value[0] == '0' && value[1] == 'x')
+          {
+            tokens.push_back(
+              TokenSymbol(Token::NUMBER, hex_to_int_str(value), span_for(token_start, end)));
+            return;
+          }
+        }
+        else if (value.size() > 1 && value[0] == '-' && value[1] >= '0' && value[1] <= '9' &&
+                 value.back() >= '0' && value.back() <= '9' &&
+                 std::regex_match(value, regex_num))
+        {
+          token = Token::NUMBER;
+        }
       }
+      tokens.push_back(TokenSymbol(token, value, span_for(token_start, end)));
     };
 
     while (offset < input.size())
@@ -131,6 +155,12 @@ namespace Roo
 
       if (ct != Token::STRING && ct != Token::SQUOT && c == ';')
       {
+        if (ct != Token::NONE)
+        {
+          emit_value(ct, val, char_offset - 1);
+          val.clear();
+          ct = Token::NONE;
+        }
         comment_context = true;
         continue;
       }
@@ -155,28 +185,13 @@ namespace Roo
       {
         if (c == ' ' || c == '\n' || c == '\t' || c == '\r' || c == '\f')
         {
-          if (val.size() == 0)
+          if (ct != Token::NONE)
           {
-            continue;
-          }
-          else
-          {
-            if (std::regex_match(val, regex_hexnum))
-            {
-              emit_value(Token::NUMBER, val, char_offset - 1);
-            }
-            else if (std::regex_match(val, regex_num))
-            {
-              emit_value(Token::NUMBER, val, char_offset - 1);
-            }
-            else
-            {
-              emit_value(ct, val, char_offset - 1);
-            }
-            val = "";
+            emit_value(ct, val, char_offset - 1);
+            val.clear();
             ct = Token::NONE;
-            continue;
           }
+          continue;
         }
       }
       else if (ct == Token::STRING && c == '"')
@@ -285,13 +300,19 @@ namespace Roo
 
       if (ct == Token::SQUOT)
       {
-        val += c;
-        if (val.size() == 2)
+        if (!val.empty())
+        {
+          throw ParseException("Expected a closing quote after an escaped character");
+        }
+        if (offset < input.size() && input[offset] == '\'')
+        {
+          val += c;
+        }
+        else
         {
           tokens.push_back(
             TokenSymbol(Token::SQUOT, "'", span_for(token_start, token_start)));
-          offset -= 2;
-          val = "";
+          --offset;
           ct = Token::NONE;
         }
         continue;
@@ -324,7 +345,7 @@ namespace Roo
           token_start = char_offset;
           continue;
         }
-        else if (c == '_')
+        else if (c == '_' && (tokens.empty() || tokens.back().token != Token::SQUOT))
         {
           tokens.push_back(
             TokenSymbol(Token::USCORE, "_", span_for(char_offset, char_offset)));
@@ -372,19 +393,8 @@ namespace Roo
       {
         if (ct != Token::NONE)
         {
-          if (std::regex_match(val, regex_hexnum))
-          {
-            emit_value(Token::NUMBER, val, char_offset - 1);
-          }
-          else if (std::regex_match(val, regex_num))
-          {
-            emit_value(Token::NUMBER, val, char_offset - 1);
-          }
-          else
-          {
-            emit_value(ct, val, char_offset - 1);
-          }
-          val = "";
+          emit_value(ct, val, char_offset - 1);
+          val.clear();
         }
         tokens.push_back(TokenSymbol(t, cs, span_for(char_offset, char_offset)));
         ct = Token::NONE;
@@ -394,22 +404,20 @@ namespace Roo
       throw RooException("Unexpected token: '" + cs + "': " + line + " <-----");
     }
 
-    if (val.size())
+    if (ct != Token::NONE)
     {
       const size_t end = input.empty() ? 0 : input.size() - 1;
       if (ct == Token::SQUOT)
       {
+        if (!val.empty())
+        {
+          throw ParseException("Unterminated character at end of input");
+        }
         tokens.push_back(TokenSymbol(Token::SQUOT, "'", span_for(token_start, token_start)));
-        tokens.push_back(TokenSymbol(Token::SYMBOL, val, span_for(token_start + 1, end)));
-      }
-      else if (ct == Token::NUMBER && std::regex_match(val, regex_hexnum))
-      {
-        tokens.push_back(
-          TokenSymbol(Token::NUMBER, hex_to_int_str(val), span_for(token_start, end)));
       }
       else
       {
-        tokens.push_back(TokenSymbol(ct, val, span_for(token_start, end)));
+        emit_value(ct, val, end);
       }
     }
 
