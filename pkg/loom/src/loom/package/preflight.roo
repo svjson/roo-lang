@@ -218,5 +218,5 @@
                :manifest package-manifest
                :symbols (if prepared?
                           (io/slurp! symbols-path)
-                          (str (index/symbol-index package-dir) "\n"))
+                          (str (index/symbol-index package-dir :main) "\n"))
                :diagnostics []})))))))
