@@ -48,7 +48,7 @@
                 (fn [{:keys [line line-number leading-spaces]}]
                   (let [first-character (str (head line))]
                     (when (or (< 0 leading-spaces)
-                              (not (contains? ["\"" "\\" "\b" "\f" "\r" "\t"]
+                              (not (contains? ["\"" "\\" "\r" "\t"]
                                               first-character)))
                       {:source
                        {:path (:path source)

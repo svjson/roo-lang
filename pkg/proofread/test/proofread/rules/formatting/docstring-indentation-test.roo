@@ -66,6 +66,24 @@ No indentation.
                       :replacement "   N"}]}]
            (:suggestions diagnostic)))))
 
+(deftest check/suggests-indentation-for-lines-starting-with-f
+  (let [diagnostic
+        (head (flat-map
+                (ast/read-string
+                  "(defun documented
+  \"Summarizes a generic operation.
+
+   Additional details continue across a wrapped line that mentions several
+features supported by the operation.\"
+  []
+  nil)")
+                (fn [root]
+                  (formatting/check formatting/rules root))))]
+    (is (= ["   f"]
+           (flat-map (:suggestions diagnostic)
+                     (fn [suggestion]
+                       (map (:edits suggestion) :replacement)))))))
+
 (deftest check/derives-indentation-from-the-opening-quote
   (is (= [{:rule :docstring-indentation
            :start {:line 3
