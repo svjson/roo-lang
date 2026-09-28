@@ -141,282 +141,160 @@ namespace Roo
   {
     switch (num_type)
     {
-    case Value::NumberType::INT:
+    case NumberType::INT:
       return static_cast<unsigned short>(int_value);
-    case Value::NumberType::LONG:
+    case NumberType::LONG:
       return static_cast<unsigned short>(long_value);
-    case Value::NumberType::FLOAT:
-    default:
+    case NumberType::FLOAT:
       return static_cast<unsigned short>(float_value);
+    case NumberType::DOUBLE:
+      return static_cast<unsigned short>(double_value);
     }
+    throw TypeError("Invalid runtime number kind");
   }
 
   int Value::Number::get_int() const
   {
     switch (num_type)
     {
-    case Value::NumberType::INT:
-      return int_value;
-    case Value::NumberType::LONG:
+    case NumberType::INT:
+      return static_cast<int>(int_value);
+    case NumberType::LONG:
       return static_cast<int>(long_value);
-    case Value::NumberType::FLOAT:
-    default:
-      return float_value;
+    case NumberType::FLOAT:
+      return static_cast<int>(float_value);
+    case NumberType::DOUBLE:
+      return static_cast<int>(double_value);
     }
+    throw TypeError("Invalid runtime number kind");
   }
 
   long Value::Number::get_long() const
   {
     switch (num_type)
     {
-    case Value::NumberType::INT:
+    case NumberType::INT:
       return static_cast<long>(int_value);
-    case Value::NumberType::LONG:
-      return long_value;
-    case Value::NumberType::FLOAT:
-    default:
-      return float_value;
+    case NumberType::LONG:
+      return static_cast<long>(long_value);
+    case NumberType::FLOAT:
+      return static_cast<long>(float_value);
+    case NumberType::DOUBLE:
+      return static_cast<long>(double_value);
     }
+    throw TypeError("Invalid runtime number kind");
   }
 
   float Value::Number::get_float() const
   {
     switch (num_type)
     {
-    case Value::NumberType::INT:
-      return int_value;
-    case Value::NumberType::LONG:
-      return static_cast<int>(long_value);
-    case Value::NumberType::FLOAT:
-    default:
-      return float_value;
+    case NumberType::INT:
+      return static_cast<float>(int_value);
+    case NumberType::LONG:
+      return static_cast<float>(long_value);
+    case NumberType::FLOAT:
+      return static_cast<float>(float_value);
+    case NumberType::DOUBLE:
+      return static_cast<float>(double_value);
     }
+    throw TypeError("Invalid runtime number kind");
   }
 
   double Value::Number::get_double() const
   {
     switch (num_type)
     {
-    case Value::NumberType::INT:
-      return int_value;
-    case Value::NumberType::LONG:
-      return long_value;
-    case Value::NumberType::FLOAT:
-    default:
-      return float_value;
+    case NumberType::INT:
+      return static_cast<double>(int_value);
+    case NumberType::LONG:
+      return static_cast<double>(long_value);
+    case NumberType::FLOAT:
+      return static_cast<double>(float_value);
+    case NumberType::DOUBLE:
+      return static_cast<double>(double_value);
     }
+    throw TypeError("Invalid runtime number kind");
   }
 
   Value::Number Value::Number::operator+(const Number& other) const
   {
-    switch (num_type)
+    if (num_type == NumberType::DOUBLE || other.num_type == NumberType::DOUBLE)
+      return Number{.num_type = NumberType::DOUBLE,
+                    .double_value = get_double() + other.get_double()};
+    if (num_type == NumberType::FLOAT || other.num_type == NumberType::FLOAT)
+      return Number{.num_type = NumberType::FLOAT,
+                    .float_value = get_float() + other.get_float()};
+    if (num_type == NumberType::LONG || other.num_type == NumberType::LONG)
     {
-    case Value::NumberType::INT:
-      switch (other.num_type)
-      {
-      case Value::NumberType::INT:
-        return Value::Number{.num_type = Value::NumberType::INT,
-                             .int_value = int_value + other.int_value};
-      case Value::NumberType::LONG:
-        return Value::Number{.num_type = Value::NumberType::LONG,
-                             .long_value = int_value + other.long_value};
-      case Value::NumberType::FLOAT:
-      default:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = int_value + other.float_value};
-      }
-    case Value::NumberType::LONG:
-      switch (other.num_type)
-      {
-      case Value::NumberType::INT:
-        return Value::Number{.num_type = Value::NumberType::LONG,
-                             .long_value = long_value + other.int_value};
-      case Value::NumberType::LONG:
-        return Value::Number{.num_type = Value::NumberType::LONG,
-                             .long_value = long_value + other.long_value};
-      case Value::NumberType::FLOAT:
-      default:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = long_value + other.float_value};
-      }
-    case Value::NumberType::FLOAT:
-    default:
-      switch (other.num_type)
-      {
-      case Value::NumberType::INT:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = float_value + other.int_value};
-      case Value::NumberType::LONG:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = float_value + other.long_value};
-      case Value::NumberType::FLOAT:
-      default:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = float_value + other.float_value};
-      }
+      const std::int64_t left = num_type == NumberType::LONG ? long_value : int_value;
+      const std::int64_t right =
+        other.num_type == NumberType::LONG ? other.long_value : other.int_value;
+      return Number{.num_type = NumberType::LONG, .long_value = left + right};
     }
+    return Number{.num_type = NumberType::INT, .int_value = int_value + other.int_value};
   }
 
   Value::Number Value::Number::operator-(const Number& other) const
   {
-    switch (num_type)
+    if (num_type == NumberType::DOUBLE || other.num_type == NumberType::DOUBLE)
+      return Number{.num_type = NumberType::DOUBLE,
+                    .double_value = get_double() - other.get_double()};
+    if (num_type == NumberType::FLOAT || other.num_type == NumberType::FLOAT)
+      return Number{.num_type = NumberType::FLOAT,
+                    .float_value = get_float() - other.get_float()};
+    if (num_type == NumberType::LONG || other.num_type == NumberType::LONG)
     {
-    case Value::NumberType::INT:
-      switch (other.num_type)
-      {
-      case Value::NumberType::INT:
-        return Value::Number{.num_type = Value::NumberType::INT,
-                             .int_value = int_value - other.int_value};
-      case Value::NumberType::LONG:
-        return Value::Number{.num_type = Value::NumberType::LONG,
-                             .long_value = int_value - other.long_value};
-      case Value::NumberType::FLOAT:
-      default:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = int_value - other.float_value};
-      }
-    case Value::NumberType::LONG:
-      switch (other.num_type)
-      {
-      case Value::NumberType::INT:
-        return Value::Number{.num_type = Value::NumberType::LONG,
-                             .long_value = long_value - other.int_value};
-      case Value::NumberType::LONG:
-        return Value::Number{.num_type = Value::NumberType::LONG,
-                             .long_value = long_value - other.long_value};
-      case Value::NumberType::FLOAT:
-      default:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = long_value - other.float_value};
-      }
-    case Value::NumberType::FLOAT:
-    default:
-      switch (other.num_type)
-      {
-      case Value::NumberType::INT:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = float_value - other.int_value};
-      case Value::NumberType::LONG:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = float_value - other.long_value};
-      case Value::NumberType::FLOAT:
-      default:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = float_value - other.float_value};
-      }
+      const std::int64_t left = num_type == NumberType::LONG ? long_value : int_value;
+      const std::int64_t right =
+        other.num_type == NumberType::LONG ? other.long_value : other.int_value;
+      return Number{.num_type = NumberType::LONG, .long_value = left - right};
     }
+    return Number{.num_type = NumberType::INT, .int_value = int_value - other.int_value};
   }
 
   Value::Number Value::Number::operator*(const Number& other) const
   {
-    switch (num_type)
+    if (num_type == NumberType::DOUBLE || other.num_type == NumberType::DOUBLE)
+      return Number{.num_type = NumberType::DOUBLE,
+                    .double_value = get_double() * other.get_double()};
+    if (num_type == NumberType::FLOAT || other.num_type == NumberType::FLOAT)
+      return Number{.num_type = NumberType::FLOAT,
+                    .float_value = get_float() * other.get_float()};
+    if (num_type == NumberType::LONG || other.num_type == NumberType::LONG)
     {
-    case Value::NumberType::INT:
-      switch (other.num_type)
-      {
-      case Value::NumberType::INT:
-        return Value::Number{.num_type = Value::NumberType::INT,
-                             .int_value = int_value * other.int_value};
-      case Value::NumberType::LONG:
-        return Value::Number{.num_type = Value::NumberType::LONG,
-                             .long_value = int_value * other.long_value};
-      case Value::NumberType::FLOAT:
-      default:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = int_value * other.float_value};
-      }
-    case Value::NumberType::LONG:
-      switch (other.num_type)
-      {
-      case Value::NumberType::INT:
-        return Value::Number{.num_type = Value::NumberType::LONG,
-                             .long_value = long_value * other.int_value};
-      case Value::NumberType::LONG:
-        return Value::Number{.num_type = Value::NumberType::LONG,
-                             .long_value = long_value * other.long_value};
-      case Value::NumberType::FLOAT:
-      default:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = long_value * other.float_value};
-      }
-    case Value::NumberType::FLOAT:
-    default:
-      switch (other.num_type)
-      {
-      case Value::NumberType::INT:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = float_value * other.int_value};
-      case Value::NumberType::LONG:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = float_value * other.long_value};
-      case Value::NumberType::FLOAT:
-      default:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = float_value * other.float_value};
-      }
+      const std::int64_t left = num_type == NumberType::LONG ? long_value : int_value;
+      const std::int64_t right =
+        other.num_type == NumberType::LONG ? other.long_value : other.int_value;
+      return Number{.num_type = NumberType::LONG, .long_value = left * right};
     }
+    return Number{.num_type = NumberType::INT, .int_value = int_value * other.int_value};
   }
 
   Value::Number Value::Number::operator/(const Number& other) const
   {
-    switch (num_type)
+    if (num_type == NumberType::DOUBLE || other.num_type == NumberType::DOUBLE)
+      return Number{.num_type = NumberType::DOUBLE,
+                    .double_value = get_double() / other.get_double()};
+    if (num_type == NumberType::FLOAT || other.num_type == NumberType::FLOAT)
+      return Number{.num_type = NumberType::FLOAT,
+                    .float_value = get_float() / other.get_float()};
+    const std::int64_t dividend = num_type == NumberType::LONG ? long_value : int_value;
+    const std::int64_t divisor =
+      other.num_type == NumberType::LONG ? other.long_value : other.int_value;
+    if (divisor != 0 &&
+        !(dividend == std::numeric_limits<std::int64_t>::min() && divisor == -1) &&
+        dividend % divisor == 0)
     {
-    case Value::NumberType::INT:
-      switch (other.num_type)
-      {
-      case Value::NumberType::INT:
-        if (int_value % other.int_value == 0)
-          return Value::Number{.num_type = Value::NumberType::INT,
-                               .int_value = int_value / other.int_value};
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = (double)int_value / other.int_value};
-      case Value::NumberType::LONG:
-        if (int_value % other.long_value == 0)
-          return Value::Number{.num_type = Value::NumberType::LONG,
-                               .long_value = int_value / other.long_value};
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = (double)int_value / other.long_value};
-      case Value::NumberType::FLOAT:
-      default:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = int_value / other.float_value};
-      }
-    case Value::NumberType::LONG:
-      switch (other.num_type)
-      {
-      case Value::NumberType::INT:
-        if (long_value % other.int_value == 0)
-          return Value::Number{.num_type = Value::NumberType::LONG,
-                               .long_value = long_value / other.int_value};
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = (double)long_value / other.int_value};
-      case Value::NumberType::LONG:
-        if (long_value % other.long_value == 0)
-          return Value::Number{.num_type = Value::NumberType::LONG,
-                               .long_value = long_value / other.long_value};
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = (double)long_value / other.long_value};
-      case Value::NumberType::FLOAT:
-      default:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = long_value / other.float_value};
-      }
-    case Value::NumberType::FLOAT:
-    default:
-      switch (other.num_type)
-      {
-      case Value::NumberType::INT:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = float_value / other.int_value};
-      case Value::NumberType::LONG:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = float_value / other.long_value};
-      case Value::NumberType::FLOAT:
-      default:
-        return Value::Number{.num_type = Value::NumberType::FLOAT,
-                             .float_value = float_value / other.float_value};
-      }
+      const std::int64_t quotient = dividend / divisor;
+      if (num_type == NumberType::INT && other.num_type == NumberType::INT &&
+          quotient <= std::numeric_limits<std::int32_t>::max())
+        return Number{.num_type = NumberType::INT,
+                      .int_value = static_cast<std::int32_t>(quotient)};
+      return Number{.num_type = NumberType::LONG, .long_value = quotient};
     }
+    return Number{.num_type = NumberType::DOUBLE,
+                  .double_value = get_double() / other.get_double()};
   }
 
   sptr_val Value::boolean(bool b)
@@ -450,21 +328,16 @@ namespace Roo
     return std::make_shared<Value>(num);
   }
 
-  sptr_val Value::number(double v)
+  sptr_val Value::number(float v)
   {
-    if (std::isfinite(v) &&
-        v >= static_cast<double>(std::numeric_limits<std::int32_t>::min()) &&
-        v <= static_cast<double>(std::numeric_limits<std::int32_t>::max()))
-    {
-      const int intval = static_cast<int>(v);
-      if (static_cast<double>(intval) == v)
-      {
-        return Value::number(intval);
-      }
-    }
-    ROO_BENCHMARK_INC(rtvalues_constructed);
     return std::make_shared<Value>(
       Value::Number{.num_type = Value::NumberType::FLOAT, .float_value = v});
+  }
+
+  sptr_val Value::number(double v)
+  {
+    return std::make_shared<Value>(
+      Value::Number{.num_type = Value::NumberType::DOUBLE, .double_value = v});
   }
 
   sptr_val Value::character(char c)
@@ -607,6 +480,9 @@ namespace Roo
       case Value::NumberType::FLOAT:
         r += std::to_string(num.float_value);
         break;
+      case Value::NumberType::DOUBLE:
+        r += std::to_string(num.double_value);
+        break;
       }
     }
     break;
@@ -660,8 +536,34 @@ namespace Roo
     case Type::NIL:
       return other.type == Type::NIL;
     case Type::NUMBER:
-      return std::get<const Value::Number>(this->value).get_float() ==
-             std::get<const Value::Number>(other.value).get_float();
+    {
+      const auto& left = num();
+      const auto& right = other.num();
+      const bool left_integral =
+        left.num_type == NumberType::INT || left.num_type == NumberType::LONG;
+      const bool right_integral =
+        right.num_type == NumberType::INT || right.num_type == NumberType::LONG;
+      if (!left_integral && !right_integral)
+      {
+        return left.get_double() == right.get_double();
+      }
+      if (left_integral && right_integral)
+      {
+        const std::int64_t a =
+          left.num_type == NumberType::INT ? left.int_value : left.long_value;
+        const std::int64_t b =
+          right.num_type == NumberType::INT ? right.int_value : right.long_value;
+        return a == b;
+      }
+      const auto& integral = left_integral ? left : right;
+      const std::int64_t integer =
+        integral.num_type == NumberType::INT ? integral.int_value : integral.long_value;
+      const double floating = left_integral ? right.get_double() : left.get_double();
+
+      return std::isfinite(floating) && floating >= -0x1p63 && floating < 0x1p63 &&
+             std::trunc(floating) == floating &&
+             static_cast<std::int64_t>(floating) == integer;
+    }
     case Type::KEYWORD:
     case Type::STRING:
     case Type::SYMBOL:
@@ -823,17 +725,16 @@ namespace Roo
     return false;
   }
 
+  bool Value::is_number(float n) const
+  {
+    return type == Type::NUMBER && num().num_type == NumberType::FLOAT &&
+           n == num().float_value;
+  }
+
   bool Value::is_number(double n) const
   {
-    if (type == Value::Type::NUMBER)
-    {
-      auto& num = std::get<const Value::Number>(value);
-      if (num.num_type == Value::NumberType::FLOAT)
-      {
-        return n == num.float_value;
-      }
-    }
-    return false;
+    return type == Type::NUMBER && num().num_type == NumberType::DOUBLE &&
+           n == num().double_value;
   }
 
   bool Value::is_string(const std::string& s) const
@@ -903,8 +804,9 @@ namespace Roo
       case AST::NumberType::LONG:
         return Value::number(n.long_value());
       case AST::NumberType::FLOAT:
-        return Value::number(Value::Number{.num_type = Value::NumberType::FLOAT,
-                                           .float_value = n.float_value()});
+        return Value::number(n.float_value());
+      case AST::NumberType::DOUBLE:
+        return Value::number(n.double_value());
       };
       throw RooException("to_rt_value: Unsupported AST::NumberType: " + obj.to_string());
     }
@@ -948,8 +850,9 @@ namespace Roo
       case AST::NumberType::LONG:
         return Value::number(n.long_value());
       case AST::NumberType::FLOAT:
-        return Value::number(Value::Number{.num_type = Value::NumberType::FLOAT,
-                                           .float_value = n.float_value()});
+        return Value::number(n.float_value());
+      case AST::NumberType::DOUBLE:
+        return Value::number(n.double_value());
       };
       throw RooException("to_rt_value: Unsupported AST::NumberType: " + obj->to_string());
     }
@@ -1047,6 +950,8 @@ namespace Roo
           return Roo::AST::Number::make(num->long_value);
         case Value::NumberType::FLOAT:
           return Roo::AST::Number::make(num->float_value);
+        case Value::NumberType::DOUBLE:
+          return Roo::AST::Number::make(num->double_value);
         }
       }
 

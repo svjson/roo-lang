@@ -269,6 +269,32 @@ TEST_F(RuntimeTestFixture, worker_execute_let_evaluates_sequential_bindings_in_p
               {Roo::Value::number(40), Roo::Value::number(42), Roo::Value::number(82)}));
 }
 
+TEST_F(RuntimeTestFixture, worker_execute_let_preserves_decimal_literal_precision)
+{
+  runtime.eval(R"(
+    (roo.worker/create! :my-app/worker)
+    (def execution (roo.worker/execute-let! :my-app/worker [] 1.0000000001))
+  )");
+
+  ASSERT_EQ(wait_for_worker_execution(runtime, "execution")->str(), "succeeded");
+  const auto result = runtime.eval("(roo.worker/collect! execution)");
+  EXPECT_EQ(result->f64(), 1.0000000001);
+  EXPECT_EQ(result->num().num_type, Roo::Value::NumberType::DOUBLE);
+}
+
+TEST_F(RuntimeTestFixture, worker_execute_let_preserves_single_precision_bindings)
+{
+  runtime.eval(R"(
+    (roo.worker/create! :my-app/worker)
+    (def execution (roo.worker/execute-let! :my-app/worker [x (float 1.25)] x))
+  )");
+
+  ASSERT_EQ(wait_for_worker_execution(runtime, "execution")->str(), "succeeded");
+  const auto result = runtime.eval("(roo.worker/collect! execution)");
+  EXPECT_EQ(result->num().num_type, Roo::Value::NumberType::FLOAT);
+  EXPECT_EQ(result->f32(), 1.25f);
+}
+
 TEST_F(RuntimeTestFixture, worker_execute_let_transfers_binding_roots_as_one_graph)
 {
   runtime.eval("(roo.worker/create! :my-app/worker)");
@@ -338,10 +364,9 @@ TEST_F(RuntimeTestFixture, worker_failure_transfer_stringifies_unsafe_metadata)
       (roo.worker/collect! failed))
   )");
   EXPECT_EQ(*error,
-            *Roo::Value::vector(
-              {Roo::Value::keyword("roo/error"),
-               Roo::Value::string("Original failure"),
-               Roo::Value::string("<fn>")}));
+            *Roo::Value::vector({Roo::Value::keyword("roo/error"),
+                                 Roo::Value::string("Original failure"),
+                                 Roo::Value::string("<fn>")}));
   EXPECT_EQ(*runtime.eval("(roo.worker/collect! later)"), *Roo::Value::number(42));
 }
 
@@ -363,14 +388,14 @@ TEST_F(RuntimeTestFixture, worker_failure_transfer_normalizes_runtime_local_meta
         ((:roo/error [error] (:execution error)))
         (roo.worker/collect! failed))
     )"),
-            *Roo::Value::map(
-              {Roo::Value::keyword("worker"),
-               Roo::Value::keyword("my-app/nested-worker"),
-               Roo::Value::keyword("id"),
-               Roo::Value::number(1)}));
+            *Roo::Value::map({Roo::Value::keyword("worker"),
+                              Roo::Value::keyword("my-app/nested-worker"),
+                              Roo::Value::keyword("id"),
+                              Roo::Value::number(1)}));
 }
 
-TEST_F(RuntimeTestFixture, worker_failure_transfer_preserves_error_with_unsafe_frame_argument)
+TEST_F(RuntimeTestFixture,
+       worker_failure_transfer_preserves_error_with_unsafe_frame_argument)
 {
   runtime.eval("(roo.worker/create! :my-app/worker)");
   runtime.eval(R"(
@@ -408,13 +433,13 @@ TEST_F(RuntimeTestFixture, worker_result_transfer_reports_rejected_type_and_valu
 
   ASSERT_EQ(wait_for_worker_execution(runtime, "rejected")->str(), "failed");
   ASSERT_EQ(wait_for_worker_execution(runtime, "later")->str(), "succeeded");
-  EXPECT_EQ(*runtime.eval(R"(
+  EXPECT_EQ(
+    *runtime.eval(R"(
       (guard
         ((:roo/error [error] [(:rejected-type error) (:rejected-value error)]))
         (roo.worker/collect! rejected))
     )"),
-            *Roo::Value::vector(
-              {Roo::Value::string("executable"), Roo::Value::string("<fn>")}));
+    *Roo::Value::vector({Roo::Value::string("executable"), Roo::Value::string("<fn>")}));
   EXPECT_EQ(*runtime.eval("(roo.worker/collect! later)"), *Roo::Value::number(42));
 }
 

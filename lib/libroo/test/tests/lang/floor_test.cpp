@@ -8,10 +8,10 @@ using FloorFunction = RooTest::RuntimeTestFixture;
 
 namespace
 {
-  Roo::sptr_val make_float(double value)
+  Roo::sptr_val make_double(double value)
   {
     return Roo::Value::number(
-      Roo::Value::Number{.num_type = Roo::Value::NumberType::FLOAT, .float_value = value});
+      Roo::Value::Number{.num_type = Roo::Value::NumberType::DOUBLE, .double_value = value});
   }
 
   void expect_long_value(const Roo::sptr_val& value, std::int64_t expected)
@@ -34,20 +34,21 @@ TEST_F(FloorFunction, floor)
 
 TEST_F(FloorFunction, returns_long_when_result_exceeds_int_range)
 {
-  runtime.get_current_namespace().store("large", make_float(2147483648.75));
+  runtime.get_current_namespace().store("large", make_double(2147483648.75));
 
   expect_long_value(runtime.eval("(floor large)"), 2147483648LL);
 }
 
 TEST_F(FloorFunction, rejects_non_finite_and_out_of_long_range_values)
 {
-  runtime.get_current_namespace().store("too-large", make_float(1.0e20));
-  runtime.get_current_namespace().store("too-small", make_float(-1.0e20));
-  runtime.get_current_namespace().store("infinite",
-                                        make_float(std::numeric_limits<double>::infinity()));
+  runtime.get_current_namespace().store("too-large", make_double(1.0e20));
+  runtime.get_current_namespace().store("too-small", make_double(-1.0e20));
+  runtime.get_current_namespace().store(
+    "infinite",
+    make_double(std::numeric_limits<double>::infinity()));
   runtime.get_current_namespace().store(
     "not-a-number",
-    make_float(std::numeric_limits<double>::quiet_NaN()));
+    make_double(std::numeric_limits<double>::quiet_NaN()));
 
   EXPECT_EQ(*runtime.eval("(floor too-large)"), *Roo::Constant::NIL);
   EXPECT_EQ(*runtime.eval("(floor too-small)"), *Roo::Constant::NIL);

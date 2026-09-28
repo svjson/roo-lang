@@ -365,9 +365,11 @@ namespace Roo
       case Roo::AST::NumberType::FLOAT:
         return std::make_unique<ExecNode>(
           obj,
-          LiteralNode(Value::number(Value::Number{.num_type = Value::NumberType::FLOAT,
-                                                  .float_value = num_obj.float_value()}),
-                      obj));
+          LiteralNode(Value::number(num_obj.float_value()), obj));
+      case Roo::AST::NumberType::DOUBLE:
+        return std::make_unique<ExecNode>(
+          obj,
+          LiteralNode(Value::number(num_obj.double_value()), obj));
       }
 
       throw RooException("Unexpected number type");

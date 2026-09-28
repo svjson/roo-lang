@@ -20,7 +20,7 @@ TEST_F(str_val, returns_value_of_string_based_forms)
 TEST_F(str_val, returns_value_of_number_as_string)
 {
   EXPECT_EQ(Roo::str_val(Roo::AST::Number(242)), "242");
-  EXPECT_EQ(Roo::str_val(Roo::AST::Number(18.65f)), "18.650000");
+  EXPECT_EQ(Roo::str_val(Roo::AST::Number(18.65)), "18.65");
 }
 
 TEST_F(subst_sexp_lmnt, substitute_first_element_of_vector)

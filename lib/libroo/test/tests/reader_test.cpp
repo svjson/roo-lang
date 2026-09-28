@@ -1,3 +1,5 @@
+#include <limits>
+
 #include <roo/form.h>
 #include <roo/reader.h>
 
@@ -5,6 +7,27 @@
 
 using namespace Roo;
 using namespace Roo::AST;
+
+TEST(Reader, reads_formatted_double_precision_numbers)
+{
+  Reader reader;
+  Pool pool;
+  for (double expected : {1.0000000001,
+                          -1.0000000001,
+                          -0.0,
+                          std::numeric_limits<double>::denorm_min(),
+                          std::numeric_limits<double>::max()})
+  {
+    const auto text = Number(expected).to_string();
+    auto forms = reader.read_sexps(text);
+    ASSERT_EQ(forms.size(), 1);
+    EXPECT_EQ(forms[0]->as<Number>().double_value(), expected);
+
+    auto evaluated = reader.read_sexps_for_evaluation(text, pool);
+    ASSERT_EQ(evaluated.size(), 1);
+    EXPECT_EQ(evaluated[0]->as<Number>().double_value(), expected);
+  }
+}
 
 TEST(Reader, parses_symbol_with_colon_in_body)
 {

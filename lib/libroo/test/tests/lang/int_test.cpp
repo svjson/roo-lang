@@ -17,10 +17,10 @@ namespace
       Roo::Value::Number{.num_type = Roo::Value::NumberType::LONG, .long_value = value});
   }
 
-  Roo::sptr_val make_float(double value)
+  Roo::sptr_val make_double(double value)
   {
     return Roo::Value::number(
-      Roo::Value::Number{.num_type = Roo::Value::NumberType::FLOAT, .float_value = value});
+      Roo::Value::Number{.num_type = Roo::Value::NumberType::DOUBLE, .double_value = value});
   }
 
   void expect_int_value(const Roo::sptr_val& value, std::int32_t expected)
@@ -90,8 +90,8 @@ TEST_F(IntFunction, float_to_int_uses_long_when_truncated_value_exceeds_int_rang
   const std::int64_t below_int_min =
     static_cast<std::int64_t>(std::numeric_limits<std::int32_t>::min()) - 1;
 
-  runtime.get_current_namespace().store("above-int-max", make_float(2147483648.75));
-  runtime.get_current_namespace().store("below-int-min", make_float(-2147483649.75));
+  runtime.get_current_namespace().store("above-int-max", make_double(2147483648.75));
+  runtime.get_current_namespace().store("below-int-min", make_double(-2147483649.75));
 
   expect_long_value(runtime.eval("(int above-int-max)"), above_int_max);
   expect_long_value(runtime.eval("(int below-int-min)"), below_int_min);
@@ -99,13 +99,14 @@ TEST_F(IntFunction, float_to_int_uses_long_when_truncated_value_exceeds_int_rang
 
 TEST_F(IntFunction, float_to_int_rejects_non_finite_and_out_of_long_range_values)
 {
-  runtime.get_current_namespace().store("too-large", make_float(1.0e20));
-  runtime.get_current_namespace().store("too-small", make_float(-1.0e20));
-  runtime.get_current_namespace().store("infinite",
-                                        make_float(std::numeric_limits<double>::infinity()));
+  runtime.get_current_namespace().store("too-large", make_double(1.0e20));
+  runtime.get_current_namespace().store("too-small", make_double(-1.0e20));
+  runtime.get_current_namespace().store(
+    "infinite",
+    make_double(std::numeric_limits<double>::infinity()));
   runtime.get_current_namespace().store(
     "not-a-number",
-    make_float(std::numeric_limits<double>::quiet_NaN()));
+    make_double(std::numeric_limits<double>::quiet_NaN()));
 
   EXPECT_EQ(*runtime.eval("(int too-large)"), *Roo::Constant::NIL);
   EXPECT_EQ(*runtime.eval("(int too-small)"), *Roo::Constant::NIL);

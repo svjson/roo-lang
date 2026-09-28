@@ -175,6 +175,9 @@ namespace Roo
           case AST::NumberType::FLOAT:
             copied = std::make_shared<AST::Number>(number.float_value());
             break;
+          case AST::NumberType::DOUBLE:
+            copied = std::make_shared<AST::Number>(number.double_value());
+            break;
           }
           break;
         }

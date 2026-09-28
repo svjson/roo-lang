@@ -1,3 +1,5 @@
+#include <limits>
+
 #include "runtime_fixture.h"
 #include <gtest/gtest.h>
 
@@ -12,26 +14,28 @@ namespace
     EXPECT_EQ(value->num().int_value, expected);
   }
 
-  void expect_float(const Roo::sptr_val& value, float expected)
+  void expect_double(const Roo::sptr_val& value, double expected)
   {
     ASSERT_EQ(value->type, Roo::Value::Type::NUMBER);
-    ASSERT_EQ(value->num().num_type, Roo::Value::NumberType::FLOAT);
-    EXPECT_FLOAT_EQ(value->num().float_value, expected);
+    ASSERT_EQ(value->num().num_type, Roo::Value::NumberType::DOUBLE);
+    EXPECT_EQ(value->num().double_value, expected);
   }
-}
+} // namespace
 
 TEST_F(NumberFunction, preserves_existing_numbers)
 {
   auto integer = runtime.eval("(number 4)");
   auto floating = runtime.eval("(number 4.5)");
   expect_int(integer, 4);
-  expect_float(floating, 4.5f);
+  expect_double(floating, 4.5);
+  EXPECT_EQ(runtime.eval("(number (float 4.5))")->num().num_type,
+            Roo::Value::NumberType::FLOAT);
 }
 
-TEST_F(NumberFunction, parses_integer_and_float_text)
+TEST_F(NumberFunction, parses_integer_and_double_text)
 {
   expect_int(runtime.eval(R"((number "489"))"), 489);
-  expect_float(runtime.eval(R"((number "48.12"))"), 48.12f);
+  expect_double(runtime.eval(R"((number "48.12"))"), 48.12);
   expect_int(runtime.eval("(number '8')"), 8);
   expect_int(runtime.eval(R"((number :1))"), 1);
   expect_int(runtime.eval(R"((number :-1))"), -1);
@@ -41,4 +45,20 @@ TEST_F(NumberFunction, invalid_values_return_nil)
 {
   EXPECT_EQ(*runtime.eval(R"((number "not-a-number"))"), *Roo::Constant::NIL);
   EXPECT_EQ(*runtime.eval("(number nil)"), *Roo::Constant::NIL);
+}
+
+TEST_F(NumberFunction, parses_double_precision_text)
+{
+  expect_double(runtime.eval(R"((number "1.0000000001"))"), 1.0000000001);
+  expect_double(runtime.eval(R"((number "1e100"))"), 1e100);
+}
+
+TEST_F(NumberFunction, parses_finite_double_range)
+{
+  expect_double(runtime.eval(R"((number "4.9406564584124654e-324"))"),
+                std::numeric_limits<double>::denorm_min());
+  expect_double(runtime.eval(R"((number "1.7976931348623157e308"))"),
+                std::numeric_limits<double>::max());
+  EXPECT_EQ(runtime.eval(R"((number "1e309"))"), Roo::Constant::NIL);
+  EXPECT_EQ(runtime.eval(R"((number "1e-400"))"), Roo::Constant::NIL);
 }

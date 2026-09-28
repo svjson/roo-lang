@@ -28,3 +28,10 @@ TEST_F(MaxFunction, all_nil_returns_nil)
   EXPECT_EQ(*runtime.eval("(max nil)"), *Roo::Constant::NIL);
   EXPECT_EQ(*runtime.eval("(max nil nil)"), *Roo::Constant::NIL);
 }
+
+TEST_F(MaxFunction, compares_at_double_precision)
+{
+  const auto result = runtime.eval("(max 1.0 1.0000000001)");
+  EXPECT_EQ(result->num().num_type, Roo::Value::NumberType::DOUBLE);
+  EXPECT_EQ(result->f64(), 1.0000000001);
+}

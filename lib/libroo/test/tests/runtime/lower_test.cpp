@@ -28,6 +28,24 @@ TEST_F(LowerTest, number__literal_node)
   ASSERT_TRUE(std::holds_alternative<Roo::LiteralNode>(node->data));
 }
 
+TEST_F(LowerTest, floating_literals_preserve_kind_and_precision)
+{
+  Roo::LowerContext lctx;
+  for (Roo::sptr_ast_node ast :
+       {Roo::AST::Number::make(1.0000001f), Roo::AST::Number::make(1.0000000001)})
+  {
+    const auto node = Roo::lower_expr(lctx, ast);
+    ASSERT_TRUE(std::holds_alternative<Roo::LiteralNode>(node->data));
+    const auto& value = std::get<Roo::LiteralNode>(node->data).value;
+    const auto& number = ast->as<Roo::AST::Number>();
+    const auto expected = number.num_type == Roo::AST::NumberType::FLOAT
+                            ? Roo::Value::NumberType::FLOAT
+                            : Roo::Value::NumberType::DOUBLE;
+    EXPECT_EQ(value->num().num_type, expected);
+    EXPECT_EQ(value->f64(), number.double_value());
+  }
+}
+
 TEST_F(LowerTest, list__call_node__no_ctx__lookup_node_callee)
 {
   Roo::LowerContext lctx;

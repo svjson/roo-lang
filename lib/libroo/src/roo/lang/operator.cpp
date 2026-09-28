@@ -23,7 +23,7 @@ namespace Roo
     std::int64_t integer_arg(const sptr_val& arg, const char* function_name)
     {
       const Value::Number& num = number_arg(arg, function_name);
-      if (num.num_type == Value::NumberType::FLOAT)
+      if (num.num_type != Value::NumberType::INT && num.num_type != Value::NumberType::LONG)
       {
         throw TypeError(std::string(function_name) + " expects integer arguments.");
       }
@@ -326,8 +326,10 @@ namespace Roo
     const Value::Number& dividend = number_arg(args[0], "mod");
     const Value::Number& divisor = number_arg(args[1], "mod");
 
-    if (dividend.num_type != Value::NumberType::FLOAT &&
-        divisor.num_type != Value::NumberType::FLOAT)
+    if ((dividend.num_type == Value::NumberType::INT ||
+         dividend.num_type == Value::NumberType::LONG) &&
+        (divisor.num_type == Value::NumberType::INT ||
+         divisor.num_type == Value::NumberType::LONG))
     {
       const std::int64_t a = integer_arg(args[0], "mod");
       const std::int64_t b = integer_arg(args[1], "mod");
@@ -347,8 +349,10 @@ namespace Roo
       return Value::number(result);
     }
 
-    const double a = dividend.get_double();
-    const double b = divisor.get_double();
+    const bool wide = dividend.num_type == Value::NumberType::DOUBLE ||
+                      divisor.num_type == Value::NumberType::DOUBLE;
+    const double a = wide ? dividend.get_double() : dividend.get_float();
+    const double b = wide ? divisor.get_double() : divisor.get_float();
     if (!std::isfinite(a) || !std::isfinite(b))
     {
       throw TypeError("mod expects finite number arguments.");
@@ -367,8 +371,18 @@ namespace Roo
         result = std::nextafter(b, 0.0);
       }
     }
-    return Value::number(Value::Number{.num_type = Value::NumberType::FLOAT,
-                                        .float_value = result});
+    if (wide)
+    {
+      return Value::number(result);
+    }
+
+    float single = static_cast<float>(result);
+    const float single_divisor = static_cast<float>(b);
+    if (single != 0.0f && std::abs(single) >= std::abs(single_divisor))
+    {
+      single = std::nextafter(single_divisor, 0.0f);
+    }
+    return Value::number(single);
   }
 
   /** LessThanFunction - roo/< */
@@ -386,8 +400,8 @@ namespace Roo
                       args[1]->to_string());
     }
 
-    return std::get<const Value::Number>(args[0]->value).get_float() <
-               std::get<const Value::Number>(args[1]->value).get_float()
+    return std::get<const Value::Number>(args[0]->value).get_double() <
+               std::get<const Value::Number>(args[1]->value).get_double()
              ? Constant::BOOL_TRUE
              : Constant::BOOL_FALSE;
   }
@@ -417,8 +431,8 @@ namespace Roo
       throw TypeError("Cannot compare " + args[0]->to_string() + " and " +
                       args[1]->to_string());
     }
-    return std::get<const Value::Number>(args[0]->value).get_float() <=
-               std::get<const Value::Number>(args[1]->value).get_float()
+    return std::get<const Value::Number>(args[0]->value).get_double() <=
+               std::get<const Value::Number>(args[1]->value).get_double()
              ? Constant::BOOL_TRUE
              : Constant::BOOL_FALSE;
   }
@@ -448,8 +462,8 @@ namespace Roo
       throw TypeError("Cannot compare " + args[0]->to_string() + " and " +
                       args[1]->to_string());
     }
-    return std::get<const Value::Number>(args[0]->value).get_float() >
-               std::get<const Value::Number>(args[1]->value).get_float()
+    return std::get<const Value::Number>(args[0]->value).get_double() >
+               std::get<const Value::Number>(args[1]->value).get_double()
              ? Constant::BOOL_TRUE
              : Constant::BOOL_FALSE;
   }
@@ -479,8 +493,8 @@ namespace Roo
       throw TypeError("Cannot compare " + args[0]->to_string() + " and " +
                       args[1]->to_string());
     }
-    return std::get<const Value::Number>(args[0]->value).get_float() >=
-               std::get<const Value::Number>(args[1]->value).get_float()
+    return std::get<const Value::Number>(args[0]->value).get_double() >=
+               std::get<const Value::Number>(args[1]->value).get_double()
              ? Constant::BOOL_TRUE
              : Constant::BOOL_FALSE;
   }

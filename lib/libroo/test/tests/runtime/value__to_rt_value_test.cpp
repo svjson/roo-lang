@@ -26,6 +26,28 @@ TEST(to_rt_value, const_string)
   EXPECT_EQ(*Roo::to_rt_value(*test_string), *Roo::Value::string("test-string"));
 }
 
+TEST(to_rt_value, floating_number_preserves_double_precision_in_both_overloads)
+{
+  Roo::sptr_ast_node ast = Roo::AST::Number::make(1.0000000001);
+
+  EXPECT_EQ(Roo::to_rt_value(ast)->f64(), 1.0000000001);
+  EXPECT_EQ(Roo::to_rt_value(*ast)->f64(), 1.0000000001);
+}
+
+TEST(to_rt_value, floating_kinds_survive_both_overloads)
+{
+  using Roo::Value;
+  using Roo::AST::Number;
+  for (Roo::sptr_ast_node ast : {Number::make(1.0f), Number::make(1.0)})
+  {
+    const auto expected = ast->as<Number>().num_type == Roo::AST::NumberType::FLOAT
+                            ? Value::NumberType::FLOAT
+                            : Value::NumberType::DOUBLE;
+    EXPECT_EQ(Roo::to_rt_value(ast)->num().num_type, expected);
+    EXPECT_EQ(Roo::to_rt_value(*ast)->num().num_type, expected);
+  }
+}
+
 TEST(to_rt_value, vector_with_string_child)
 {
   Roo::sptr_ast_node_v ast_elements = {Roo::AST::String::make("first"),

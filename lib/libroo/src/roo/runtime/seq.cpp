@@ -167,7 +167,8 @@ namespace Roo
     }
 
     const Value::Number& index = value.num();
-    if (index.num_type == Value::NumberType::FLOAT)
+    if (index.num_type != Value::NumberType::INT &&
+        index.num_type != Value::NumberType::LONG)
     {
       throw TypeError(description + ": must be an integer.");
     }

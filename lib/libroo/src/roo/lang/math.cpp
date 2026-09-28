@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <limits>
 
+#include <roo/exception.h>
 #include <roo/lang/math.h>
 
 namespace Roo
@@ -30,11 +31,11 @@ namespace Roo
       case Value::NumberType::LONG:
         return integral_number(num.long_value);
       case Value::NumberType::FLOAT:
-      default:
+      case Value::NumberType::DOUBLE:
         break;
       }
 
-      const double rounded = round_fn(num.float_value);
+      const double rounded = round_fn(num.get_double());
       if (!std::isfinite(rounded))
       {
         return Constant::NIL;
@@ -65,8 +66,23 @@ namespace Roo
       return Constant::NIL;
     }
 
-    return Value::number(
-      std::abs(std::get<const Value::Number>(args[0]->value).get_float()));
+    const auto& num = args[0]->num();
+    switch (num.num_type)
+    {
+    case Value::NumberType::INT:
+      if (num.int_value == std::numeric_limits<std::int32_t>::min())
+        return Value::number(-static_cast<long long>(num.int_value));
+      return Value::number(std::abs(num.int_value));
+    case Value::NumberType::LONG:
+      if (num.long_value == std::numeric_limits<std::int64_t>::min())
+        return Value::number(-static_cast<double>(num.long_value));
+      return Value::number(std::abs(num.long_value));
+    case Value::NumberType::FLOAT:
+      return Value::number(std::abs(num.float_value));
+    case Value::NumberType::DOUBLE:
+      return Value::number(std::abs(num.double_value));
+    }
+    throw TypeError("Invalid runtime number kind");
   }
 
   /** CeilFunction - roo/ceil */
@@ -128,7 +144,12 @@ namespace Roo
 
     const auto& base = std::get<const Value::Number>(args[0]->value);
     const auto& exponent = std::get<const Value::Number>(args[1]->value);
-    return Value::number(std::pow(base.get_float(), exponent.get_float()));
+    if (base.num_type != Value::NumberType::DOUBLE &&
+        exponent.num_type != Value::NumberType::DOUBLE &&
+        (base.num_type == Value::NumberType::FLOAT ||
+         exponent.num_type == Value::NumberType::FLOAT))
+      return Value::number(std::pow(base.get_float(), exponent.get_float()));
+    return Value::number(std::pow(base.get_double(), exponent.get_double()));
   }
 
   /** SqrtFunction - roo/sqrt */
@@ -137,8 +158,10 @@ namespace Roo
 
   EXEC_BODY(SqrtFunction, exec_sqrt)
   {
-    return Value::number(
-      std::sqrt(std::get<const Value::Number>(args[0]->value).get_float()));
+    const auto& num = args[0]->num();
+    if (num.num_type == Value::NumberType::FLOAT)
+      return Value::number(std::sqrt(num.float_value));
+    return Value::number(std::sqrt(num.get_double()));
   }
 
 } // namespace Roo

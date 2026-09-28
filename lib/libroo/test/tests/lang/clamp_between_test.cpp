@@ -41,3 +41,10 @@ TEST_F(ClampBetweenFunction, nil_bounds_leave_value_unchanged)
   EXPECT_EQ(*runtime.eval("(clamp-between 12 nil 10)"), *Roo::Value::number(12));
   EXPECT_EQ(*runtime.eval("(clamp-between 12 10 nil)"), *Roo::Value::number(12));
 }
+
+TEST_F(ClampBetweenFunction, compares_at_double_precision)
+{
+  const auto result = runtime.eval("(clamp-between 1.0000000001 0 1.0000000002)");
+  EXPECT_EQ(result->num().num_type, Roo::Value::NumberType::DOUBLE);
+  EXPECT_EQ(result->f64(), 1.0000000001);
+}

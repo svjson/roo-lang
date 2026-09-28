@@ -68,6 +68,7 @@ namespace Roo
       virtual bool has_value(const std::string& value) const;
       virtual bool has_value(const int value) const;
       virtual bool has_value(const float value) const;
+      virtual bool has_value(const double value) const;
 
       virtual void append(const sptr_ast_node& child);
       virtual sptr_ast_node_v& get_children();
@@ -250,25 +251,26 @@ namespace Roo
     {
       INT,
       LONG,
-      FLOAT
+      FLOAT,
+      DOUBLE
     };
 
     /*!
-     * @brief The only numeric type of Roo.
+     * @brief A numeric literal with native integer or floating-point storage.
      *
-     * Internally always represented as a float.
-     *
-     * FIXME: A better solution would be to have a class hierarchy here and
-     * wrap the actual native types and leave the static factory methods on
-     * this class, which would then be an abstract class.
+     * The numeric kind selects one payload: a 32-bit integer, a 64-bit integer,
+     * a single-precision float, or a double-precision float. Arithmetic promotes
+     * operands in the order INT, LONG, FLOAT, DOUBLE. Integer division with a
+     * fractional result produces DOUBLE.
      */
-    class Number : public Value<float>
+    class Number : public ASTNode
     {
       union
       {
         int i32val;
         long long i64val;
         float f32val;
+        double f64val;
       };
 
      public:
@@ -286,11 +288,15 @@ namespace Roo
       int int_value() const;
       long long long_value() const;
       float float_value() const;
+      double double_value() const;
 
       bool is_num_type(NumberType type) const;
 
       bool has_value(const int value) const override;
       bool has_value(const float value) const override;
+      bool has_value(const double value) const override;
+
+      bool operator==(const ASTNode& other) const override;
 
       std::shared_ptr<Number> operator+(const Number& other);
       std::shared_ptr<Number> operator-(const Number& other);

@@ -14,12 +14,12 @@ namespace Roo
   {
     if (args[0]->type == Value::Type::NIL) return Constant::NIL;
 
-    const float value = args[0]->num().get_float();
-    if (args[1]->type != Value::Type::NIL && value < args[1]->num().get_float())
+    const double value = args[0]->num().get_double();
+    if (args[1]->type != Value::Type::NIL && value < args[1]->num().get_double())
     {
       return args[1];
     }
-    if (args[2]->type != Value::Type::NIL && value > args[2]->num().get_float())
+    if (args[2]->type != Value::Type::NIL && value > args[2]->num().get_double())
     {
       return args[2];
     }
@@ -40,9 +40,9 @@ namespace Roo
       return args[0];
     }
 
-    const float value = std::get<const Value::Number>(args[0]->value).get_float();
-    float low = std::get<const Value::Number>(args[1]->value).get_float();
-    float high = std::get<const Value::Number>(args[2]->value).get_float();
+    const double value = std::get<const Value::Number>(args[0]->value).get_double();
+    double low = std::get<const Value::Number>(args[1]->value).get_double();
+    double high = std::get<const Value::Number>(args[2]->value).get_double();
 
     if (low < high)
     {
@@ -189,7 +189,7 @@ namespace Roo
 
   EXEC_BODY(MaxFunction, exec_max)
   {
-    float result_val = 0;
+    double result_val = 0;
     size_t result_index = args.size();
 
     for (size_t i = 0; i < args.size(); i++)
@@ -199,7 +199,7 @@ namespace Roo
         continue;
       }
 
-      float num = std::get<const Value::Number>(args[i]->value).get_float();
+      double num = std::get<const Value::Number>(args[i]->value).get_double();
       if (result_index == args.size() || num > result_val)
       {
         result_val = num;
@@ -222,7 +222,7 @@ namespace Roo
 
   EXEC_BODY(MinFunction, exec_min)
   {
-    float result_val = 0;
+    double result_val = 0;
     size_t result_index = args.size();
 
     for (size_t i = 0; i < args.size(); i++)
@@ -232,7 +232,7 @@ namespace Roo
         continue;
       }
 
-      float num = std::get<const Value::Number>(args[i]->value).get_float();
+      double num = std::get<const Value::Number>(args[i]->value).get_double();
       if (result_index == args.size() || num < result_val)
       {
         result_val = num;

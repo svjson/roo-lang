@@ -51,7 +51,8 @@ namespace Roo
     {
       INT,
       LONG,
-      FLOAT
+      FLOAT,
+      DOUBLE
     };
 
     struct Number
@@ -62,7 +63,8 @@ namespace Roo
       {
         int32_t int_value;
         int64_t long_value;
-        double float_value;
+        float float_value;
+        double double_value;
       };
 
       unsigned short get_unsigned_short() const;
@@ -103,6 +105,7 @@ namespace Roo
     static sptr_val number(int);
     static sptr_val number(long);
     static sptr_val number(long long);
+    static sptr_val number(float);
     static sptr_val number(double);
     static sptr_val number(const Value::Number&);
     static sptr_val string(const std::string&);
@@ -143,6 +146,7 @@ namespace Roo
 
     bool is_number(int) const;
     bool is_number(long) const;
+    bool is_number(float) const;
     bool is_number(double) const;
     bool is_string(const std::string&) const;
   };
@@ -160,6 +164,10 @@ namespace Roo
     return Value::number(value);
   }
   inline sptr_val number(long long value)
+  {
+    return Value::number(value);
+  }
+  inline sptr_val number(float value)
   {
     return Value::number(value);
   }

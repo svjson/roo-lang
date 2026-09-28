@@ -30,7 +30,7 @@ namespace Roo
   }
   sptr_val rtval_from(float v)
   {
-    return Value::number(static_cast<double>(v));
+    return Value::number(v);
   }
   sptr_val rtval_from(double v)
   {
@@ -148,7 +148,7 @@ namespace Roo
   }
   bool rtval_matches(const sptr_val& c, float v)
   {
-    return c && c->is_number(static_cast<double>(v));
+    return c && c->is_number(v);
   }
   bool rtval_matches(const sptr_val& c, double v)
   {

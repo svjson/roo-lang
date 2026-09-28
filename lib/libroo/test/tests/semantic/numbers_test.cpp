@@ -5,6 +5,46 @@
 #include <gtest/gtest.h>
 
 using Semantic_NumberTypes = RooTest::RuntimeTestFixture;
+
+TEST_F(Semantic_NumberTypes, decimal_literals_preserve_double_precision)
+{
+  EXPECT_EQ(runtime.eval("1.0000000001")->f64(), 1.0000000001);
+  EXPECT_EQ(runtime.eval("-1.0000000001")->f64(), -1.0000000001);
+  EXPECT_EQ(runtime.eval("(+ 1.0000000001 1)")->f64(), 2.0000000001);
+  EXPECT_EQ(runtime.eval("(nth [1.0000000001] 0)")->f64(), 1.0000000001);
+  EXPECT_EQ(runtime.eval("(:x {:x 1.0000000001})")->f64(), 1.0000000001);
+}
+
+TEST_F(Semantic_NumberTypes, evaluation_preserves_precision_through_ast_conversion)
+{
+  EXPECT_EQ(runtime.eval("(eval 1.0000000001)")->f64(), 1.0000000001);
+  EXPECT_EQ(runtime.eval("(eval (/ 1 3))")->f64(), 1.0 / 3.0);
+}
+
+TEST_F(Semantic_NumberTypes, single_and_double_precision_remain_distinct)
+{
+  using Roo::Value;
+  EXPECT_EQ(runtime.eval("1.0")->num().num_type, Value::NumberType::DOUBLE);
+  EXPECT_EQ(runtime.eval("(float 1.0)")->num().num_type, Value::NumberType::FLOAT);
+  EXPECT_EQ(runtime.eval("(+ (float 1.0) 2)")->num().num_type, Value::NumberType::FLOAT);
+  const auto mixed = runtime.eval("(+ (float 1.0) 1.0000000001)");
+  EXPECT_EQ(mixed->num().num_type, Value::NumberType::DOUBLE);
+  EXPECT_EQ(mixed->f64(), 2.0000000001);
+  EXPECT_EQ(runtime.eval("(/ (float 1) (float 3))")->f32(), 1.0f / 3.0f);
+  EXPECT_EQ(runtime.eval("(eval (float 1.25))")->num().num_type, Value::NumberType::FLOAT);
+  EXPECT_EQ(runtime.eval("(eval 1.25)")->num().num_type, Value::NumberType::DOUBLE);
+}
+
+TEST_F(Semantic_NumberTypes, comparisons_preserve_double_precision)
+{
+  EXPECT_EQ(runtime.eval("(= 1.0 1.0000000001)"), Roo::Constant::BOOL_FALSE);
+  EXPECT_EQ(runtime.eval("(< 1.0 1.0000000001)"), Roo::Constant::BOOL_TRUE);
+  EXPECT_EQ(runtime.eval("(<= 1.0000000001 1.0)"), Roo::Constant::BOOL_FALSE);
+  EXPECT_EQ(runtime.eval("(> 1.0000000001 1.0)"), Roo::Constant::BOOL_TRUE);
+  EXPECT_EQ(runtime.eval("(>= 1.0 1.0000000001)"), Roo::Constant::BOOL_FALSE);
+  EXPECT_EQ(runtime.eval("(between? 1.0000000001 1.0 1.0000000002)"),
+            Roo::Constant::BOOL_TRUE);
+}
 /*
  * ======================================================================
  * Number type semantics
@@ -43,19 +83,19 @@ TEST_F(Semantic_NumberTypes, plus_preserves_precision_beyond_float_range)
   EXPECT_EQ(result->i64(), 200000002);
 }
 
-TEST_F(Semantic_NumberTypes, plus_int_float_produces_float)
+TEST_F(Semantic_NumberTypes, plus_int_double_produces_double)
 {
   auto result = runtime.eval("(+ 1 1.5)");
 
-  EXPECT_EQ(num_of(result).num_type, Roo::Value::NumberType::FLOAT);
+  EXPECT_EQ(num_of(result).num_type, Roo::Value::NumberType::DOUBLE);
   EXPECT_DOUBLE_EQ(result->f64(), 2.5);
 }
 
-TEST_F(Semantic_NumberTypes, plus_float_float_produces_float)
+TEST_F(Semantic_NumberTypes, plus_double_double_produces_double)
 {
   auto result = runtime.eval("(+ 1.5 2.5)");
 
-  EXPECT_EQ(num_of(result).num_type, Roo::Value::NumberType::FLOAT);
+  EXPECT_EQ(num_of(result).num_type, Roo::Value::NumberType::DOUBLE);
   EXPECT_DOUBLE_EQ(result->f64(), 4.0);
 }
 
@@ -90,12 +130,12 @@ TEST_F(Semantic_NumberTypes, divide_exact_int_int_produces_int)
   EXPECT_EQ(result->i64(), 5);
 }
 
-TEST_F(Semantic_NumberTypes, divide_inexact_int_int_produces_float)
+TEST_F(Semantic_NumberTypes, divide_inexact_int_int_produces_double)
 {
   auto result = runtime.eval("(/ 10 3)");
 
-  // 10/3 is not a whole number, result must be float
-  EXPECT_EQ(num_of(result).num_type, Roo::Value::NumberType::FLOAT);
+  // 10/3 is not a whole number, result must be double
+  EXPECT_EQ(num_of(result).num_type, Roo::Value::NumberType::DOUBLE);
 }
 
 // -----------------------------------------------------------------------
@@ -110,10 +150,10 @@ TEST_F(Semantic_NumberTypes, plus_multiple_ints_stays_int)
   EXPECT_EQ(result->i64(), 10);
 }
 
-TEST_F(Semantic_NumberTypes, plus_multiple_with_one_float_becomes_float)
+TEST_F(Semantic_NumberTypes, plus_multiple_with_one_double_becomes_double)
 {
   auto result = runtime.eval("(+ 1 2 0.5 4)");
 
-  EXPECT_EQ(num_of(result).num_type, Roo::Value::NumberType::FLOAT);
+  EXPECT_EQ(num_of(result).num_type, Roo::Value::NumberType::DOUBLE);
   EXPECT_DOUBLE_EQ(result->f64(), 7.5);
 }

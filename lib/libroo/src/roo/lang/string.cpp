@@ -154,7 +154,7 @@ namespace Roo
     long integer_number(const sptr_val& value, const std::string& name)
     {
       const Value::Number& num = value->num();
-      if (num.num_type == Value::NumberType::FLOAT)
+      if (num.num_type != Value::NumberType::INT && num.num_type != Value::NumberType::LONG)
       {
         throw TypeError(name + " expects integer arguments.");
       }

@@ -1,11 +1,14 @@
-#include <roo/runtime/number.h>
-
 #include <cctype>
+#include <cerrno>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
+
+#include <roo/runtime/number.h>
 
 namespace Roo
 {
@@ -23,7 +26,7 @@ namespace Roo
         Value::Number{.num_type = Value::NumberType::LONG, .long_value = value});
     }
 
-    sptr_val float_to_integral_number(double value)
+    sptr_val floating_to_integral_number(double value)
     {
       if (!std::isfinite(value)) return Constant::NIL;
 
@@ -37,29 +40,28 @@ namespace Roo
       return integral_number(static_cast<std::int64_t>(value));
     }
 
-    sptr_val parse_float_string(const std::string& value)
+    template <typename T> sptr_val parse_floating_string(const std::string& value)
     {
-      try
-      {
-        size_t parsed = 0;
-        const float result = std::stof(value, &parsed);
-        while (parsed < value.size() &&
-               std::isspace(static_cast<unsigned char>(value[parsed])))
-        {
-          parsed++;
-        }
-        if (parsed != value.size() || !std::isfinite(result)) return Constant::NIL;
-        return Value::number(
-          Value::Number{.num_type = Value::NumberType::FLOAT, .float_value = result});
-      }
-      catch (const std::invalid_argument&)
+      char* end = nullptr;
+      errno = 0;
+      T result;
+      if constexpr (std::is_same_v<T, float>)
+        result = std::strtof(value.c_str(), &end);
+      else
+        result = std::strtod(value.c_str(), &end);
+      if (end == value.c_str() || !std::isfinite(result) ||
+          (errno == ERANGE && result == 0.0))
       {
         return Constant::NIL;
       }
-      catch (const std::out_of_range&)
+      size_t parsed = static_cast<size_t>(end - value.c_str());
+      while (parsed < value.size() &&
+             std::isspace(static_cast<unsigned char>(value[parsed])))
       {
-        return Constant::NIL;
+        parsed++;
       }
+      if (parsed != value.size()) return Constant::NIL;
+      return Value::number(result);
     }
 
     sptr_val parse_int_string(const std::string& value)
@@ -82,7 +84,7 @@ namespace Roo
         {
           float_parsed++;
         }
-        return float_parsed == value.size() ? float_to_integral_number(float_result)
+        return float_parsed == value.size() ? floating_to_integral_number(float_result)
                                             : Constant::NIL;
       }
       catch (const std::invalid_argument&)
@@ -116,7 +118,7 @@ namespace Roo
         return Constant::NIL;
       }
 
-      return parse_float_string(value);
+      return parse_floating_string<double>(value);
     }
 
     bool is_textual_number(const Value& value)
@@ -144,7 +146,9 @@ namespace Roo
       case Value::NumberType::LONG:
         return integral_number(number.long_value);
       case Value::NumberType::FLOAT:
-        return float_to_integral_number(number.float_value);
+        return floating_to_integral_number(number.float_value);
+      case Value::NumberType::DOUBLE:
+        return floating_to_integral_number(number.double_value);
       }
     }
     if (value->type == Value::Type::CHAR) return parse_int_string(character_text(*value));
@@ -157,11 +161,11 @@ namespace Roo
     if (value->type == Value::Type::NIL) return Constant::NIL;
     if (value->type == Value::Type::NUMBER)
     {
-      return Value::number(
-        Value::Number{.num_type = Value::NumberType::FLOAT, .float_value = value->num().get_float()});
+      return Value::number(value->num().get_float());
     }
-    if (value->type == Value::Type::CHAR) return parse_float_string(character_text(*value));
-    if (is_textual_number(*value)) return parse_float_string(value->str());
+    if (value->type == Value::Type::CHAR)
+      return parse_floating_string<float>(character_text(*value));
+    if (is_textual_number(*value)) return parse_floating_string<float>(value->str());
     return Constant::NIL;
   }
 

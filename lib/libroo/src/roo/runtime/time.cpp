@@ -20,6 +20,7 @@ namespace Roo::RuntimeTiming
       milliseconds = number.long_value;
       break;
     case Value::NumberType::FLOAT:
+    case Value::NumberType::DOUBLE:
       throw RooException(operation + " milliseconds must be an integer.");
     }
 

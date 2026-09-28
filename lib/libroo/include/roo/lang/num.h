@@ -181,12 +181,14 @@ namespace Roo
   FUNC(EvenPFunction, even)
 
   /*!
-   * @brief Convert a value to a floating point number.
+   * @brief Convert a value to a single-precision floating point number.
    * @since 0.1.0
    * @see roo/int
    * @see roo/number
    *
-   * Strings, keywords, symbols, and characters are parsed as numeric text.
+   * Numeric inputs are converted to native float precision. Strings, keywords,
+   * symbols, and characters are parsed directly at that precision. Text outside
+   * the finite float range, including underflow to zero, returns `nil`.
    * Values that cannot be converted return `nil`.
    *
    * Usage:
@@ -202,23 +204,23 @@ namespace Roo
    * | ----- | -------------------------- |
    * | value | The value to convert.      |
    *
-   * @return A floating point value, or `nil` when conversion is not possible.
+   * @return A single-precision FLOAT value, or `nil` when conversion is not possible.
    */
   FUNC(FloatFunction, to_float)
 
   /*!
-   * @brief Test whether one or more values are floating point numbers.
+   * @brief Test whether one or more values are single-precision numbers.
    * @since 0.1.0
    * @see roo/int?
    * @see roo/number?
    *
    * The predicate returns `true` only when every argument is represented as a
-   * floating point number. Integer numbers and values that could be converted
-   * to floats are not floating point numbers.
+   * single-precision FLOAT. DOUBLE values, integer numbers, and values that
+   * could be converted to floats do not satisfy this predicate.
    *
    * Usage:
    * @code
-   * (float? 1.0 2.5)
+   * (float? (float 1.0) (float 2.5))
    * => true
    *
    * (float? 1 2.0)
@@ -229,7 +231,7 @@ namespace Roo
    * | ---------- | ---------------------------- |
    * | numbers... | Values to test.              |
    *
-   * @return `true` when every argument is a floating point number; otherwise `false`.
+   * @return `true` when every argument is a FLOAT; otherwise `false`.
    */
   FUNC(FloatPFunction, floatp)
 
@@ -365,7 +367,7 @@ namespace Roo
    * @see roo/float
    *
    * Existing numbers are returned unchanged. Numeric text is returned as an
-   * integer when it is integer-shaped and as a float otherwise. Characters are
+   * integer when it is integer-shaped and as a double otherwise. Characters are
    * parsed as their one-character textual contents. Unsupported or malformed
    * values return `nil`.
    *

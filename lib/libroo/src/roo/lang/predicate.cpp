@@ -14,9 +14,9 @@ namespace Roo
 
   EXEC_BODY(BetweenPredicateFunction, exec_between)
   {
-    float num = std::get<const Value::Number>(args[0]->value).get_float();
-    float min = std::get<const Value::Number>(args[1]->value).get_float();
-    float max = std::get<const Value::Number>(args[2]->value).get_float();
+    const double num = std::get<const Value::Number>(args[0]->value).get_double();
+    const double min = std::get<const Value::Number>(args[1]->value).get_double();
+    const double max = std::get<const Value::Number>(args[2]->value).get_double();
 
     return num > min && num < max ? Constant::BOOL_TRUE : Constant::BOOL_FALSE;
   }
@@ -104,8 +104,7 @@ namespace Roo
 
   /** SeqablePFunction - roo/seqable? */
   FUNC_IMPL(SeqablePFunction,
-            SIG((FN_ARGS((&Type::ANY)),
-                 EXEC_DISPATCH(&SeqablePFunction::exec_seqable))))
+            SIG((FN_ARGS((&Type::ANY)), EXEC_DISPATCH(&SeqablePFunction::exec_seqable))))
 
   EXEC_BODY(SeqablePFunction, exec_seqable)
   {

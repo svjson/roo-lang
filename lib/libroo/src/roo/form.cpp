@@ -2,8 +2,11 @@
 #include "roo/form.h"
 
 #include <algorithm>
+#include <array>
+#include <charconv>
 #include <cmath>
 #include <iterator>
+#include <limits>
 #include <sstream>
 #include <stddef.h>
 #include <stdexcept>
@@ -130,6 +133,11 @@ namespace Roo::AST
   }
 
   bool ASTNode::has_value(const float) const
+  {
+    return false;
+  }
+
+  bool ASTNode::has_value(const double) const
   {
     return false;
   }
@@ -411,11 +419,10 @@ namespace Roo::AST
    * Number
    */
   Number::Number(int value)
-    : Value(Form::NUMBER, static_cast<float>(value))
+    : ASTNode(Form::NUMBER)
     , i32val(value)
     , num_type(NumberType::INT)
   {
-    i32val = value;
   }
 
   Number::Number(unsigned int value)
@@ -429,28 +436,28 @@ namespace Roo::AST
   }
 
   Number::Number(float value)
-    : Value(Form::NUMBER, value)
+    : ASTNode(Form::NUMBER)
     , f32val(value)
     , num_type(NumberType::FLOAT)
   {
   }
 
   Number::Number(double value)
-    : Value(Form::NUMBER, value)
-    , f32val(value)
-    , num_type(NumberType::FLOAT)
+    : ASTNode(Form::NUMBER)
+    , f64val(value)
+    , num_type(NumberType::DOUBLE)
   {
   }
 
   Number::Number(long value)
-    : Value(Form::NUMBER, value)
+    : ASTNode(Form::NUMBER)
     , i64val(value)
     , num_type(NumberType::LONG)
   {
   }
 
   Number::Number(long long value)
-    : Value(Form::NUMBER, static_cast<float>(value))
+    : ASTNode(Form::NUMBER)
     , i64val(value)
     , num_type(NumberType::LONG)
   {
@@ -471,9 +478,11 @@ namespace Roo::AST
       return static_cast<int>(i64val);
     case NumberType::FLOAT:
       return static_cast<int>(f32val);
+    case NumberType::DOUBLE:
+      return static_cast<int>(f64val);
     }
 
-    return static_cast<int>(value);
+    throw TypeError("Invalid AST number kind");
   }
 
   float Number::float_value() const
@@ -486,9 +495,28 @@ namespace Roo::AST
       return static_cast<float>(i64val);
     case NumberType::FLOAT:
       return f32val;
+    case NumberType::DOUBLE:
+      return static_cast<float>(f64val);
     }
 
-    return value;
+    throw TypeError("Invalid AST number kind");
+  }
+
+  double Number::double_value() const
+  {
+    switch (num_type)
+    {
+    case NumberType::INT:
+      return static_cast<double>(i32val);
+    case NumberType::LONG:
+      return static_cast<double>(i64val);
+    case NumberType::FLOAT:
+      return f32val;
+    case NumberType::DOUBLE:
+      return f64val;
+    }
+
+    throw TypeError("Invalid AST number kind");
   }
 
   long long Number::long_value() const
@@ -501,77 +529,118 @@ namespace Roo::AST
       return i64val;
     case NumberType::FLOAT:
       return static_cast<long long>(f32val);
+    case NumberType::DOUBLE:
+      return static_cast<long long>(f64val);
     }
 
-    return static_cast<long long>(value);
+    throw TypeError("Invalid AST number kind");
   }
 
   std::shared_ptr<Number> Number::operator+(const Number& other)
   {
-    if (num_type == NumberType::INT && other.num_type == NumberType::INT)
-    {
-      return make(static_cast<int>(value + other.value));
-    }
-
-    return make(value + other.value);
+    if (num_type == NumberType::DOUBLE || other.num_type == NumberType::DOUBLE)
+      return make(double_value() + other.double_value());
+    if (num_type == NumberType::FLOAT || other.num_type == NumberType::FLOAT)
+      return make(float_value() + other.float_value());
+    if (num_type == NumberType::LONG || other.num_type == NumberType::LONG)
+      return make(long_value() + other.long_value());
+    return make(i32val + other.i32val);
   }
 
   std::shared_ptr<Number> Number::operator-(const Number& other)
   {
-    if (num_type == NumberType::INT && other.num_type == NumberType::INT)
-    {
-      return make(static_cast<int>(value - other.value));
-    }
-
-    return make(value - other.value);
+    if (num_type == NumberType::DOUBLE || other.num_type == NumberType::DOUBLE)
+      return make(double_value() - other.double_value());
+    if (num_type == NumberType::FLOAT || other.num_type == NumberType::FLOAT)
+      return make(float_value() - other.float_value());
+    if (num_type == NumberType::LONG || other.num_type == NumberType::LONG)
+      return make(long_value() - other.long_value());
+    return make(i32val - other.i32val);
   }
 
   std::shared_ptr<Number> Number::operator*(const Number& other)
   {
-    if (num_type == NumberType::INT && other.num_type == NumberType::INT)
-    {
-      return make(static_cast<int>(value * other.value));
-    }
-
-    return make(value * other.value);
+    if (num_type == NumberType::DOUBLE || other.num_type == NumberType::DOUBLE)
+      return make(double_value() * other.double_value());
+    if (num_type == NumberType::FLOAT || other.num_type == NumberType::FLOAT)
+      return make(float_value() * other.float_value());
+    if (num_type == NumberType::LONG || other.num_type == NumberType::LONG)
+      return make(long_value() * other.long_value());
+    return make(i32val * other.i32val);
   }
 
   std::shared_ptr<Number> Number::operator/(const Number& other)
   {
-    int int_result = value / other.value;
-    float float_result = value / other.value;
-    if (int_result == float_result)
+    if (num_type == NumberType::DOUBLE || other.num_type == NumberType::DOUBLE)
+      return make(double_value() / other.double_value());
+    if (num_type == NumberType::FLOAT || other.num_type == NumberType::FLOAT)
+      return make(float_value() / other.float_value());
+    const long long dividend = long_value();
+    const long long divisor = other.long_value();
+    if (divisor != 0 &&
+        !(dividend == std::numeric_limits<long long>::min() && divisor == -1) &&
+        dividend % divisor == 0)
     {
-      return make(int_result);
+      const long long quotient = dividend / divisor;
+      if (num_type == NumberType::INT && other.num_type == NumberType::INT &&
+          quotient <= std::numeric_limits<int>::max())
+      {
+        return make(static_cast<int>(quotient));
+      }
+      return make(quotient);
     }
-    return make(float_result);
+    return make(double_value() / other.double_value());
   }
 
   std::shared_ptr<Number> Number::flip_sign()
   {
-    float flipped = -value;
-
     switch (num_type)
     {
     case NumberType::INT:
-      return Number::make(static_cast<int>(flipped));
+      if (i32val == std::numeric_limits<int>::min())
+        return Number::make(-static_cast<long long>(i32val));
+      return Number::make(-i32val);
     case NumberType::FLOAT:
-      return Number::make(flipped);
+      return Number::make(-f32val);
+    case NumberType::DOUBLE:
+      return Number::make(-f64val);
     case NumberType::LONG:
-      return Number::make(static_cast<long long>(flipped));
+      if (i64val == std::numeric_limits<long long>::min())
+        return Number::make(-static_cast<double>(i64val));
+      return Number::make(-i64val);
     }
-
-    return Number::make(flipped);
+    throw TypeError("Invalid AST number kind");
   }
 
   bool Number::has_value(const int value) const
   {
-    return this->value == value;
+    return *this == Number(value);
   }
 
   bool Number::has_value(const float value) const
   {
-    return this->value == value;
+    return *this == Number(value);
+  }
+
+  bool Number::has_value(const double value) const
+  {
+    return *this == Number(value);
+  }
+
+  bool Number::operator==(const ASTNode& other) const
+  {
+    if (other.get_type() != Form::NUMBER) return false;
+    const auto& number = other.as<Number>();
+    const bool integral = num_type == NumberType::INT || num_type == NumberType::LONG;
+    const bool other_integral =
+      number.num_type == NumberType::INT || number.num_type == NumberType::LONG;
+    if (integral && other_integral) return long_value() == number.long_value();
+    if (!integral && !other_integral) return double_value() == number.double_value();
+
+    const double floating = integral ? number.double_value() : double_value();
+    const long long integer = integral ? long_value() : number.long_value();
+    return std::isfinite(floating) && floating >= -0x1p63 && floating < 0x1p63 &&
+           std::trunc(floating) == floating && static_cast<long long>(floating) == integer;
   }
 
   std::string Number::to_string(int) const
@@ -583,10 +652,30 @@ namespace Roo::AST
     case NumberType::LONG:
       return std::to_string(i64val);
     case NumberType::FLOAT:
-      return std::to_string(f32val);
+    case NumberType::DOUBLE:
+    {
+      std::array<char,
+                 std::numeric_limits<double>::max_exponent10 -
+                   std::numeric_limits<double>::min_exponent10 +
+                   std::numeric_limits<double>::max_digits10 + 4>
+        buffer;
+      const auto result = num_type == NumberType::FLOAT
+                            ? std::to_chars(buffer.data(),
+                                            buffer.data() + buffer.size(),
+                                            f32val,
+                                            std::chars_format::fixed)
+                            : std::to_chars(buffer.data(),
+                                            buffer.data() + buffer.size(),
+                                            f64val,
+                                            std::chars_format::fixed);
+      if (result.ec != std::errc{}) throw TypeError("Cannot format AST number");
+      std::string text(buffer.data(), result.ptr);
+      if (std::isfinite(double_value()) && text.find('.') == std::string::npos) text += ".0";
+      return text;
+    }
     }
 
-    return std::to_string(value);
+    throw TypeError("Invalid AST number kind");
   }
 
   std::shared_ptr<Number> Number::make(int value)
@@ -638,7 +727,14 @@ namespace Roo::AST
       }
       else
       {
-        return Number::make(stof(str_value));
+        double parsed;
+        const auto result = std::from_chars(str_value.data(),
+                                            str_value.data() + str_value.size(),
+                                            parsed,
+                                            std::chars_format::fixed);
+        if (result.ec != std::errc{} || result.ptr != str_value.data() + str_value.size())
+          throw TypeError("Not a valid number: \"" + str_value + "\"");
+        return Number::make(parsed);
       }
     }
     catch (std::runtime_error& error)
@@ -664,7 +760,7 @@ namespace Roo::AST
         }
         return pool.number(stoi(str_value));
       }
-      return Number::make(stof(str_value));
+      return Number::make(str_value);
     }
     catch (std::runtime_error& error)
     {
@@ -1207,6 +1303,5 @@ namespace Roo::AST
   template class Value<std::string>;
   template class Value<bool>;
   template class Value<char>;
-  template class Value<float>;
 
 } // namespace Roo::AST

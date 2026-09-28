@@ -1,4 +1,8 @@
 
+#include <cmath>
+#include <limits>
+#include <type_traits>
+
 #include <roo/runtime/pool.h>
 #include <roo/runtime/value.h>
 
@@ -58,4 +62,91 @@ TEST(ValueFactory, root_namespace_forwards_to_value_factories)
 
   Roo::sptr_val_v entries{Roo::keyword("name"), Roo::string("Gonzo")};
   EXPECT_EQ(*Roo::map(entries), *Roo::Value::map(entries));
+}
+
+TEST(ValueFactory, floating_factories_preserve_native_kinds)
+{
+  using Roo::Value;
+  static_assert(std::is_same_v<decltype(Value::Number::float_value), float>);
+  static_assert(std::is_same_v<decltype(Value::Number::double_value), double>);
+  EXPECT_EQ(Value::number(1.0f)->num().num_type, Value::NumberType::FLOAT);
+  EXPECT_EQ(Value::number(1.0)->num().num_type, Value::NumberType::DOUBLE);
+  EXPECT_EQ(Roo::number(1.0f)->num().num_type, Value::NumberType::FLOAT);
+  EXPECT_EQ(Roo::number(1.0)->num().num_type, Value::NumberType::DOUBLE);
+  EXPECT_TRUE(std::signbit(Value::number(-0.0f)->f32()));
+  EXPECT_TRUE(std::signbit(Value::number(-0.0)->f64()));
+  EXPECT_TRUE(Value::number(1.0f)->is_number(1.0f));
+  EXPECT_FALSE(Value::number(1.0f)->is_number(1.0));
+  EXPECT_TRUE(Value::number(1.0)->is_number(1.0));
+  EXPECT_FALSE(Value::number(1.0)->is_number(1.0f));
+}
+
+TEST(ValueNumber, accessors_convert_directly_to_the_requested_type)
+{
+  using Roo::Value;
+  const auto large = Value::number((1LL << 62) + (1LL << 38) + 1);
+  EXPECT_EQ(large->f32(), 0x1.000002p62f);
+  EXPECT_EQ(Value::number(4294967297LL)->f32(), 4294967296.0f);
+  EXPECT_EQ(Value::number(1.0000001f)->f64(), static_cast<double>(1.0000001f));
+  EXPECT_EQ(Value::number(1.0000000001)->f32(), 1.0f);
+  EXPECT_EQ(Value::number(1.0000000001)->f64(), 1.0000000001);
+  for (auto number : {Value::number(12.75f), Value::number(12.75)})
+  {
+    EXPECT_EQ(number->num().get_int(), 12);
+    EXPECT_EQ(number->num().get_long(), 12L);
+    EXPECT_EQ(number->num().get_unsigned_short(), 12);
+  }
+}
+
+TEST(ValueNumber, arithmetic_promotes_native_numeric_kinds)
+{
+  using Roo::Value;
+  const auto left = {Value::number(6),
+                     Value::number(6LL),
+                     Value::number(6.0f),
+                     Value::number(6.0)};
+  const auto right = {Value::number(2),
+                      Value::number(2LL),
+                      Value::number(2.0f),
+                      Value::number(2.0)};
+  for (const auto& lhs : left)
+  {
+    for (const auto& rhs : right)
+    {
+      const auto& a = lhs->num();
+      const auto& b = rhs->num();
+      const auto kind = a.num_type > b.num_type ? a.num_type : b.num_type;
+      SCOPED_TRACE(::testing::Message()
+                   << static_cast<int>(a.num_type) << ", " << static_cast<int>(b.num_type));
+      const auto sum = a + b;
+      const auto difference = a - b;
+      const auto product = a * b;
+      const auto quotient = a / b;
+      EXPECT_EQ(sum.num_type, kind);
+      EXPECT_EQ(difference.num_type, kind);
+      EXPECT_EQ(product.num_type, kind);
+      EXPECT_EQ(quotient.num_type, kind);
+      EXPECT_EQ(sum.get_double(), 8.0);
+      EXPECT_EQ(difference.get_double(), 4.0);
+      EXPECT_EQ(product.get_double(), 12.0);
+      EXPECT_EQ(quotient.get_double(), 3.0);
+    }
+  }
+  const auto third = Value::number(1)->num() / Value::number(3)->num();
+  EXPECT_EQ(third.num_type, Value::NumberType::DOUBLE);
+  EXPECT_EQ(third.double_value, 1.0 / 3.0);
+}
+
+TEST(ValueNumber, equality_does_not_narrow_payloads)
+{
+  using Roo::Value;
+  EXPECT_EQ(*Value::number(42.0f), *Value::number(42.0));
+  EXPECT_EQ(*Value::number(42), *Value::number(42.0));
+  EXPECT_NE(*Value::number(1.0f), *Value::number(1.0000000001));
+  EXPECT_NE(*Value::number(1.0000000001), *Value::number(1.0f));
+  EXPECT_NE(*Value::number(9007199254740993LL), *Value::number(9007199254740992LL));
+  EXPECT_NE(*Value::number(9007199254740993LL), *Value::number(9007199254740992.0));
+  EXPECT_NE(*Value::number(0x1p63), *Value::number(std::numeric_limits<long long>::max()));
+  const auto nan = Value::number(std::numeric_limits<double>::quiet_NaN());
+  EXPECT_FALSE(*nan == *nan);
 }

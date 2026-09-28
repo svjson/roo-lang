@@ -3,8 +3,8 @@
 #include <memory>
 #include <vector>
 
-#include <roo/host/std_adapter.h>
 #include <roo/exception.h>
+#include <roo/host/std_adapter.h>
 #include <roo/runtime/seq.h>
 #include <roo/runtime/value.h>
 
@@ -43,6 +43,12 @@ TEST(RuntimeSeq, checked_sequence_index_accepts_fixed_width_integers)
 TEST(RuntimeSeq, checked_sequence_index_rejects_fractional_values)
 {
   EXPECT_THROW(Roo::checked_sequence_index(*Roo::Value::number(1.5), "index"),
+               Roo::TypeError);
+  EXPECT_THROW(Roo::checked_sequence_index(*Roo::Value::number(1.5f), "index"),
+               Roo::TypeError);
+  EXPECT_THROW(Roo::checked_sequence_index(*Roo::Value::number(1.0f), "index"),
+               Roo::TypeError);
+  EXPECT_THROW(Roo::checked_sequence_index(*Roo::Value::number(1.0), "index"),
                Roo::TypeError);
 }
 
