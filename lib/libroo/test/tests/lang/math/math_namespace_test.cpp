@@ -20,14 +20,32 @@ TEST_F(MathNamespace, can_be_required_with_alias_without_file_system)
 TEST_F(MathNamespace, cannot_be_modified_from_roo)
 {
   EXPECT_THROW(runtime.eval("(ns roo.math) (def x 1)"), Roo::NamespaceException);
+  EXPECT_THROW(runtime.eval("(ns roo.math) (def PI 3)"), Roo::NamespaceException);
 }
 
-TEST_F(MathNamespace, trigonometry_is_not_in_the_root_namespace)
+TEST_F(MathNamespace, exposes_pi_and_angle_conversions_through_an_alias)
+{
+  auto& bare_runtime = use_bare_runtime();
+  const auto result = bare_runtime.eval(R"(
+    (ns my-app.core (:require [roo.math :as math]))
+    [math/PI (math/degrees->radians 180) (math/radians->degrees math/PI)]
+  )");
+  const auto& entries = result->elements();
+  ASSERT_EQ(entries.size(), 3);
+  EXPECT_EQ(entries[0]->num().num_type, Roo::Value::NumberType::DOUBLE);
+  EXPECT_DOUBLE_EQ(entries[0]->f64(), 3.141592653589793);
+  EXPECT_DOUBLE_EQ(entries[1]->f64(), entries[0]->f64());
+  EXPECT_DOUBLE_EQ(entries[2]->f64(), 180.0);
+}
+
+TEST_F(MathNamespace, math_symbols_are_not_in_the_root_namespace)
 {
   const auto root = Roo::make_language_namespace();
 
-  EXPECT_FALSE(root.has("sin"));
-  EXPECT_FALSE(root.has("cos"));
-  EXPECT_FALSE(runtime.get_current_namespace().has("sin"));
-  EXPECT_FALSE(runtime.get_current_namespace().has("cos"));
+  for (const char* name : {"PI", "cos", "degrees->radians", "radians->degrees", "sin"})
+  {
+    SCOPED_TRACE(name);
+    EXPECT_FALSE(root.has(name));
+    EXPECT_FALSE(runtime.get_current_namespace().has(name));
+  }
 }

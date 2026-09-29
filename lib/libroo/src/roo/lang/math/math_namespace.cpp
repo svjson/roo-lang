@@ -1,8 +1,10 @@
 #include "roo/lang/math/math_namespace.h"
 
 #include <map>
+#include <numbers>
 #include <string>
 
+#include <roo/lang/math/angle.h>
 #include <roo/lang/math/trig.h>
 #include <roo/runtime/value.h>
 
@@ -11,7 +13,10 @@ namespace Roo
   Namespace make_math_namespace()
   {
     std::map<std::string, sptr_val> symbols;
+    symbols.emplace("PI", Value::number(std::numbers::pi));
     symbols.emplace("cos", CosFunction::make());
+    symbols.emplace("degrees->radians", DegreesToRadiansFunction::make());
+    symbols.emplace("radians->degrees", RadiansToDegreesFunction::make());
     symbols.emplace("sin", SinFunction::make());
 
     return Namespace::make_lang("roo.math", std::move(symbols));
