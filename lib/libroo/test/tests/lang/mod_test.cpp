@@ -18,11 +18,14 @@ TEST_F(ModulusFunction, integer_result_has_divisor_sign)
   EXPECT_EQ(runtime.eval("(mod 6 -3)")->i64(), 0);
 }
 
-TEST_F(ModulusFunction, fractional_operands_produce_double_results)
+TEST_F(ModulusFunction, double_operands_produce_double_results)
 {
-  auto fractional_dividend = runtime.eval("(mod -5.5 2)");
-  auto fractional_divisor = runtime.eval("(mod 5 -2.0)");
-  auto exact_multiple = runtime.eval("(mod 6.0 -3)");
+  runtime.get_current_namespace().store("dividend", Roo::Value::number(-5.5));
+  runtime.get_current_namespace().store("divisor", Roo::Value::number(-2.0));
+  runtime.get_current_namespace().store("multiple", Roo::Value::number(6.0));
+  auto fractional_dividend = runtime.eval("(mod dividend 2)");
+  auto fractional_divisor = runtime.eval("(mod 5 divisor)");
+  auto exact_multiple = runtime.eval("(mod multiple -3)");
 
   EXPECT_EQ(fractional_dividend->num().num_type, Roo::Value::NumberType::DOUBLE);
   EXPECT_DOUBLE_EQ(fractional_dividend->num().get_double(), 0.5);
@@ -45,7 +48,8 @@ TEST_F(ModulusFunction, single_precision_operands_produce_single_precision_resul
 
 TEST_F(ModulusFunction, floating_rounding_keeps_result_below_divisor)
 {
-  const double result = runtime.eval("(mod -0.0000000000000001 2.5)")->num().get_double();
+  runtime.get_current_namespace().store("tiny", Roo::Value::number(-1.0e-16));
+  const double result = runtime.eval("(mod tiny 2.5)")->num().get_double();
   EXPECT_GT(result, 0.0);
   EXPECT_LT(result, 2.5);
 }

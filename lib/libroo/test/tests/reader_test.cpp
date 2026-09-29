@@ -8,6 +8,21 @@
 using namespace Roo;
 using namespace Roo::AST;
 
+TEST(Reader, selects_decimal_precision_for_both_read_paths)
+{
+  Reader reader;
+  Pool pool;
+  for (const auto& forms : {reader.read_sexps("0.4000 1.0000000001"),
+                            reader.read_sexps_for_evaluation("0.4000 1.0000000001", pool)})
+  {
+    ASSERT_EQ(forms.size(), 2);
+    EXPECT_EQ(forms[0]->as<Number>().num_type, NumberType::FLOAT);
+    EXPECT_EQ(forms[0]->as<Number>().float_value(), 0.4f);
+    EXPECT_EQ(forms[1]->as<Number>().num_type, NumberType::DOUBLE);
+    EXPECT_EQ(forms[1]->as<Number>().double_value(), 1.0000000001);
+  }
+}
+
 TEST(Reader, reads_formatted_double_precision_numbers)
 {
   Reader reader;

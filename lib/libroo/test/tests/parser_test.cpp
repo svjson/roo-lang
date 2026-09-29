@@ -222,8 +222,10 @@ TEST(Parser, parse_positive_float_numbers)
 
   ASSERT_EQ(*vector.get_children().at(0), Roo::AST::Number(1.0f));
   ASSERT_EQ(*vector.get_children().at(1), Roo::AST::Number(45.0f));
-  ASSERT_EQ(*vector.get_children().at(2), Roo::AST::Number(1.113));
-  ASSERT_EQ(*vector.get_children().at(3), Roo::AST::Number(1000.984));
+  ASSERT_EQ(*vector.get_children().at(2), Roo::AST::Number(1.113f));
+  ASSERT_EQ(*vector.get_children().at(3), Roo::AST::Number(1000.984f));
+  for (const auto& child : vector.get_children())
+    EXPECT_EQ(child->as<Roo::AST::Number>().num_type, Roo::AST::NumberType::FLOAT);
 }
 
 TEST(Parser, discard__list_form)

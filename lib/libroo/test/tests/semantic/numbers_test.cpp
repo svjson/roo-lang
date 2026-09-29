@@ -8,10 +8,35 @@
 
 using Semantic_NumberTypes = RooTest::RuntimeTestFixture;
 
+TEST_F(Semantic_NumberTypes, decimal_literals_choose_precision)
+{
+  runtime.get_current_namespace().store("double-fraction", Roo::Value::number(0.4));
+  EXPECT_EQ(runtime.eval("0.4")->num().num_type, Roo::Value::NumberType::FLOAT);
+  EXPECT_EQ(runtime.eval("0.4")->f32(), 0.4f);
+  EXPECT_EQ(runtime.eval("1.0000000001")->num().num_type, Roo::Value::NumberType::DOUBLE);
+  EXPECT_EQ(runtime.eval("1.0000000001")->f64(), 1.0000000001);
+  EXPECT_EQ(runtime.eval("(eval 0.4)")->num().num_type, Roo::Value::NumberType::FLOAT);
+  EXPECT_EQ(runtime.eval("(= 0.4 (float 0.4))"), Roo::Constant::BOOL_TRUE);
+  EXPECT_EQ(runtime.eval("(= (float 0.4) 0.4000)"), Roo::Constant::BOOL_TRUE);
+  EXPECT_EQ(runtime.eval("(= {:x 0.4} {:x (float 0.4)})"), Roo::Constant::BOOL_TRUE);
+  EXPECT_EQ(runtime.eval("(= 1.0000000001 (float 1.0000000001))"),
+            Roo::Constant::BOOL_FALSE);
+  EXPECT_EQ(runtime.eval("(= double-fraction 0.4)"), Roo::Constant::BOOL_FALSE);
+}
+
 TEST_F(Semantic_NumberTypes, zero_compares_equal_across_numeric_kinds_and_signs)
 {
   runtime.get_current_namespace().store("long-zero", Roo::Value::number(0LL));
-  const char* zeros[] = {"0", "long-zero", "0.0", "-0.0", "(float 0)", "(float -0.0)"};
+  runtime.get_current_namespace().store("double-zero", Roo::Value::number(0.0));
+  runtime.get_current_namespace().store("negative-double-zero", Roo::Value::number(-0.0));
+  const char* zeros[] = {"0",
+                         "long-zero",
+                         "double-zero",
+                         "negative-double-zero",
+                         "0.0",
+                         "-0.0",
+                         "(float 0)",
+                         "(float -0.0)"};
 
   for (const char* left : zeros)
   {
@@ -28,9 +53,11 @@ TEST_F(Semantic_NumberTypes, exact_whole_numbers_compare_equal_across_numeric_ki
 {
   runtime.get_current_namespace().store("long-positive", Roo::Value::number(42LL));
   runtime.get_current_namespace().store("long-negative", Roo::Value::number(-42LL));
-  const char* representations[][4] = {
-    {"42", "long-positive", "42.0", "(float 42)"},
-    {"-42", "long-negative", "-42.0", "(float -42)"},
+  runtime.get_current_namespace().store("double-positive", Roo::Value::number(42.0));
+  runtime.get_current_namespace().store("double-negative", Roo::Value::number(-42.0));
+  const char* representations[][5] = {
+    {"42", "long-positive", "double-positive", "42.0", "(float 42)"},
+    {"-42", "long-negative", "double-negative", "-42.0", "(float -42)"},
   };
 
   for (const auto& equivalents : representations)
@@ -85,7 +112,7 @@ TEST_F(Semantic_NumberTypes, evaluation_preserves_precision_through_ast_conversi
 TEST_F(Semantic_NumberTypes, single_and_double_precision_remain_distinct)
 {
   using Roo::Value;
-  EXPECT_EQ(runtime.eval("1.0")->num().num_type, Value::NumberType::DOUBLE);
+  EXPECT_EQ(runtime.eval("1.0000000001")->num().num_type, Value::NumberType::DOUBLE);
   EXPECT_EQ(runtime.eval("(float 1.0)")->num().num_type, Value::NumberType::FLOAT);
   EXPECT_EQ(runtime.eval("(+ (float 1.0) 2)")->num().num_type, Value::NumberType::FLOAT);
   const auto mixed = runtime.eval("(+ (float 1.0) 1.0000000001)");
@@ -93,7 +120,7 @@ TEST_F(Semantic_NumberTypes, single_and_double_precision_remain_distinct)
   EXPECT_EQ(mixed->f64(), 2.0000000001);
   EXPECT_EQ(runtime.eval("(/ (float 1) (float 3))")->f32(), 1.0f / 3.0f);
   EXPECT_EQ(runtime.eval("(eval (float 1.25))")->num().num_type, Value::NumberType::FLOAT);
-  EXPECT_EQ(runtime.eval("(eval 1.25)")->num().num_type, Value::NumberType::DOUBLE);
+  EXPECT_EQ(runtime.eval("(eval 1.25)")->num().num_type, Value::NumberType::FLOAT);
 }
 
 TEST_F(Semantic_NumberTypes, comparisons_preserve_double_precision)
@@ -146,7 +173,8 @@ TEST_F(Semantic_NumberTypes, plus_preserves_precision_beyond_float_range)
 
 TEST_F(Semantic_NumberTypes, plus_int_double_produces_double)
 {
-  auto result = runtime.eval("(+ 1 1.5)");
+  runtime.get_current_namespace().store("double-input", Roo::Value::number(1.5));
+  auto result = runtime.eval("(+ 1 double-input)");
 
   EXPECT_EQ(num_of(result).num_type, Roo::Value::NumberType::DOUBLE);
   EXPECT_DOUBLE_EQ(result->f64(), 2.5);
@@ -154,7 +182,9 @@ TEST_F(Semantic_NumberTypes, plus_int_double_produces_double)
 
 TEST_F(Semantic_NumberTypes, plus_double_double_produces_double)
 {
-  auto result = runtime.eval("(+ 1.5 2.5)");
+  runtime.get_current_namespace().store("left", Roo::Value::number(1.5));
+  runtime.get_current_namespace().store("right", Roo::Value::number(2.5));
+  auto result = runtime.eval("(+ left right)");
 
   EXPECT_EQ(num_of(result).num_type, Roo::Value::NumberType::DOUBLE);
   EXPECT_DOUBLE_EQ(result->f64(), 4.0);
@@ -213,7 +243,8 @@ TEST_F(Semantic_NumberTypes, plus_multiple_ints_stays_int)
 
 TEST_F(Semantic_NumberTypes, plus_multiple_with_one_double_becomes_double)
 {
-  auto result = runtime.eval("(+ 1 2 0.5 4)");
+  runtime.get_current_namespace().store("double-input", Roo::Value::number(0.5));
+  auto result = runtime.eval("(+ 1 2 double-input 4)");
 
   EXPECT_EQ(num_of(result).num_type, Roo::Value::NumberType::DOUBLE);
   EXPECT_DOUBLE_EQ(result->f64(), 7.5);

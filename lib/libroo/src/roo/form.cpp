@@ -5,11 +5,13 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
 #include <iterator>
 #include <limits>
 #include <sstream>
 #include <stddef.h>
 #include <stdexcept>
+#include <string_view>
 
 #include <roo/benchmark/counters.h>
 #include <roo/exception.h>
@@ -713,6 +715,55 @@ namespace Roo::AST
     return std::make_shared<Number>(value);
   }
 
+  namespace
+  {
+    // Compare decimal digits and scale without rounding the literal through double.
+    bool float_fits_literal(float number, std::string_view literal)
+    {
+      if (literal.front() == '-') literal.remove_prefix(1);
+      const auto first = literal.find_first_not_of("0.");
+      if (first == std::string_view::npos) return number == 0.0f;
+
+      std::array<char, std::numeric_limits<float>::max_digits10 + 8> buffer;
+      const auto formatted = std::to_chars(buffer.data(),
+                                           buffer.data() + buffer.size(),
+                                           number,
+                                           std::chars_format::scientific);
+      if (formatted.ec != std::errc{}) throw TypeError("Cannot format numeric literal");
+      std::string_view decimal(buffer.data(), formatted.ptr - buffer.data());
+      if (decimal.front() == '-') decimal.remove_prefix(1);
+      const auto exponent_start = decimal.find('e');
+      auto exponent_text = decimal.substr(exponent_start + 1);
+      if (exponent_text.front() == '+') exponent_text.remove_prefix(1);
+      int exponent;
+      const auto parsed = std::from_chars(exponent_text.data(),
+                                          exponent_text.data() + exponent_text.size(),
+                                          exponent);
+      if (parsed.ec != std::errc{} ||
+          parsed.ptr != exponent_text.data() + exponent_text.size())
+        throw TypeError("Cannot format numeric literal");
+
+      const auto point = literal.find('.');
+      const auto literal_exponent = point > first
+                                      ? static_cast<std::ptrdiff_t>(point - first - 1)
+                                      : -static_cast<std::ptrdiff_t>(first - point);
+      if (literal_exponent != exponent) return false;
+
+      const auto last = literal.find_last_not_of("0.");
+      auto digits = literal.substr(first, last - first + 1);
+      auto significand = decimal.substr(0, exponent_start);
+      while (!digits.empty() && !significand.empty())
+      {
+        if (digits.front() == '.') digits.remove_prefix(1);
+        if (significand.front() == '.') significand.remove_prefix(1);
+        if (digits.front() != significand.front()) return false;
+        digits.remove_prefix(1);
+        significand.remove_prefix(1);
+      }
+      return digits.empty() && significand.empty();
+    }
+  } // namespace
+
   std::shared_ptr<Number> Number::make(const std::string& str_value)
   {
     try
@@ -727,6 +778,16 @@ namespace Roo::AST
       }
       else
       {
+        float single;
+        const auto single_result = std::from_chars(str_value.data(),
+                                                   str_value.data() + str_value.size(),
+                                                   single,
+                                                   std::chars_format::fixed);
+        if (single_result.ec == std::errc{} &&
+            single_result.ptr == str_value.data() + str_value.size() &&
+            float_fits_literal(single, str_value))
+          return Number::make(single);
+
         double parsed;
         const auto result = std::from_chars(str_value.data(),
                                             str_value.data() + str_value.size(),

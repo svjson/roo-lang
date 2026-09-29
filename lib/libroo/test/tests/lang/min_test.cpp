@@ -31,7 +31,7 @@ TEST_F(MinFunction, all_nil_returns_nil)
 
 TEST_F(MinFunction, compares_at_double_precision)
 {
-  const auto result = runtime.eval("(min 1.0000000001 1.0)");
+  const auto result = runtime.eval("(min 1.0000000002 1.0000000001)");
   EXPECT_EQ(result->num().num_type, Roo::Value::NumberType::DOUBLE);
-  EXPECT_EQ(result->f64(), 1.0);
+  EXPECT_EQ(result->f64(), 1.0000000001);
 }

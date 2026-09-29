@@ -46,7 +46,7 @@ TEST_F(ClampFunction, clamp_allows_nil_bounds)
 
 TEST_F(ClampFunction, compares_at_double_precision)
 {
-  const auto result = runtime.eval("(clamp 1.0000000001 0 1.0)");
+  const auto result = runtime.eval("(clamp 1.0000000002 0 1.0000000001)");
   EXPECT_EQ(result->num().num_type, Roo::Value::NumberType::DOUBLE);
-  EXPECT_EQ(result->f64(), 1.0);
+  EXPECT_EQ(result->f64(), 1.0000000001);
 }

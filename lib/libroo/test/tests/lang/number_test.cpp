@@ -1,4 +1,6 @@
 #include <limits>
+#include <string>
+#include <utility>
 
 #include "runtime_fixture.h"
 #include <gtest/gtest.h>
@@ -24,12 +26,14 @@ namespace
 
 TEST_F(NumberFunction, preserves_existing_numbers)
 {
-  auto integer = runtime.eval("(number 4)");
-  auto floating = runtime.eval("(number 4.5)");
-  expect_int(integer, 4);
-  expect_double(floating, 4.5);
-  EXPECT_EQ(runtime.eval("(number (float 4.5))")->num().num_type,
-            Roo::Value::NumberType::FLOAT);
+  for (const auto& [name, number] : {std::pair{"integer", Roo::Value::number(4)},
+                                     std::pair{"long-integer", Roo::Value::number(4LL)},
+                                     std::pair{"single", Roo::Value::number(4.5f)},
+                                     std::pair{"wide", Roo::Value::number(4.5)}})
+  {
+    runtime.get_current_namespace().store(name, number);
+    EXPECT_EQ(runtime.eval(std::string("(number ") + name + ")"), number);
+  }
 }
 
 TEST_F(NumberFunction, parses_integer_and_double_text)

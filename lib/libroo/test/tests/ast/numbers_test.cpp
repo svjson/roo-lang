@@ -1,9 +1,11 @@
 
 #include <cmath>
+#include <cstdlib>
 #include <limits>
 #include <string>
 #include <type_traits>
 
+#include <roo/exception.h>
 #include <roo/form.h>
 
 #include <gtest/gtest.h>
@@ -59,10 +61,9 @@ TEST(Number, num_type_on_construction)
   ASSERT_TRUE(Roo::AST::Number::make(1.0f)->is_num_type(Roo::AST::NumberType::FLOAT));
   ASSERT_TRUE(Roo::AST::Number::make(1.0)->is_num_type(Roo::AST::NumberType::DOUBLE));
   ASSERT_TRUE(Roo::AST::Number::make("1")->is_num_type(Roo::AST::NumberType::INT));
-  ASSERT_TRUE(Roo::AST::Number::make("1.0")->is_num_type(Roo::AST::NumberType::DOUBLE));
+  ASSERT_TRUE(Roo::AST::Number::make("1.0")->is_num_type(Roo::AST::NumberType::FLOAT));
   Roo::AST::Pool pool;
-  ASSERT_TRUE(
-    Roo::AST::Number::make("1.0", pool)->is_num_type(Roo::AST::NumberType::DOUBLE));
+  ASSERT_TRUE(Roo::AST::Number::make("1.0", pool)->is_num_type(Roo::AST::NumberType::FLOAT));
 }
 
 TEST(Number, preserves_double_precision_in_construction_and_parsing)
@@ -74,6 +75,102 @@ TEST(Number, preserves_double_precision_in_construction_and_parsing)
   EXPECT_EQ(Roo::AST::Number::make("1.0000000001")->double_value(), expected);
   EXPECT_EQ(Roo::AST::Number::make("1.0000000001", pool)->double_value(), expected);
   EXPECT_EQ(Roo::AST::Number::make("-1.0000000001", pool)->double_value(), -expected);
+}
+
+TEST(Number, decimal_literals_use_float_when_precision_fits)
+{
+  using namespace Roo::AST;
+  Pool pool;
+  for (const char* text : {"0.4",
+                           "-0.4",
+                           "00.4000",
+                           "-00.4000",
+                           "15.0",
+                           "00100.000",
+                           "0.00125",
+                           "123.4500",
+                           "1.0000001",
+                           "16777216.0",
+                           "100000000000000000000.0",
+                           "0.000000000000000000000000000000000000000000001"})
+  {
+    SCOPED_TRACE(text);
+    const auto number = Number::make(text);
+    const auto pooled = Number::make(text, pool);
+    EXPECT_EQ(number->num_type, NumberType::FLOAT);
+    EXPECT_EQ(pooled->num_type, NumberType::FLOAT);
+    EXPECT_EQ(number->float_value(), std::strtof(text, nullptr));
+    EXPECT_EQ(pooled->float_value(), number->float_value());
+  }
+}
+
+TEST(Number, decimal_literals_use_double_when_float_loses_precision)
+{
+  using namespace Roo::AST;
+  Pool pool;
+  for (const char* text : {"1.0000000001",
+                           "-1.0000000001",
+                           "0001.0000000001000",
+                           "16777217.0",
+                           "0.40000000000000000001",
+                           "100000000000000000001.0"})
+  {
+    SCOPED_TRACE(text);
+    const auto number = Number::make(text);
+    const auto pooled = Number::make(text, pool);
+    EXPECT_EQ(number->num_type, NumberType::DOUBLE);
+    EXPECT_EQ(pooled->num_type, NumberType::DOUBLE);
+    EXPECT_EQ(number->double_value(), std::strtod(text, nullptr));
+    EXPECT_EQ(pooled->double_value(), number->double_value());
+  }
+}
+
+TEST(Number, decimal_literals_use_double_beyond_float_range)
+{
+  using namespace Roo::AST;
+  for (const char* text : {"10000000000000000000000000000000000000000.0",
+                           "-10000000000000000000000000000000000000000.0",
+                           "0.0000000000000000000000000000000000000000000001",
+                           "-0.0000000000000000000000000000000000000000000001"})
+  {
+    SCOPED_TRACE(text);
+    const auto number = Number::make(text);
+    EXPECT_EQ(number->num_type, NumberType::DOUBLE);
+    EXPECT_EQ(number->double_value(), std::strtod(text, nullptr));
+  }
+}
+
+TEST(Number, decimal_zero_preserves_its_sign)
+{
+  using namespace Roo::AST;
+  Pool pool;
+  for (const char* text : {"0.0", "000.000", "-0.0", "-000.000"})
+  {
+    SCOPED_TRACE(text);
+    for (const auto& number : {Number::make(text), Number::make(text, pool)})
+    {
+      EXPECT_EQ(number->num_type, NumberType::FLOAT);
+      EXPECT_EQ(number->float_value(), 0.0f);
+      EXPECT_EQ(std::signbit(number->float_value()), text[0] == '-');
+    }
+  }
+}
+
+TEST(Number, rejects_invalid_decimal_literals)
+{
+  using namespace Roo::AST;
+  Pool pool;
+  for (const auto& text : {std::string("0.4junk"),
+                           std::string("0.4.0"),
+                           std::string("0.4e1"),
+                           std::string("+0.4"),
+                           "1" + std::string(309, '0') + ".0",
+                           "0." + std::string(400, '0') + "1"})
+  {
+    SCOPED_TRACE(text);
+    EXPECT_THROW(Number::make(text), Roo::TypeError);
+    EXPECT_THROW(Number::make(text, pool), Roo::TypeError);
+  }
 }
 
 TEST(Number, numeric_accessors_return_the_requested_native_type)
@@ -111,12 +208,10 @@ TEST(Number, float_accessor_converts_long_without_intermediate_rounding)
   EXPECT_EQ(above_midpoint.float_value(), 0x1.000002p62f);
 }
 
-TEST(Number, floating_text_roundtrips_without_precision_loss)
+TEST(Number, double_literals_roundtrip_without_precision_loss)
 {
   for (double expected : {1.0000000001,
                           3.141592653589793,
-                          1.0,
-                          -0.0,
                           1e100,
                           1e-100,
                           std::numeric_limits<double>::min(),
