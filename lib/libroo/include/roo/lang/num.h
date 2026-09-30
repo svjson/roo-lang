@@ -12,10 +12,13 @@ namespace Roo
    * @see roo/min
    * @see roo/max
    *
-   * The `min` and `max` arguments always keep their positional meaning. They
-   * may independently be `nil`: a `nil` minimum applies only the upper bound,
-   * a `nil` maximum applies only the lower bound, and two `nil` bounds return
-   * the value unchanged. Bounds are not automatically reversed.
+   * When both `min` and `max` are supplied, they define an inclusive range
+   * and are interchangeable: the smaller number is used as the lower bound
+   * and the larger as the upper bound.
+   *
+   * Either bound may be `nil`. In that case positions retain their meaning:
+   * a `nil` minimum applies only the maximum, a `nil` maximum applies only
+   * the minimum, and two `nil` bounds return the value unchanged.
    *
    * Usage:
    * @code
@@ -28,6 +31,15 @@ namespace Roo
    * (clamp 15 0 10)
    * => 10
    *
+   * (clamp 5 10 0)
+   * => 5
+   *
+   * (clamp 5 nil 0)
+   * => 0
+   *
+   * (clamp 5 10 nil)
+   * => 10
+   *
    * (clamp 12 nil nil)
    * => 12
    *
@@ -38,8 +50,8 @@ namespace Roo
    * | Arg   | Description                                      |
    * | ----- | ------------------------------------------------ |
    * | value | The number to clamp.                             |
-   * | min   | The inclusive lower bound, or `nil`.             |
-   * | max   | The inclusive upper bound, or `nil`.             |
+   * | min   | The inclusive lower bound, or `nil`.              |
+   * | max   | The inclusive upper bound, or `nil`.              |
    *
    * @return The clamped value, or `nil` when `value` is `nil`.
    */

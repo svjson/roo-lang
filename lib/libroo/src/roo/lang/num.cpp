@@ -14,14 +14,19 @@ namespace Roo
   {
     if (args[0]->type == Value::Type::NIL) return Constant::NIL;
 
+    const bool reversed = args[1]->type != Value::Type::NIL &&
+                          args[2]->type != Value::Type::NIL &&
+                          args[1]->num().get_double() > args[2]->num().get_double();
+    const auto& min = args[reversed ? 2 : 1];
+    const auto& max = args[reversed ? 1 : 2];
     const double value = args[0]->num().get_double();
-    if (args[1]->type != Value::Type::NIL && value < args[1]->num().get_double())
+    if (min->type != Value::Type::NIL && value < min->num().get_double())
     {
-      return args[1];
+      return min;
     }
-    if (args[2]->type != Value::Type::NIL && value > args[2]->num().get_double())
+    if (max->type != Value::Type::NIL && value > max->num().get_double())
     {
-      return args[2];
+      return max;
     }
 
     return args[0];
