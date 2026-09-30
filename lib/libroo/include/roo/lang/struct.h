@@ -253,6 +253,11 @@ namespace Roo
    * @brief Get a property by value from a complex object, ie a map
    * or a host object.
    * @since 0.1.0
+   * @see roo/get-or
+   *
+   * A present property retains its value, including `nil`. The optional
+   * default applies only when the property is missing. Use `get-or` to apply
+   * a fallback to both missing properties and `nil` values.
    *
    * Usage:
    * @code
@@ -280,11 +285,16 @@ namespace Roo
    * @brief Get a nested property by value from a complex object, ie a map
    * or a host object.
    * @since 0.1.0
+   * @see roo/get-in-or
+   *
+   * A present nested property retains its value, including `nil`. The optional
+   * default applies only when the path is missing. Use `get-in-or` to apply
+   * a fallback to both missing paths and `nil` values.
    *
    * Usage:
    * @code
    * (get-in {:a 1 :b {:c 2}} [:b :c])
-   * => 1
+   * => 2
    * @endcode
    *
    * | Arg     | Description                                                        |
@@ -302,6 +312,66 @@ namespace Roo
    * missing.
    */
   FUNC(GetInFunction, get);
+
+  /*!
+   * @brief Get a nested value, using a fallback when it is missing or nil.
+   * @since 0.1.0
+   * @see roo/get-in
+   * @see roo/get-or
+   *
+   * Follows `path` through maps, sequences, and host objects. A missing path,
+   * an intermediate `nil`, or a final `nil` value selects `default`. Other
+   * values, including `false`, zero, and empty collections, are preserved.
+   * An empty path selects the target itself, using `default` if it is `nil`.
+   *
+   * All arguments, including `default`, are evaluated before the lookup.
+   *
+   * Usage:
+   * @code
+   * (get-in-or {:a {:b nil}} [:a :b] 5) => 5
+   * (get-in-or {:a {:b false}} [:a :b] true) => false
+   * (get-in-or {} [:a :b] 5) => 5
+   * @endcode
+   *
+   * | Arg     | Description                                      |
+   * | ------- | ------------------------------------------------ |
+   * | target  | The value to look up a nested property in.        |
+   * | path    | A vector of keys or sequence indexes.            |
+   * | default | Fallback for a missing path or a `nil` value.     |
+   *
+   * @return The non-nil nested value, or the supplied fallback.
+   */
+  FUNC(GetInOrFunction, get_in_or);
+
+  /*!
+   * @brief Get a value, using a fallback when it is missing or nil.
+   * @since 0.1.0
+   * @see roo/get
+   * @see roo/get-in-or
+   *
+   * Looks up a map entry, sequence element, or host-object property. A missing
+   * entry or a stored `nil` selects `default`. Other values, including `false`,
+   * zero, and empty collections, are preserved. A `nil` target also selects
+   * the fallback.
+   *
+   * All arguments, including `default`, are evaluated before the lookup.
+   *
+   * Usage:
+   * @code
+   * (get-or {:key nil} :key 5) => 5
+   * (get-or {:key false} :key true) => false
+   * (get-or {} :key 5) => 5
+   * @endcode
+   *
+   * | Arg     | Description                                      |
+   * | ------- | ------------------------------------------------ |
+   * | target  | The map, sequence, or host object to look up in.  |
+   * | key     | The property key or sequence index.              |
+   * | default | Fallback for a missing entry or a `nil` value.    |
+   *
+   * @return The non-nil value at `key`, or the supplied fallback.
+   */
+  FUNC(GetOrFunction, get_or);
 
   /*!
    * @brief Create a copy of a map with one or more keys removed.

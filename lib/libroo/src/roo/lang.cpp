@@ -125,6 +125,8 @@ namespace Roo
     lang_symbols.emplace("for-indexed", ForIndexedForm::make());
     lang_symbols.emplace("get", GetFunction::make());
     lang_symbols.emplace("get-in", GetInFunction::make());
+    lang_symbols.emplace("get-in-or", GetInOrFunction::make());
+    lang_symbols.emplace("get-or", GetOrFunction::make());
     lang_symbols.emplace("guard", GuardForm::make());
     lang_symbols.emplace("head", HeadFunction::make());
     lang_symbols.emplace("identity", IdentityFunction::make());

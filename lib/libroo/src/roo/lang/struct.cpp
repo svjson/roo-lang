@@ -588,6 +588,28 @@ namespace Roo
     return found ? value : Constant::NIL;
   }
 
+  /** GetInOrFunction - roo/get-in-or */
+  FUNC_IMPL(GetInOrFunction,
+            SIG((FN_ARGS((&Type::ANY), (&Type::VECTOR), (&Type::ANY)),
+                 EXEC_DISPATCH(&GetInOrFunction::exec_get_in_or))))
+
+  EXEC_BODY(GetInOrFunction, exec_get_in_or)
+  {
+    auto [found, value] = Dict::find_property_path(args[0], args[1]->elements());
+    return found && value->type != Value::Type::NIL ? value : args[2];
+  }
+
+  /** GetOrFunction - roo/get-or */
+  FUNC_IMPL(GetOrFunction,
+            SIG((FN_ARGS((&Type::ANY), (&Type::ANY), (&Type::ANY)),
+                 EXEC_DISPATCH(&GetOrFunction::exec_get_or))))
+
+  EXEC_BODY(GetOrFunction, exec_get_or)
+  {
+    auto [found, value] = Dict::find_property(args[0], args[1]);
+    return found && value->type != Value::Type::NIL ? value : args[2];
+  }
+
   /** DissocFunction - roo/dissoc */
   FUNC_IMPL(DissocFunction,
             SIG((FN_ARGS((&Type::MAP), (&Type::ANY), (VARARG, &Type::ANY)),
