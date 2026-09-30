@@ -9,6 +9,7 @@
 #include <roo/form.h>
 #include <roo/io/file_system.h>
 #include <roo/reader.h>
+#include <roo/runtime/comparison.h>
 #include <roo/runtime/dict.h>
 #include <roo/runtime/exec_node.h>
 #include <roo/runtime/lower.h>
@@ -19,16 +20,21 @@ namespace Roo::Proof
 {
   namespace
   {
-    bool is_equality_form(const sptr_ast_node& node)
+    std::string assertion_kind(const sptr_ast_node& node)
     {
       if (node->get_type() != Form::LIST)
       {
-        return false;
+        return "truthy";
       }
 
       auto& children = node->get_children();
-      return children.size() == 3 && children[0]->get_type() == Form::SYMBOL &&
-             children[0]->as<AST::Symbol>().get_identifier() == "=";
+      if (children.size() == 3 && children[0]->get_type() == Form::SYMBOL)
+      {
+        const auto& name = children[0]->as<AST::Symbol>().get_identifier();
+        if (name == "=") return "equality";
+        if (name == "~=") return "approx-equality";
+      }
+      return "truthy";
     }
 
     sptr_val record_failure(Context& ctx, const sptr_val& failure)
@@ -102,14 +108,15 @@ namespace Roo::Proof
       }
 
       sptr_ast_node expr = elements[1];
+      const std::string kind = assertion_kind(expr);
       sptr_val_v values{
         Value::boolean(abort_on_failure),
         Value::string(expr->to_string()),
-        Value::keyword(is_equality_form(expr) ? "equality" : "truthy"),
+        Value::keyword(kind),
       };
 
       uptr_exec_node_v exec_nodes;
-      if (is_equality_form(expr))
+      if (kind == "equality" || kind == "approx-equality")
       {
         auto& equality_children = expr->get_children();
         exec_nodes.push_back(lower_expr(ctx, equality_children[1]));
@@ -138,7 +145,7 @@ namespace Roo::Proof
       bool passed = false;
       sptr_val failure;
 
-      if (assertion_kind == "equality")
+      if (assertion_kind == "equality" || assertion_kind == "approx-equality")
       {
         if (snode.exec_nodes.size() != 2)
         {
@@ -146,7 +153,9 @@ namespace Roo::Proof
         }
         sptr_val expected = exec(ctx, *snode.exec_nodes[0]);
         sptr_val actual = exec(ctx, *snode.exec_nodes[1]);
-        passed = *expected == *actual;
+        passed = assertion_kind == "approx-equality"
+                   ? approx_equal(*expected, *actual)
+                   : *expected == *actual;
         if (!passed)
         {
           failure = assertion_failure(ctx, assertion_kind, expr, expected, actual);
@@ -394,7 +403,8 @@ namespace Roo::Proof
      * @roo.kind special-form
      * @brief Assert that an expression is truthy and abort on failure.
      *
-     * Equality expressions receive an expected-versus-actual failure message.
+     * `=` and `~=` expressions receive an expected-versus-actual failure message
+     * and a diff for multiline values. Each operand is evaluated once.
      * A failed assertion records the failure and stops the remaining test body.
      *
      * @code

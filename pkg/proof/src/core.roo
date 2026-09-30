@@ -51,8 +51,9 @@
   "Asserts that an expression is truthy.
 
    A passing assertion returns `true`. A failing assertion records the failure
-   and aborts the remaining test body. Equality expressions receive an
-   expected-versus-actual failure message.
+   and aborts the remaining test body. `=` and `~=` expressions receive an
+   expected-versus-actual failure message and a diff for multiline values.
+   Each comparison operand is evaluated once.
 
    Args:
    - `expr`: Expression to evaluate and test for truthiness.

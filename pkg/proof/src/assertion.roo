@@ -23,9 +23,11 @@
 (defun failure
   "Describe a failed assertion.
 
+   Approximate equality failures prefix the expected value with `~` and use
+   the same structured diff as exact equality failures.
+
    Args:
-   - `kind`: Assertion kind keyword. Supported values are `:equality` and
-     `:truthy`.
+   - `kind`: Assertion kind keyword: `:equality`, `:approx-equality`, or `:truthy`.
    - `form`: Source text for the assertion expression.
    - `expected`: Evaluated expected value for equality assertions.
    - `actual`: Evaluated actual value for equality assertions.
@@ -36,5 +38,7 @@
   [kind form expected actual]
   (case kind
     :equality (equality-failure expected actual)
+    :approx-equality (assoc (equality-failure expected actual)
+                           :message (str "Expected ~" expected ", got " actual "."))
     :truthy {:message (str "Expected truthy expression: " form ".")}
     :default {:message (str "Failed assertion: " form ".")}))
