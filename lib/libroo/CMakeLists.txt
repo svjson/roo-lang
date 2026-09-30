@@ -12,6 +12,7 @@ set(roo_SOURCES
   src/roo/namespace_loader.cpp
   src/roo/ordered_namespace_source.cpp
   src/roo/exec.cpp
+  src/roo/runtime/comparison.cpp
   src/roo/runtime/dict.cpp
   src/roo/runtime/deep_copy.cpp
   src/roo/runtime/eval_plan.cpp

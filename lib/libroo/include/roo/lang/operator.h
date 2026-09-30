@@ -26,6 +26,38 @@ namespace Roo
   FUNC(EqualsPFunction, equals)
 
   /**
+   * @brief Compare two values, allowing small floating-point differences.
+   *
+   * Numeric comparisons involving floating-point numbers allow a difference
+   * of approximately 0.0000000149, scaled by the larger operand's magnitude
+   * when that magnitude exceeds 1. Two integers compare exactly. NaN does not
+   * compare equal, and infinities match only infinities of the same sign.
+   *
+   * Lists, vectors, and maps are compared recursively, preserving the type,
+   * size, and ordering rules of `=`. Map keys still use `=`. Other values,
+   * including native objects, retain their ordinary equality behavior.
+   * Approximate equality is not transitive and does not affect map lookup.
+   *
+   * Usage:
+   * @code
+   * (~= 0 0.000000000001)
+   * => true
+   *
+   * (~= [[2.5 2.5]] [[2.499999989723337 2.499999989723337]])
+   * => true
+   * @endcode
+   *
+   * | Arg   | Description               |
+   * | ----- | ------------------------- |
+   * | left  | Left operand to compare.  |
+   * | right | Right operand to compare. |
+   *
+   * @return True if both values match with the numeric tolerance, otherwise false.
+   * @since 0.1.0
+   */
+  FUNC(ApproxEqualsFunction, approx_equals)
+
+  /**
    * @brief Adds any number of numeric arguments together, and returns the sum.
    *
    * Usage:

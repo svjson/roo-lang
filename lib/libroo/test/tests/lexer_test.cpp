@@ -36,6 +36,25 @@ TEST(Lexer, parse_symbol_starting_with_a_number)
   ASSERT_THAT(symbols, ElementsAre(sym(tkn::SYMBOL, "123abc")));
 }
 
+TEST(Lexer, parse_approximate_equality_symbol)
+{
+  for (const std::string name : {"~=", "roo/~="})
+  {
+    for (const std::string suffix : {"", " ", "\n", "; comment"})
+    {
+      EXPECT_THAT(lexer.read_symbols(name + suffix), ElementsAre(sym(tkn::SYMBOL, name)));
+    }
+    EXPECT_THAT(lexer.read_symbols("(" + name + "[1][2])"),
+                ElementsAre(sym(tkn::LPAREN, "("), sym(tkn::SYMBOL, name),
+                            sym(tkn::LBRACKET, "["), sym(tkn::NUMBER, "1"),
+                            sym(tkn::RBRACKET, "]"), sym(tkn::LBRACKET, "["),
+                            sym(tkn::NUMBER, "2"), sym(tkn::RBRACKET, "]"),
+                            sym(tkn::RPAREN, ")")));
+  }
+  EXPECT_THAT(lexer.read_symbols("'~="),
+              ElementsAre(sym(tkn::SQUOT, "'"), sym(tkn::SYMBOL, "~=")));
+}
+
 TEST(Lexer, parse_quoted_symbol_starting_with_a_number)
 {
   auto symbols = lexer.read_symbols("'1");

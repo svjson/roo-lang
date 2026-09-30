@@ -6,6 +6,7 @@
 
 #include <roo/exception.h>
 #include <roo/lang/operator.h>
+#include <roo/runtime/comparison.h>
 
 namespace Roo
 {
@@ -80,6 +81,16 @@ namespace Roo
   EXEC_BODY(EqualsPFunction, exec_equals)
   {
     return *args[0] == *args[1] ? Constant::BOOL_TRUE : Constant::BOOL_FALSE;
+  }
+
+  /** ApproxEqualsFunction - roo/~= */
+  FUNC_IMPL(ApproxEqualsFunction,
+            SIG((FN_ARGS((&Roo::Type::ANY), (&Roo::Type::ANY)),
+                 EXEC_DISPATCH(&ApproxEqualsFunction::exec_approx_equals))))
+
+  EXEC_BODY(ApproxEqualsFunction, exec_approx_equals)
+  {
+    return approx_equal(*args[0], *args[1]) ? Constant::BOOL_TRUE : Constant::BOOL_FALSE;
   }
 
   /** PlusFunction - roo/+ */
