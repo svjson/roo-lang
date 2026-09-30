@@ -379,9 +379,11 @@ namespace Roo
    * @see roo/float
    *
    * Existing numbers are returned unchanged. Numeric text is returned as an
-   * integer when it is integer-shaped and as a double otherwise. Characters are
-   * parsed as their one-character textual contents. Unsupported or malformed
-   * values return `nil`.
+   * integer when it is integer-shaped. Decimal text follows the same precision
+   * selection as literals: single precision when it preserves the source
+   * decimal value, otherwise double precision. Surrounding whitespace and
+   * exponent notation are accepted. Characters are parsed as their
+   * one-character textual contents. Unsupported or malformed values return `nil`.
    *
    * Usage:
    * @code
