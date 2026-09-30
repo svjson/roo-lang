@@ -6,6 +6,52 @@
 namespace Roo
 {
   /*!
+   * @brief Return the inverse cosine of a number.
+   * @since 0.1.0
+   *
+   * Computes the principal angle whose cosine is `number`. Inputs outside
+   * the interval [-1, 1] have no real inverse cosine and produce NaN
+   * (not a number). Inputs are not clamped to this interval.
+   *
+   * Usage:
+   * @code
+   * (roo.math/acos 1) => 0
+   * (roo.math/acos 0) ; approximately 1.5707963267948966
+   * @endcode
+   *
+   * | Arg    | Description                                     |
+   * | ------ | ----------------------------------------------- |
+   * | number | Cosine of the angle to recover, from -1 to 1.    |
+   *
+   * @return The inverse cosine of `number`, in radians between 0 and PI,
+   * inclusive, or NaN if the input is outside [-1, 1] or is itself NaN.
+   */
+  FUNC(AcosFunction, acos);
+
+  /*!
+   * @brief Return the inverse sine of a number.
+   * @since 0.1.0
+   *
+   * Computes the principal angle whose sine is `number`, preserving the
+   * sign of zero. Inputs outside the interval [-1, 1] have no real inverse
+   * sine and produce NaN (not a number). Inputs are not clamped to this interval.
+   *
+   * Usage:
+   * @code
+   * (roo.math/asin 0) => 0
+   * (roo.math/asin 0.5) ; approximately 0.5235987755982989
+   * @endcode
+   *
+   * | Arg    | Description                                     |
+   * | ------ | ----------------------------------------------- |
+   * | number | Sine of the angle to recover, from -1 to 1.      |
+   *
+   * @return The inverse sine of `number`, in radians between -PI/2 and PI/2,
+   * inclusive, or NaN if the input is outside [-1, 1] or is itself NaN.
+   */
+  FUNC(AsinFunction, asin);
+
+  /*!
    * @brief Return the inverse tangent of a number.
    * @since 0.1.0
    *

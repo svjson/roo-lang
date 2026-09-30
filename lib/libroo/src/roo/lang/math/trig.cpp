@@ -4,6 +4,24 @@
 
 namespace Roo
 {
+  /** AcosFunction - roo.math/acos */
+  FUNC_IMPL(AcosFunction,
+            SIG((FN_ARGS((&Type::NUMBER)), EXEC_DISPATCH(&AcosFunction::exec_acos))))
+
+  EXEC_BODY(AcosFunction, exec_acos)
+  {
+    return Value::number(std::acos(args[0]->f64()));
+  }
+
+  /** AsinFunction - roo.math/asin */
+  FUNC_IMPL(AsinFunction,
+            SIG((FN_ARGS((&Type::NUMBER)), EXEC_DISPATCH(&AsinFunction::exec_asin))))
+
+  EXEC_BODY(AsinFunction, exec_asin)
+  {
+    return Value::number(std::asin(args[0]->f64()));
+  }
+
   /** AtanFunction - roo.math/atan */
   FUNC_IMPL(AtanFunction,
             SIG((FN_ARGS((&Type::NUMBER)), EXEC_DISPATCH(&AtanFunction::exec_atan))))

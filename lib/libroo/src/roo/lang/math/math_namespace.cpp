@@ -14,6 +14,8 @@ namespace Roo
   {
     std::map<std::string, sptr_val> symbols;
     symbols.emplace("PI", Value::number(std::numbers::pi));
+    symbols.emplace("acos", AcosFunction::make());
+    symbols.emplace("asin", AsinFunction::make());
     symbols.emplace("atan", AtanFunction::make());
     symbols.emplace("atan2", Atan2Function::make());
     symbols.emplace("cos", CosFunction::make());

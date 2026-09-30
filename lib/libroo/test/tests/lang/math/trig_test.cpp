@@ -9,6 +9,8 @@
 #include "runtime_fixture.h"
 #include <gtest/gtest.h>
 
+using AcosFunction = RooTest::RuntimeTestFixture;
+using AsinFunction = RooTest::RuntimeTestFixture;
 using AtanFunction = RooTest::RuntimeTestFixture;
 using Atan2Function = RooTest::RuntimeTestFixture;
 using CosFunction = RooTest::RuntimeTestFixture;
@@ -238,4 +240,156 @@ TEST_F(TanFunction, requires_one_numeric_argument)
   EXPECT_THROW(runtime.eval("(roo.math/tan 1 2)"), Roo::NoMatchingSignatureException);
   EXPECT_THROW(runtime.eval("(roo.math/tan \"1\")"), Roo::NoMatchingSignatureException);
   EXPECT_THROW(runtime.eval("(roo.math/tan nil)"), Roo::TypeError);
+}
+
+TEST_F(AcosFunction, returns_principal_angles_in_radians)
+{
+  EXPECT_DOUBLE_EQ(runtime.eval("(roo.math/acos 1)")->f64(), 0.0);
+  EXPECT_DOUBLE_EQ(runtime.eval("(roo.math/acos 0)")->f64(), std::numbers::pi / 2);
+  EXPECT_DOUBLE_EQ(runtime.eval("(roo.math/acos -1)")->f64(), std::numbers::pi);
+  EXPECT_NEAR(runtime.eval("(roo.math/acos 0.5)")->f64(), 1.0471975511965979, 1e-15);
+  EXPECT_NEAR(runtime.eval("(roo.math/acos -0.5)")->f64(), 2.0943951023931957, 1e-15);
+}
+
+TEST_F(AsinFunction, returns_principal_angles_in_radians)
+{
+  EXPECT_DOUBLE_EQ(runtime.eval("(roo.math/asin 1)")->f64(), std::numbers::pi / 2);
+  EXPECT_DOUBLE_EQ(runtime.eval("(roo.math/asin 0)")->f64(), 0.0);
+  EXPECT_DOUBLE_EQ(runtime.eval("(roo.math/asin -1)")->f64(), -std::numbers::pi / 2);
+  EXPECT_NEAR(runtime.eval("(roo.math/asin 0.5)")->f64(), 0.5235987755982989, 1e-15);
+  EXPECT_NEAR(runtime.eval("(roo.math/asin -0.5)")->f64(), -0.5235987755982989, 1e-15);
+}
+
+TEST_F(AsinFunction, preserves_signed_zero)
+{
+  const auto result = runtime.eval("(roo.math/asin -0.0)");
+  EXPECT_EQ(result->num().num_type, Roo::Value::NumberType::DOUBLE);
+  EXPECT_EQ(result->f64(), 0.0);
+  EXPECT_TRUE(std::signbit(result->f64()));
+}
+
+TEST_F(AcosFunction, preserves_double_precision)
+{
+  EXPECT_NEAR(runtime.eval("(roo.math/acos 0.5000000001)")->f64(),
+              1.0471975510811278,
+              1e-15);
+}
+
+TEST_F(AcosFunction, accepts_all_numeric_kinds)
+{
+  for (const auto& [name, number] : {std::pair{"integer", Roo::Value::number(1)},
+                                     std::pair{"long-integer", Roo::Value::number(1LL)},
+                                     std::pair{"single", Roo::Value::number(1.0f)},
+                                     std::pair{"wide", Roo::Value::number(1.0)}})
+  {
+    SCOPED_TRACE(name);
+    runtime.get_current_namespace().store(name, number);
+    const auto result = runtime.eval(std::string("(roo.math/acos ") + name + ")");
+    EXPECT_EQ(result->num().num_type, Roo::Value::NumberType::DOUBLE);
+    EXPECT_DOUBLE_EQ(result->f64(), 0.0);
+  }
+}
+
+TEST_F(AcosFunction, returns_nan_outside_the_domain)
+{
+  for (const auto& [name, number] :
+       {std::pair{"above", std::nextafter(1.0, 2.0)},
+        std::pair{"below", std::nextafter(-1.0, -2.0)},
+        std::pair{"infinity", std::numeric_limits<double>::infinity()},
+        std::pair{"negative-infinity", -std::numeric_limits<double>::infinity()},
+        std::pair{"nan", std::numeric_limits<double>::quiet_NaN()}})
+  {
+    SCOPED_TRACE(name);
+    runtime.get_current_namespace().store(name, Roo::Value::number(number));
+    const auto result = runtime.eval(std::string("(roo.math/acos ") + name + ")");
+    EXPECT_TRUE(std::isnan(result->f64()));
+  }
+  EXPECT_TRUE(std::isnan(runtime.eval("(roo.math/acos 2)")->f64()));
+  EXPECT_TRUE(std::isnan(runtime.eval("(roo.math/acos -2)")->f64()));
+}
+
+TEST_F(AcosFunction, accepts_inputs_just_inside_the_domain)
+{
+  runtime.get_current_namespace().store("positive",
+                                        Roo::Value::number(std::nextafter(1.0, 0.0)));
+  runtime.get_current_namespace().store("negative",
+                                        Roo::Value::number(std::nextafter(-1.0, 0.0)));
+  for (const char* name : {"positive", "negative"})
+  {
+    SCOPED_TRACE(name);
+    const auto result = runtime.eval(std::string("(roo.math/acos ") + name + ")");
+    EXPECT_GT(result->f64(), 0.0);
+    EXPECT_LT(result->f64(), std::numbers::pi);
+  }
+}
+
+TEST_F(AcosFunction, requires_one_numeric_argument)
+{
+  EXPECT_THROW(runtime.eval("(roo.math/acos)"), Roo::NoMatchingSignatureException);
+  EXPECT_THROW(runtime.eval("(roo.math/acos 0 1)"), Roo::NoMatchingSignatureException);
+  EXPECT_THROW(runtime.eval("(roo.math/acos \"0\")"), Roo::NoMatchingSignatureException);
+  EXPECT_THROW(runtime.eval("(roo.math/acos nil)"), Roo::TypeError);
+}
+
+TEST_F(AsinFunction, preserves_double_precision)
+{
+  EXPECT_NEAR(runtime.eval("(roo.math/asin 0.5000000001)")->f64(),
+              0.5235987757137689,
+              1e-15);
+}
+
+TEST_F(AsinFunction, accepts_all_numeric_kinds)
+{
+  for (const auto& [name, number] : {std::pair{"integer", Roo::Value::number(1)},
+                                     std::pair{"long-integer", Roo::Value::number(1LL)},
+                                     std::pair{"single", Roo::Value::number(1.0f)},
+                                     std::pair{"wide", Roo::Value::number(1.0)}})
+  {
+    SCOPED_TRACE(name);
+    runtime.get_current_namespace().store(name, number);
+    const auto result = runtime.eval(std::string("(roo.math/asin ") + name + ")");
+    EXPECT_EQ(result->num().num_type, Roo::Value::NumberType::DOUBLE);
+    EXPECT_DOUBLE_EQ(result->f64(), std::numbers::pi / 2);
+  }
+}
+
+TEST_F(AsinFunction, returns_nan_outside_the_domain)
+{
+  for (const auto& [name, number] :
+       {std::pair{"above", std::nextafter(1.0, 2.0)},
+        std::pair{"below", std::nextafter(-1.0, -2.0)},
+        std::pair{"infinity", std::numeric_limits<double>::infinity()},
+        std::pair{"negative-infinity", -std::numeric_limits<double>::infinity()},
+        std::pair{"nan", std::numeric_limits<double>::quiet_NaN()}})
+  {
+    SCOPED_TRACE(name);
+    runtime.get_current_namespace().store(name, Roo::Value::number(number));
+    const auto result = runtime.eval(std::string("(roo.math/asin ") + name + ")");
+    EXPECT_TRUE(std::isnan(result->f64()));
+  }
+  EXPECT_TRUE(std::isnan(runtime.eval("(roo.math/asin 2)")->f64()));
+  EXPECT_TRUE(std::isnan(runtime.eval("(roo.math/asin -2)")->f64()));
+}
+
+TEST_F(AsinFunction, accepts_inputs_just_inside_the_domain)
+{
+  runtime.get_current_namespace().store("positive",
+                                        Roo::Value::number(std::nextafter(1.0, 0.0)));
+  runtime.get_current_namespace().store("negative",
+                                        Roo::Value::number(std::nextafter(-1.0, 0.0)));
+  for (const char* name : {"positive", "negative"})
+  {
+    SCOPED_TRACE(name);
+    const auto result = runtime.eval(std::string("(roo.math/asin ") + name + ")");
+    EXPECT_GT(result->f64(), -std::numbers::pi / 2);
+    EXPECT_LT(result->f64(), std::numbers::pi / 2);
+  }
+}
+
+TEST_F(AsinFunction, requires_one_numeric_argument)
+{
+  EXPECT_THROW(runtime.eval("(roo.math/asin)"), Roo::NoMatchingSignatureException);
+  EXPECT_THROW(runtime.eval("(roo.math/asin 0 1)"), Roo::NoMatchingSignatureException);
+  EXPECT_THROW(runtime.eval("(roo.math/asin \"0\")"), Roo::NoMatchingSignatureException);
+  EXPECT_THROW(runtime.eval("(roo.math/asin nil)"), Roo::TypeError);
 }
