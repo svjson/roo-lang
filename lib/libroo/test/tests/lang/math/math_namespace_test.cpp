@@ -64,3 +64,17 @@ TEST_F(MathNamespace, exposes_tangent_functions_through_an_alias)
   EXPECT_DOUBLE_EQ(entries[1]->f64(), 0.7853981633974483);
   EXPECT_DOUBLE_EQ(entries[2]->f64(), 1.5707963267948966);
 }
+
+TEST_F(MathNamespace, exposes_hyperbolic_functions_through_an_alias)
+{
+  auto& bare_runtime = use_bare_runtime();
+  const auto result = bare_runtime.eval(R"(
+    (ns my-app.core (:require [roo.math :as math]))
+    [(math/cosh 0) (math/sinh 0) (math/tanh 0)]
+  )");
+  const auto& entries = result->elements();
+  ASSERT_EQ(entries.size(), 3);
+  EXPECT_DOUBLE_EQ(entries[0]->f64(), 1.0);
+  EXPECT_DOUBLE_EQ(entries[1]->f64(), 0.0);
+  EXPECT_DOUBLE_EQ(entries[2]->f64(), 0.0);
+}

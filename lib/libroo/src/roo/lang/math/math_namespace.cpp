@@ -19,10 +19,13 @@ namespace Roo
     symbols.emplace("atan", AtanFunction::make());
     symbols.emplace("atan2", Atan2Function::make());
     symbols.emplace("cos", CosFunction::make());
+    symbols.emplace("cosh", CoshFunction::make());
     symbols.emplace("degrees->radians", DegreesToRadiansFunction::make());
     symbols.emplace("radians->degrees", RadiansToDegreesFunction::make());
     symbols.emplace("sin", SinFunction::make());
+    symbols.emplace("sinh", SinhFunction::make());
     symbols.emplace("tan", TanFunction::make());
+    symbols.emplace("tanh", TanhFunction::make());
 
     return Namespace::make_lang("roo.math", std::move(symbols));
   }

@@ -14,8 +14,11 @@ using AsinFunction = RooTest::RuntimeTestFixture;
 using AtanFunction = RooTest::RuntimeTestFixture;
 using Atan2Function = RooTest::RuntimeTestFixture;
 using CosFunction = RooTest::RuntimeTestFixture;
+using CoshFunction = RooTest::RuntimeTestFixture;
 using SinFunction = RooTest::RuntimeTestFixture;
+using SinhFunction = RooTest::RuntimeTestFixture;
 using TanFunction = RooTest::RuntimeTestFixture;
+using TanhFunction = RooTest::RuntimeTestFixture;
 
 TEST_F(SinFunction, accepts_integer_and_floating_point_angles_in_radians)
 {
@@ -392,4 +395,221 @@ TEST_F(AsinFunction, requires_one_numeric_argument)
   EXPECT_THROW(runtime.eval("(roo.math/asin 0 1)"), Roo::NoMatchingSignatureException);
   EXPECT_THROW(runtime.eval("(roo.math/asin \"0\")"), Roo::NoMatchingSignatureException);
   EXPECT_THROW(runtime.eval("(roo.math/asin nil)"), Roo::TypeError);
+}
+
+TEST_F(CoshFunction, evaluates_zero_and_signed_inputs)
+{
+  EXPECT_NEAR(runtime.eval("(roo.math/cosh 0)")->f64(), 1.0, 1e-15);
+  EXPECT_NEAR(runtime.eval("(roo.math/cosh 1)")->f64(), 1.5430806348152437, 1e-15);
+  EXPECT_NEAR(runtime.eval("(roo.math/cosh -1)")->f64(), 1.5430806348152437, 1e-15);
+  EXPECT_NEAR(runtime.eval("(roo.math/cosh 0.5)")->f64(), 1.1276259652063807, 1e-15);
+  EXPECT_NEAR(runtime.eval("(roo.math/cosh -0.5)")->f64(), 1.1276259652063807, 1e-15);
+}
+
+TEST_F(CoshFunction, preserves_double_precision)
+{
+  EXPECT_NEAR(runtime.eval("(roo.math/cosh 1.0000000001)")->f64(), 1.543080634932764, 1e-15);
+}
+
+TEST_F(CoshFunction, accepts_all_numeric_kinds)
+{
+  for (const auto& [name, number] : {std::pair{"integer", Roo::Value::number(1)},
+                                     std::pair{"long-integer", Roo::Value::number(1LL)},
+                                     std::pair{"single", Roo::Value::number(1.0f)},
+                                     std::pair{"wide", Roo::Value::number(1.0)}})
+  {
+    SCOPED_TRACE(name);
+    runtime.get_current_namespace().store(name, number);
+    const auto result = runtime.eval(std::string("(roo.math/cosh ") + name + ")");
+    EXPECT_EQ(result->num().num_type, Roo::Value::NumberType::DOUBLE);
+    EXPECT_NEAR(result->f64(), 1.5430806348152437, 1e-15);
+  }
+}
+
+TEST_F(CoshFunction, propagates_nan)
+{
+  runtime.get_current_namespace().store(
+    "nan",
+    Roo::Value::number(std::numeric_limits<double>::quiet_NaN()));
+  EXPECT_TRUE(std::isnan(runtime.eval("(roo.math/cosh nan)")->f64()));
+}
+
+TEST_F(CoshFunction, requires_one_numeric_argument)
+{
+  EXPECT_THROW(runtime.eval("(roo.math/cosh)"), Roo::NoMatchingSignatureException);
+  EXPECT_THROW(runtime.eval("(roo.math/cosh 0 1)"), Roo::NoMatchingSignatureException);
+  EXPECT_THROW(runtime.eval("(roo.math/cosh \"0\")"), Roo::NoMatchingSignatureException);
+  EXPECT_THROW(runtime.eval("(roo.math/cosh nil)"), Roo::TypeError);
+}
+
+TEST_F(SinhFunction, evaluates_zero_and_signed_inputs)
+{
+  EXPECT_NEAR(runtime.eval("(roo.math/sinh 0)")->f64(), 0.0, 1e-15);
+  EXPECT_NEAR(runtime.eval("(roo.math/sinh 1)")->f64(), 1.1752011936438014, 1e-15);
+  EXPECT_NEAR(runtime.eval("(roo.math/sinh -1)")->f64(), -1.1752011936438014, 1e-15);
+  EXPECT_NEAR(runtime.eval("(roo.math/sinh 0.5)")->f64(), 0.5210953054937474, 1e-15);
+  EXPECT_NEAR(runtime.eval("(roo.math/sinh -0.5)")->f64(), -0.5210953054937474, 1e-15);
+}
+
+TEST_F(SinhFunction, preserves_double_precision)
+{
+  EXPECT_NEAR(runtime.eval("(roo.math/sinh 1.0000000001)")->f64(),
+              1.1752011937981095,
+              1e-15);
+}
+
+TEST_F(SinhFunction, accepts_all_numeric_kinds)
+{
+  for (const auto& [name, number] : {std::pair{"integer", Roo::Value::number(1)},
+                                     std::pair{"long-integer", Roo::Value::number(1LL)},
+                                     std::pair{"single", Roo::Value::number(1.0f)},
+                                     std::pair{"wide", Roo::Value::number(1.0)}})
+  {
+    SCOPED_TRACE(name);
+    runtime.get_current_namespace().store(name, number);
+    const auto result = runtime.eval(std::string("(roo.math/sinh ") + name + ")");
+    EXPECT_EQ(result->num().num_type, Roo::Value::NumberType::DOUBLE);
+    EXPECT_NEAR(result->f64(), 1.1752011936438014, 1e-15);
+  }
+}
+
+TEST_F(SinhFunction, propagates_nan)
+{
+  runtime.get_current_namespace().store(
+    "nan",
+    Roo::Value::number(std::numeric_limits<double>::quiet_NaN()));
+  EXPECT_TRUE(std::isnan(runtime.eval("(roo.math/sinh nan)")->f64()));
+}
+
+TEST_F(SinhFunction, requires_one_numeric_argument)
+{
+  EXPECT_THROW(runtime.eval("(roo.math/sinh)"), Roo::NoMatchingSignatureException);
+  EXPECT_THROW(runtime.eval("(roo.math/sinh 0 1)"), Roo::NoMatchingSignatureException);
+  EXPECT_THROW(runtime.eval("(roo.math/sinh \"0\")"), Roo::NoMatchingSignatureException);
+  EXPECT_THROW(runtime.eval("(roo.math/sinh nil)"), Roo::TypeError);
+}
+
+TEST_F(TanhFunction, evaluates_zero_and_signed_inputs)
+{
+  EXPECT_NEAR(runtime.eval("(roo.math/tanh 0)")->f64(), 0.0, 1e-15);
+  EXPECT_NEAR(runtime.eval("(roo.math/tanh 1)")->f64(), 0.7615941559557649, 1e-15);
+  EXPECT_NEAR(runtime.eval("(roo.math/tanh -1)")->f64(), -0.7615941559557649, 1e-15);
+  EXPECT_NEAR(runtime.eval("(roo.math/tanh 0.5)")->f64(), 0.46211715726000974, 1e-15);
+  EXPECT_NEAR(runtime.eval("(roo.math/tanh -0.5)")->f64(), -0.46211715726000974, 1e-15);
+}
+
+TEST_F(TanhFunction, preserves_double_precision)
+{
+  EXPECT_NEAR(runtime.eval("(roo.math/tanh 1.0000000001)")->f64(),
+              0.7615941559977624,
+              1e-15);
+}
+
+TEST_F(TanhFunction, accepts_all_numeric_kinds)
+{
+  for (const auto& [name, number] : {std::pair{"integer", Roo::Value::number(1)},
+                                     std::pair{"long-integer", Roo::Value::number(1LL)},
+                                     std::pair{"single", Roo::Value::number(1.0f)},
+                                     std::pair{"wide", Roo::Value::number(1.0)}})
+  {
+    SCOPED_TRACE(name);
+    runtime.get_current_namespace().store(name, number);
+    const auto result = runtime.eval(std::string("(roo.math/tanh ") + name + ")");
+    EXPECT_EQ(result->num().num_type, Roo::Value::NumberType::DOUBLE);
+    EXPECT_NEAR(result->f64(), 0.7615941559557649, 1e-15);
+  }
+}
+
+TEST_F(TanhFunction, propagates_nan)
+{
+  runtime.get_current_namespace().store(
+    "nan",
+    Roo::Value::number(std::numeric_limits<double>::quiet_NaN()));
+  EXPECT_TRUE(std::isnan(runtime.eval("(roo.math/tanh nan)")->f64()));
+}
+
+TEST_F(TanhFunction, requires_one_numeric_argument)
+{
+  EXPECT_THROW(runtime.eval("(roo.math/tanh)"), Roo::NoMatchingSignatureException);
+  EXPECT_THROW(runtime.eval("(roo.math/tanh 0 1)"), Roo::NoMatchingSignatureException);
+  EXPECT_THROW(runtime.eval("(roo.math/tanh \"0\")"), Roo::NoMatchingSignatureException);
+  EXPECT_THROW(runtime.eval("(roo.math/tanh nil)"), Roo::TypeError);
+}
+
+TEST_F(CoshFunction, returns_positive_infinity_on_overflow)
+{
+  runtime.get_current_namespace().store(
+    "infinity",
+    Roo::Value::number(std::numeric_limits<double>::infinity()));
+  for (const char* input : {"1000", "-1000", "infinity", "(- infinity)"})
+  {
+    SCOPED_TRACE(input);
+    const auto result = runtime.eval(std::string("(roo.math/cosh ") + input + ")");
+    EXPECT_EQ(result->f64(), std::numeric_limits<double>::infinity());
+  }
+}
+
+TEST_F(CoshFunction, returns_one_for_negative_zero)
+{
+  EXPECT_DOUBLE_EQ(runtime.eval("(roo.math/cosh -0.0)")->f64(), 1.0);
+}
+
+TEST_F(SinhFunction, preserves_sign_on_overflow)
+{
+  runtime.get_current_namespace().store(
+    "infinity",
+    Roo::Value::number(std::numeric_limits<double>::infinity()));
+  for (const char* input : {"1000", "infinity"})
+  {
+    SCOPED_TRACE(input);
+    const auto positive = runtime.eval(std::string("(roo.math/sinh ") + input + ")");
+    const auto negative = runtime.eval(std::string("(roo.math/sinh (- ") + input + "))");
+    EXPECT_EQ(positive->f64(), std::numeric_limits<double>::infinity());
+    EXPECT_EQ(negative->f64(), -std::numeric_limits<double>::infinity());
+  }
+}
+
+TEST_F(TanhFunction, approaches_signed_limits_without_overflow)
+{
+  runtime.get_current_namespace().store(
+    "infinity",
+    Roo::Value::number(std::numeric_limits<double>::infinity()));
+  for (const char* input : {"1000", "infinity"})
+  {
+    SCOPED_TRACE(input);
+    const auto positive = runtime.eval(std::string("(roo.math/tanh ") + input + ")");
+    const auto negative = runtime.eval(std::string("(roo.math/tanh (- ") + input + "))");
+    EXPECT_DOUBLE_EQ(positive->f64(), 1.0);
+    EXPECT_DOUBLE_EQ(negative->f64(), -1.0);
+  }
+}
+
+TEST_F(SinhFunction, preserves_signed_zero)
+{
+  const auto result = runtime.eval("(roo.math/sinh -0.0)");
+  EXPECT_EQ(result->num().num_type, Roo::Value::NumberType::DOUBLE);
+  EXPECT_EQ(result->f64(), 0.0);
+  EXPECT_TRUE(std::signbit(result->f64()));
+}
+
+TEST_F(SinhFunction, preserves_tiny_inputs)
+{
+  runtime.get_current_namespace().store("tiny", Roo::Value::number(1e-20));
+  EXPECT_DOUBLE_EQ(runtime.eval("(roo.math/sinh tiny)")->f64(), 1e-20);
+  EXPECT_DOUBLE_EQ(runtime.eval("(roo.math/sinh (- tiny))")->f64(), -1e-20);
+}
+
+TEST_F(TanhFunction, preserves_signed_zero)
+{
+  const auto result = runtime.eval("(roo.math/tanh -0.0)");
+  EXPECT_EQ(result->num().num_type, Roo::Value::NumberType::DOUBLE);
+  EXPECT_EQ(result->f64(), 0.0);
+  EXPECT_TRUE(std::signbit(result->f64()));
+}
+
+TEST_F(TanhFunction, preserves_tiny_inputs)
+{
+  runtime.get_current_namespace().store("tiny", Roo::Value::number(1e-20));
+  EXPECT_DOUBLE_EQ(runtime.eval("(roo.math/tanh tiny)")->f64(), 1e-20);
+  EXPECT_DOUBLE_EQ(runtime.eval("(roo.math/tanh (- tiny))")->f64(), -1e-20);
 }

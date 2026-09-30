@@ -51,6 +51,15 @@ namespace Roo
       std::cos(std::get<const Value::Number>(args[0]->value).get_double()));
   }
 
+  /** CoshFunction - roo.math/cosh */
+  FUNC_IMPL(CoshFunction,
+            SIG((FN_ARGS((&Type::NUMBER)), EXEC_DISPATCH(&CoshFunction::exec_cosh))))
+
+  EXEC_BODY(CoshFunction, exec_cosh)
+  {
+    return Value::number(std::cosh(args[0]->f64()));
+  }
+
   /** SinFunction - roo.math/sin */
   FUNC_IMPL(SinFunction,
             SIG((FN_ARGS((&Type::NUMBER)), EXEC_DISPATCH(&SinFunction::exec_sin))))
@@ -61,6 +70,15 @@ namespace Roo
       std::sin(std::get<const Value::Number>(args[0]->value).get_double()));
   }
 
+  /** SinhFunction - roo.math/sinh */
+  FUNC_IMPL(SinhFunction,
+            SIG((FN_ARGS((&Type::NUMBER)), EXEC_DISPATCH(&SinhFunction::exec_sinh))))
+
+  EXEC_BODY(SinhFunction, exec_sinh)
+  {
+    return Value::number(std::sinh(args[0]->f64()));
+  }
+
   /** TanFunction - roo.math/tan */
   FUNC_IMPL(TanFunction,
             SIG((FN_ARGS((&Type::NUMBER)), EXEC_DISPATCH(&TanFunction::exec_tan))))
@@ -68,5 +86,14 @@ namespace Roo
   EXEC_BODY(TanFunction, exec_tan)
   {
     return Value::number(std::tan(args[0]->f64()));
+  }
+
+  /** TanhFunction - roo.math/tanh */
+  FUNC_IMPL(TanhFunction,
+            SIG((FN_ARGS((&Type::NUMBER)), EXEC_DISPATCH(&TanhFunction::exec_tanh))))
+
+  EXEC_BODY(TanhFunction, exec_tanh)
+  {
+    return Value::number(std::tanh(args[0]->f64()));
   }
 } // namespace Roo

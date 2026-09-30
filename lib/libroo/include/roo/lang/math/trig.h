@@ -127,6 +127,29 @@ namespace Roo
   FUNC(CosFunction, cos);
 
   /*!
+   * @brief Return the hyperbolic cosine of a number.
+   * @since 0.1.0
+   *
+   * Computes (e^number + e^-number) / 2. The result is symmetric about zero:
+   * positive and negative inputs of the same magnitude have the same result.
+   * Infinite inputs or results too large to represent produce positive
+   * infinity. A NaN input produces NaN (not a number).
+   *
+   * Usage:
+   * @code
+   * (roo.math/cosh 0) => 1
+   * (roo.math/cosh 1) ; approximately 1.5430806348152437
+   * @endcode
+   *
+   * | Arg    | Description                               |
+   * | ------ | ----------------------------------------- |
+   * | number | Number whose hyperbolic cosine is sought. |
+   *
+   * @return The hyperbolic cosine of `number`, at least 1, or NaN for a NaN input.
+   */
+  FUNC(CoshFunction, cosh);
+
+  /*!
    * @brief Return the sine of an angle.
    * @since 0.1.0
    *
@@ -147,6 +170,28 @@ namespace Roo
    * @return The sine of `angle`, between -1 and 1, inclusive.
    */
   FUNC(SinFunction, sin);
+
+  /*!
+   * @brief Return the hyperbolic sine of a number.
+   * @since 0.1.0
+   *
+   * Computes (e^number - e^-number) / 2, preserving the sign of the input,
+   * including zero. Infinite inputs or results too large to represent produce
+   * infinity with the input's sign. A NaN input produces NaN (not a number).
+   *
+   * Usage:
+   * @code
+   * (roo.math/sinh 0) => 0
+   * (roo.math/sinh 1) ; approximately 1.1752011936438014
+   * @endcode
+   *
+   * | Arg    | Description                             |
+   * | ------ | --------------------------------------- |
+   * | number | Number whose hyperbolic sine is sought. |
+   *
+   * @return The hyperbolic sine of `number`, or NaN for a NaN input.
+   */
+  FUNC(SinhFunction, sinh);
 
   /*!
    * @brief Return the tangent of an angle.
@@ -171,6 +216,31 @@ namespace Roo
    * @return The tangent of `angle`.
    */
   FUNC(TanFunction, tan);
+
+  /*!
+   * @brief Return the hyperbolic tangent of a number.
+   * @since 0.1.0
+   *
+   * Computes the ratio of hyperbolic sine to hyperbolic cosine, preserving
+   * the sign of the input, including zero. Results approach -1 and 1 as the
+   * input decreases or increases, and may round to these limits for large
+   * finite inputs. Negative and positive infinity produce -1 and 1 respectively.
+   * A NaN input produces NaN (not a number).
+   *
+   * Usage:
+   * @code
+   * (roo.math/tanh 0) => 0
+   * (roo.math/tanh 1) ; approximately 0.7615941559557649
+   * @endcode
+   *
+   * | Arg    | Description                                |
+   * | ------ | ------------------------------------------ |
+   * | number | Number whose hyperbolic tangent is sought. |
+   *
+   * @return The hyperbolic tangent of `number`, between -1 and 1, inclusive,
+   * or NaN for a NaN input.
+   */
+  FUNC(TanhFunction, tanh);
 } // namespace Roo
 
 #endif

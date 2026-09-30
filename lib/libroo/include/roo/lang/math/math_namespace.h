@@ -9,8 +9,8 @@ namespace Roo
    * @brief Create the immutable native roo.math namespace.
    * @since 0.1.0
    *
-   * The namespace contains trigonometric functions operating on radians and
-   * degree/radian conversion functions. `roo.math/PI` is the
+   * The namespace contains trigonometric functions operating on radians,
+   * hyperbolic functions, and degree/radian conversion functions. `roo.math/PI` is the
    * constant for the ratio of a circle's circumference to its diameter,
    * approximately 3.141592653589793.
    *
