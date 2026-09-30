@@ -10,10 +10,9 @@ namespace Roo
    * @since 0.1.0
    * @see roo.math/radians->degrees
    *
-   * Multiplies the angle by PI / 180 using double-precision arithmetic.
+   * Multiplies the angle by PI / 180.
    * Negative angles and angles beyond a full turn are preserved without
-   * normalization. Integer and single-precision inputs are converted to
-   * double precision before calculation.
+   * normalization.
    *
    * Usage:
    * @code
@@ -25,7 +24,7 @@ namespace Roo
    * | ----- | ----------------- |
    * | angle | Angle in degrees. |
    *
-   * @return A DOUBLE number containing the angle in radians.
+   * @return The equivalent angle in radians, without wrapping to a single turn.
    */
   FUNC(DegreesToRadiansFunction, degrees_to_radians);
 
@@ -34,10 +33,9 @@ namespace Roo
    * @since 0.1.0
    * @see roo.math/degrees->radians
    *
-   * Multiplies the angle by 180 / PI using double-precision arithmetic.
+   * Multiplies the angle by 180 / PI.
    * Negative angles and angles beyond a full turn are preserved without
-   * normalization. Integer and single-precision inputs are converted to
-   * double precision before calculation.
+   * normalization.
    *
    * Usage:
    * @code
@@ -49,7 +47,7 @@ namespace Roo
    * | ----- | ----------------- |
    * | angle | Angle in radians. |
    *
-   * @return A DOUBLE number containing the angle in degrees.
+   * @return The equivalent angle in degrees, without wrapping to a single turn.
    */
   FUNC(RadiansToDegreesFunction, radians_to_degrees);
 } // namespace Roo

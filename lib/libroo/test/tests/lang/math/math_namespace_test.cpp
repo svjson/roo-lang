@@ -42,10 +42,25 @@ TEST_F(MathNamespace, math_symbols_are_not_in_the_root_namespace)
 {
   const auto root = Roo::make_language_namespace();
 
-  for (const char* name : {"PI", "cos", "degrees->radians", "radians->degrees", "sin"})
+  for (const char* name :
+       {"PI", "atan", "atan2", "cos", "degrees->radians", "radians->degrees", "sin", "tan"})
   {
     SCOPED_TRACE(name);
     EXPECT_FALSE(root.has(name));
     EXPECT_FALSE(runtime.get_current_namespace().has(name));
   }
+}
+
+TEST_F(MathNamespace, exposes_tangent_functions_through_an_alias)
+{
+  auto& bare_runtime = use_bare_runtime();
+  const auto result = bare_runtime.eval(R"(
+    (ns my-app.core (:require [roo.math :as math]))
+    [(math/tan 0) (math/atan 1) (math/atan2 1 0)]
+  )");
+  const auto& entries = result->elements();
+  ASSERT_EQ(entries.size(), 3);
+  EXPECT_DOUBLE_EQ(entries[0]->f64(), 0.0);
+  EXPECT_DOUBLE_EQ(entries[1]->f64(), 0.7853981633974483);
+  EXPECT_DOUBLE_EQ(entries[2]->f64(), 1.5707963267948966);
 }
