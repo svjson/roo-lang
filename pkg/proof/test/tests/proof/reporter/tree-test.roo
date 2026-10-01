@@ -96,11 +96,16 @@
 
 (deftest result-text/appends-after-errors-without-changing-the-status-line
   (is (= (str "├── " esc "[32mPASS" esc "[39m - t1"
-              "\n    - After error: cleanup failed")
+              "\n    - After error: cleanup failed"
+              "\n    - Fixture directory after error: cannot remove")
          (tree/result-text "├──"
                            {:name "t1"
                             :status :pass
-                            :after {:error {:message "cleanup failed"}}}
+                            :after {:errors [{:source :test
+                                              :error {:message "cleanup failed"}}
+                                             {:source :fixture
+                                              :binding 'directory
+                                              :error {:message "cannot remove"}}]}}
                            {}))))
 
 

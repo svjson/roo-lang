@@ -1,0 +1,36 @@
+(ns proof.fixture.scoped-test
+  (:require proof.core
+            [proof.fixture.scoped :as scoped]))
+
+
+
+;; proof.fixture.scoped/produce
+
+(deftest produce/evaluates-the-body-on-every-use
+  (let [calls []
+        generate (fn []
+                   (append! calls :generated)
+                   (count calls))]
+    (is (= [1 2] [(scoped/produce generate nil)
+                   (scoped/produce generate {:ignored true})]))))
+
+(deftest produce/passes-configuration-to-a-function-result
+  (is (= [nil {:directory "custom"} false]
+         (for [config [nil {:directory "custom"} false]]
+           (scoped/produce (fn [] (fn [config] config)) config)))))
+
+(deftest produce/preserves-nil-and-false-results
+  (is (= [nil false]
+         [(scoped/produce (fn [] nil) :ignored)
+          (scoped/produce (fn [] false) :ignored)])))
+
+
+
+;; proof.fixture.scoped/validate!
+
+(deftest validate!/rejects-every-value-specific-option
+  (is (= [:proof/fixture :proof/fixture :proof/fixture :proof/fixture :proof/fixture]
+         (for [key [:storage :path :paths :version :refresh?]]
+           (guard
+             (([error] (:type error)))
+             (scoped/validate! (assoc {:kind :scoped} key nil)))))))

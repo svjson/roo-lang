@@ -5,6 +5,7 @@ add_library(proof_native SHARED
   src/binding/syntax/fixture_namespace.cpp
   src/binding/syntax/scenario_namespace.cpp
   src/scenario.cpp
+  src/fixture.cpp
 )
 
 set_target_properties(proof_native PROPERTIES

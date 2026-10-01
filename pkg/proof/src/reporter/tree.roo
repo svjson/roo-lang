@@ -47,9 +47,8 @@
                            (str "    - " (rc/failure-text failure)))
                    :error [(str "    - " (:message result))]
                    :default [])
-                 (if-let [error (:error (:after result))]
-                   [(str "    - After error: " (:message error))]
-                   []))))
+                 (for [diagnostic (get-in result [:after :errors])]
+                   (str "    - " (rc/cleanup-text diagnostic))))))
 
 (defun add-pending-widgets!
   "Add every test in TESTS to WIDGET-SESSION as a pending widget, in file

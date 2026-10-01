@@ -1,0 +1,101 @@
+(ns proof.fixture.lifecycle-test
+  (:require proof.core
+            [proof.fixture.lifecycle :as lifecycle]
+            [roo.string :as string]))
+
+
+
+;; proof.fixture.lifecycle/run
+
+(deftest run/shares-the-produced-value-and-configuration-across-phases
+  (let [events []
+        config {:directory "custom"}
+        result (lifecycle/run 'directory
+                              {:kind :scoped
+                               :test {:before (fn [value config]
+                                                (append! value :prepared)
+                                                (append! events [:before config]))
+                                      :after (fn [value config]
+                                               (append! events [:after (deep-copy value) config]))}}
+                              (fn [] []) config
+                              (fn [value]
+                                (append! events [:body (deep-copy value)])
+                                (append! value :used)
+                                :finished))]
+    (is (= {:proof/lifecycle true
+            :body-result :finished}
+           result))
+    (is (= [[:before config]
+            [:body [:prepared]]
+            [:after [:prepared :used] config]]
+           events))))
+
+(deftest run/isolates-nested-cached-data-for-test-hooks
+  (let [cached {:account {:roles [:reader]}
+                :describe (fn [] :account)}
+        opts {:test {:before (fn [value config]
+                               (append! (:roles (:account value)) config))
+                     :after (fn [value config]
+                              (dissoc! value :describe))}}
+        results (for [config [:admin :editor]]
+                  (lifecycle/run 'account opts (fn [] cached) config
+                                 (fn [value]
+                                   {:roles (deep-copy (:roles (:account value)))
+                                    :description ((:describe value))})))]
+    (is (= [{:roles [:reader :admin]
+             :description :account}
+            {:roles [:reader :editor]
+             :description :account}]
+           (for [result results] (:body-result result))))
+    (is (= [:reader] (:roles (:account cached))))
+    (is (= :account ((:describe cached))))))
+
+(deftest run/skips-body-and-cleans-up-after-preparation-error
+  (let [events []
+        result (lifecycle/run 'directory
+                              {:kind :scoped
+                               :test {:before (fn [value config]
+                                                (append! events [:before value])
+                                                (raise :example/setup "Cannot prepare"))
+                                      :after (fn [value config]
+                                               (append! events [:after value]))}}
+                              (fn [] :directory) nil
+                              (fn [value] (append! events :body)))]
+    (is (= :error (:status (:body-result result))))
+    (is (string/starts-with? (:message (:body-result result))
+                            "Fixture directory preparation failed: Cannot prepare"))
+    (is (= [[:before :directory] [:after :directory]] events))))
+
+(deftest run/skips-hooks-when-production-fails
+  (let [events []
+        error (guard
+                (([error] error))
+                (lifecycle/run 'directory
+                               {:kind :scoped
+                                :test {:before (fn [value config] (append! events :before))
+                                       :after (fn [value config] (append! events :after))}}
+                               (fn [] (raise :example/production "No directory")) nil
+                               (fn [value] (append! events :body))))]
+    (is (= :proof/fixture (:type error)))
+    (is (= :example/production (:type (:cause error))))
+    (is (= [] events))))
+
+(deftest run/unwinds-earlier-fixtures-when-later-production-fails
+  (let [events []
+        result (lifecycle/run 'outer
+                              {:kind :scoped
+                               :test {:after (fn [value config]
+                                               (append! events :outer-after)
+                                               (raise :example/cleanup "Outer cleanup"))}}
+                              (fn [] :outer) nil
+                              (fn [value]
+                                (lifecycle/run 'inner {:kind :scoped}
+                                               (fn [] (raise :example/production "Inner preparation")) nil
+                                               (fn [value] (append! events :body)))))]
+    (is (= :error (:status (:body-result result))))
+    (is (contains-all? (:message (:body-result result)) "Inner preparation"))
+    (is (= [:outer-after] events))
+    (is (= [{:source :fixture
+             :binding 'outer}]
+           (for [error (get-in result [:after :errors])]
+             (select-keys error [:source :binding]))))))

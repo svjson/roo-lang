@@ -1,6 +1,6 @@
 (ns proof.cli-test
   (:require proof.core
-            [proof.fixture :as fixture]
+            proof.fixture
             [proof.syntax :as p]
             [cli-trooper.config :as config]
             [cli-trooper.parse :as parse]
@@ -10,7 +10,7 @@
 
 ;; Test Fixture
 
-(fixture/deffixture application-config
+(deffixture application-config
   {}
   (config/normalize cli/application))
 

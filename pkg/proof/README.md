@@ -181,19 +181,19 @@ If a phase does not need a value, omit it from the argument vector:
 
 ## Fixtures
 
-Require `proof.fixture` with an alias when a test needs a generated value that
-should be reused:
+Require `proof.fixture` without an alias and declare fixtures with
+`(deffixture ...)`:
 
 ```roo
 (ns sample.fixture-tests
   (:require proof.core
-            [proof.fixture :as fixture]))
+            proof.fixture))
 ```
 
 Use `deffixture` to declare reusable fixture providers:
 
 ```roo
-(fixture/deffixture commonborn-bootstrap
+(deffixture commonborn-bootstrap
   {:storage :persistent
    :path "backend/commonborn-bootstrap.edn"
    :version 1
@@ -201,28 +201,69 @@ Use `deffixture` to declare reusable fixture providers:
            [:boot-known-people]]}
   (expensive-bootstrap))
 
-(fixture/deffixture hot-dog-salesman-fixture
+(deffixture hot-dog-salesman-fixture
   {}
   {:job :hot-dog-salesman})
 
-(fixture/deffixture my-fixture
+(deffixture my-fixture
   {}
   {:fixture :my-fixture})
 ```
 
 Fixture declaration options:
 
+- `:kind`, either `:value` (the default) or `:scoped`.
+- `:test`, optional `:before` and `:after` functions taking `[value config]`.
 - `:storage`, either `:cache` or `:persistent`. The default is `:cache`.
 - `:path`, the persistent fixture document path.
 - `:version`, a persistent fixture version. Changing it regenerates the fixture.
 - `:refresh?`, when true, always regenerates a persistent fixture.
 - `:paths`, nested paths to retain from a generated value.
 
+Storage and projection options apply only to `:value` fixtures. Existing
+declarations keep their lazy, cached or persistent behavior.
+
+A scoped fixture produces its value for each usage and can prepare and release
+it around the test:
+
+```roo
+(deffixture account
+  {:kind :scoped
+   :test {:before (fn [account config] (start-account! account))
+          :after (fn [account config] (stop-account! account))}}
+  (fn [config] (make-account config)))
+
+(deftest account/responds
+  {:fixture {admin {:role :admin}}}
+  [[admin account]]
+  (is (= :ready (account-status admin))))
+```
+
+The scoped body runs once per usage. If it returns a function, Proof calls that
+function with the local binding's configuration, or `nil`. Otherwise its result
+is used directly. Both fixture hooks receive the same produced value and
+configuration. Hook return values are ignored.
+
+Fixture setup precedes the test's own setup; fixture cleanup follows the test's
+own cleanup. Multiple fixtures prepare in declaration order and clean up in
+reverse order. Preparation errors prevent the test from running and report
+`ERROR`. Cleanup is still attempted for every produced fixture, including one
+whose setup failed. Cleanup errors are reported without changing the primary
+test outcome.
+
+Value fixtures can also have test hooks. Those hooks receive a structural copy
+of the cached or persistent data, so mutations to its nested collections stay
+local to that test. Function references remain shared.
+
+Test configuration keys name local fixture bindings. Configuration expressions
+evaluate before preparation. The configuration is passed to producers and hooks
+separately from declaration-option overrides.
+
 Declared fixtures can be bound explicitly with `using-fixtures`:
 
 ```roo
-(fixture/using-fixtures [[bootstrap commonborn-bootstrap]
-                         [character hot-dog-salesman-fixture]]
+(using-fixtures [[bootstrap commonborn-bootstrap]
+                 [character hot-dog-salesman-fixture]]
   (is (= (:known-people bootstrap)
          (:boot-known-people bootstrap)))
   (is (= :hot-dog-salesman (:job character))))
@@ -255,16 +296,16 @@ use a shorter alias.
 Anonymous fixture forms are also available when a fixture is only used locally:
 
 ```roo
-(fixture/using-cache-fixture [data "bootstrap/commonborn"
-                              (fn [] (expensive-bootstrap))]
+(using-cache-fixture [data "bootstrap/commonborn"
+                      (fn [] (expensive-bootstrap))]
   body...)
 
-(fixture/using-persistent-fixture [world-map "world/default-map.edn"
-                                   (fn [] (generate-world-map))
-                                   {:version 1
-                                    :refresh? false
-                                    :paths [[:landmarks]
-                                            [:paths]]}]
+(using-persistent-fixture [world-map "world/default-map.edn"
+                           (fn [] (generate-world-map))
+                           {:version 1
+                            :refresh? false
+                            :paths [[:landmarks]
+                                    [:paths]]}]
   body...)
 ```
 

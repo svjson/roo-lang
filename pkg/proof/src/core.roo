@@ -11,7 +11,7 @@
   "Defines and registers a test.
 
    The body runs when the test suite selects the test. An optional directive map
-   may supply per-test `:before` and `:after` forms, followed by a fixture vector
+   may supply per-test `:before`, `:after`, and `:fixture` configuration, followed by a fixture vector
    (which may be empty). A fixture vector may also follow the name directly.
    Bare function symbols and literal lambdas are invoked with zero arguments;
    other directive forms are evaluated inline.
@@ -21,7 +21,8 @@
 
    Args:
    - `name`: Symbol that identifies the test.
-   - `directives`: Optional map containing `:before` and/or `:after` forms.
+   - `directives`: Optional map containing `:before`, `:after`, `:tags`, and
+     `:fixture` configuration keyed by local fixture symbols.
    - `fixtures`: Optional vector of declared fixture specs.
    - `body...`: One or more forms evaluated as the test body.
 
@@ -128,16 +129,19 @@
    Setup and cleanup return values are ignored. A setup error or aborting
    assertion prevents BODY from running. AFTER is still attempted exactly once;
    its errors are retained separately and do not alter the primary test status.
+   Nested lifecycle results retain their primary outcome and accumulate cleanup
+   errors in execution order.
 
    Args:
    - `before`: Optional zero-argument executable run before BODY.
    - `body`: Zero-argument executable containing the test body.
    - `after`: Optional zero-argument executable run after setup and BODY.
+   - `source`: Optional cleanup attribution map; defaults to `{:source :test}`.
 
    Returns:
-   An internal lifecycle envelope containing the primary body result and, when
-   cleanup raises an error, an `:after {:error ...}` diagnostic."
-  [before body after]
+   An internal lifecycle envelope with a body result and optional ordered
+   `:after {:errors [...]}` diagnostics."
+  [before body after & source]
   (let [before-outcome (if before
                          (guard
                            ((:proof/assertion-abort [error]
@@ -165,9 +169,14 @@
                               {})
                             {})}]
     (set! [current-failures] (:primary-failures lifecycle))
-    (cond-> {:proof/lifecycle true
-             :body-result body-result}
-      (:error (:after lifecycle)) (assoc :after (:after lifecycle)))))
+    (let [nested? (= true (:proof/lifecycle body-result))
+          errors (cond-> (if nested? (get-in body-result [:after :errors] []) [])
+                   (:error (:after lifecycle))
+                   (append (assoc (or source {:source :test})
+                                  :error (:error (:after lifecycle)))))]
+      (cond-> {:proof/lifecycle true
+               :body-result (if nested? (:body-result body-result) body-result)}
+        (not-empty? errors) (assoc :after {:errors errors})))))
 
 (defun run-test
   "Execute TEST and materialize its result.

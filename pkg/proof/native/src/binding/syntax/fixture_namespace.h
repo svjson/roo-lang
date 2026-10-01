@@ -16,7 +16,7 @@ namespace Roo::Proof
     /*!
      * @brief Declare a named fixture provider.
      *
-     * The body becomes a zero-argument generator registered with its options.
+     * The body becomes a zero-argument generator registered with evaluated options.
      * The public `proof.fixture/deffixture` binding re-exports this form.
      *
      * @code
@@ -28,7 +28,7 @@ namespace Roo::Proof
      * | Arg     | Description                                  |
      * | ------- | -------------------------------------------- |
      * | name    | Symbol identifying the fixture.              |
-     * | options | Fixture storage and projection options map.  |
+     * | options | Fixture kind, storage, and test-hook map.     |
      * | body... | Forms that generate the fixture value.       |
      *
      * @return The fixture name.
@@ -67,7 +67,9 @@ namespace Roo::Proof
      * @brief Bind declared fixture values while evaluating a body.
      *
      * Each fixture spec names a declared fixture and may provide a local
-     * binding and per-use options.
+     * binding and declaration-option overrides. An optional configuration map
+     * before the vector supplies expressions keyed by local binding symbols.
+     * Roo fixture lifecycle code drives preparation and reverse cleanup.
      *
      * @code
      * (using-fixtures [[account account-fixture]
@@ -80,7 +82,7 @@ namespace Roo::Proof
      * | fixtures | Vector of fixture symbols or fixture spec vectors. |
      * | body...  | Forms evaluated with the fixture bindings.         |
      *
-     * @return The value of the final body form.
+     * @return A lifecycle result envelope, or the body result for an empty vector.
      * @see proof.fixture/deffixture
      * @since 0.1.0
      */

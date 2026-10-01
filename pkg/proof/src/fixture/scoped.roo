@@ -1,0 +1,35 @@
+(ns proof.fixture.scoped)
+
+(defun validate!
+  "Validate options for a scoped fixture.
+
+   Scoped fixtures have no storage or projection policy.
+
+   Args:
+   - `opts`: Fixture declaration options, including any per-use overrides.
+
+   Returns:
+   The validated options map."
+  [opts]
+  (for [key [:storage :path :paths :version :refresh?]]
+    (when (contains? opts key)
+      (raise :proof/fixture (str "Scoped fixtures do not support " key "."))))
+  opts)
+
+(defun produce
+  "Produce a scoped fixture for one execution.
+
+   Evaluate the lazy declaration body once. If it returns a function, invoke
+   that function with configuration; otherwise use its result directly.
+
+   Args:
+   - `generate`: Zero-argument declaration body.
+   - `config`: Test-local configuration, or nil.
+
+   Returns:
+   The produced fixture."
+  [generate config]
+  (let [produced (generate)]
+    (if (fn? produced)
+      (produced config)
+      produced)))

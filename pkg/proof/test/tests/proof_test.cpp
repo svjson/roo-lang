@@ -423,6 +423,67 @@ TEST(ProofPackage, deftest_lowers_lifecycle_directive_forms)
             ":lambda-before :lambda-body :lambda-after :arity-after]");
 }
 
+TEST(ProofPackage, deftest_rejects_invalid_fixture_configuration_bindings)
+{
+  Roo::DirRootFileSystem fs(proof_load_paths());
+  Roo::Runtime runtime(Roo::Proof::make_native_namespaces(), &fs);
+  configure_proof_runtime(runtime);
+  runtime.eval(R"(
+    (ns proof.package-fixture-validation-test
+      (:require proof.core
+                proof.fixture))
+    (deffixture resource {:kind :scoped} :ready)
+  )");
+
+  for (const auto& form : {
+         "(deftest unknown {:fixture {other :config}} [resource] (is true))",
+         "(deftest keyword {:fixture {:resource :config}} [resource] (is true))",
+         "(deftest duplicate [resource resource] (is true))",
+         "(deftest invalid-map {:fixture [:config]} [resource] (is true))",
+       })
+  {
+    EXPECT_THROW(runtime.eval(form), std::exception) << form;
+  }
+  runtime.eval("(deftest valid [resource] (is (= :ready resource)))");
+  EXPECT_EQ(runtime.eval("(:status (run-test (last tests)))")->to_string(), ":pass");
+}
+
+TEST(ProofPackage, simple_reporter_displays_every_cleanup_error_in_execution_order)
+{
+  Roo::DirRootFileSystem fs(proof_load_paths());
+  Roo::Runtime runtime(Roo::Proof::make_native_namespaces(), &fs);
+  configure_proof_runtime(runtime);
+  runtime.eval(R"(
+    (ns proof.package-fixture-reporting-test
+      (:require proof.core
+                proof.fixture))
+    (clear!)
+    (deffixture resource
+      {:kind :scoped
+       :test {:after (fn [value config] (raise :example/cleanup "fixture cleanup"))}}
+      :ready)
+    (deftest cleanup/reports
+      {:after (raise :example/cleanup "test cleanup")}
+      [[first resource]
+       [second resource]]
+      (is (= :ready first)))
+  )");
+
+  testing::internal::CaptureStdout();
+  const auto results = runtime.eval("(run)");
+  const auto output = testing::internal::GetCapturedStdout();
+  const auto test_error = output.find("After error: test cleanup");
+  const auto second_error = output.find("Fixture second after error: fixture cleanup");
+  const auto first_error = output.find("Fixture first after error: fixture cleanup");
+  ASSERT_NE(test_error, std::string::npos);
+  ASSERT_NE(second_error, std::string::npos);
+  ASSERT_NE(first_error, std::string::npos);
+  EXPECT_LT(test_error, second_error);
+  EXPECT_LT(second_error, first_error);
+  EXPECT_EQ(results->elements().size(), 1U);
+  EXPECT_NE(output.find("1 passed, 0 failed"), std::string::npos);
+}
+
 TEST(ProofPackage, deftest_preserves_source_order_around_scenario_forms)
 {
   Roo::DirRootFileSystem fs(proof_load_paths());

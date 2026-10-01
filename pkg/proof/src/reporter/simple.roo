@@ -62,8 +62,8 @@
     :fail (for [failure (:failures result)]
             (prn! "    -" (rc/failure-text failure)))
     :error (prn! "    -" (:message result)))
-  (when-let [error (:error (:after result))]
-    (prn! "    - After error:" (:message error)))
+  (for [diagnostic (get-in result [:after :errors])]
+    (prn! "    -" (rc/cleanup-text diagnostic)))
   {:state state})
 
 (defun make [tests]

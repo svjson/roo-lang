@@ -72,3 +72,17 @@
   (if-let [edits (:diff failure)]
     (str (:message failure) "\n\nDiff:\n" (diff-text edits))
     (:message failure)))
+
+(defun cleanup-text
+  "Render one attributed cleanup error.
+
+   Args:
+   - `diagnostic`: Record with `:source`, optional `:binding`, and `:error`.
+
+   Returns:
+   A cleanup diagnostic string."
+  [diagnostic]
+  (str (case (:source diagnostic)
+         :fixture (str "Fixture " (:binding diagnostic) " after error: ")
+         :default "After error: ")
+       (:message (:error diagnostic))))

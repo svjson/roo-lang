@@ -1,7 +1,9 @@
 (ns proof.fixture
   (:require proof.syntax.fixture
             [proof.fixture.cache :as cache]
-            [proof.fixture.persistent :as persistent]))
+            [proof.fixture.persistent :as persistent]
+            [proof.fixture.scoped :as scoped]
+            [proof.fixture.lifecycle :as lifecycle]))
 
 (def fixtures
   "Declared fixtures keyed by fixture symbol."
@@ -20,8 +22,10 @@
     (expensive-bootstrap))
    ```
 
-   The options map is required. `:storage` may be `:cache` or `:persistent`, and
-   defaults to `:cache`."
+   The options map is required. `:kind` defaults to `:value`, with `:storage`
+   defaulting to `:cache` or explicitly set to `:persistent`. `:kind :scoped`
+   evaluates the body per use and invokes a function result with configuration.
+   Optional `:test {:before ... :after ...}` hooks receive `[value config]`."
   proof.syntax.fixture/deffixture)
 
 (def using-fixtures
@@ -36,7 +40,9 @@
    ```
 
    Each fixture spec may be a fixture symbol, `[binding fixture]`, or
-   `[binding fixture opts]`."
+   `[binding fixture opts]`. An optional configuration map precedes the vector;
+   its symbol keys identify local bindings and its values evaluate before
+   fixture preparation. Returns a lifecycle envelope for test execution."
   proof.syntax.fixture/using-fixtures)
 
 (def using-cache-fixture
@@ -91,9 +97,18 @@
 (defun register-fixture!
   "Registers a named fixture provider.
 
-   `name` is the fixture symbol. `generate` is a zero-argument function.
-   `opts` controls storage and projection behavior. Returns `name`."
+   Args:
+   - `name`: Fixture symbol.
+   - `generate`: Zero-argument lazy declaration body.
+   - `opts`: Kind, storage, projection, and test-hook options.
+
+   Returns:
+   The fixture symbol."
   [name generate opts]
+  (case (get opts :kind :value)
+    :value nil
+    :scoped (scoped/validate! opts)
+    :default (raise :proof/fixture (str "Unknown fixture kind: " (:kind opts))))
   (set! [fixtures]
         (assoc fixtures
                name
@@ -105,12 +120,44 @@
 (defun fixture-value
   "Returns the value for a declared fixture.
 
-   Per-use `opts` override declaration options. A fixture with `:storage
-   :persistent` is backed by the persistent fixture store; other fixtures use the
-   in-process cache fixture store."
-  [name & opts &rest]
+   Per-use options override declaration options. Value fixtures use their
+   configured store; scoped fixtures produce a value for each invocation.
+
+   Args:
+   - `name`: Declared fixture symbol.
+   - `opts`: Optional declaration-option overrides.
+   - `config`: Optional test-local configuration for a scoped producer.
+
+   Returns:
+   The produced or stored fixture."
+  [name & opts config]
   (let [opts (merge (get fixtures name nil) opts)
         generate (:generate opts)]
-    (case (get opts :storage :cache)
-      :persistent (persistent/value (or (:path opts) (str name ".edn")) generate opts)
-      :default (cache/value name generate opts))))
+    (when (nil? generate)
+      (raise :proof/fixture (str "Unknown fixture: " name)))
+    (case (get opts :kind :value)
+      :scoped (do
+                (scoped/validate! opts)
+                (scoped/produce generate config))
+      :value (case (get opts :storage :cache)
+               :persistent (persistent/value (or (:path opts) (str name ".edn")) generate opts)
+               :default (cache/value name generate opts))
+      :default (raise :proof/fixture (str "Unknown fixture kind: " (:kind opts))))))
+
+(defun run
+  "Execute a body with a declared fixture's lifecycle.
+
+   Args:
+   - `name`: Declared fixture symbol.
+   - `opts`: Declaration-option overrides, or nil.
+   - `config`: Test-local configuration, or nil.
+   - `binding`: Local binding used in diagnostics.
+   - `body`: Function receiving the prepared fixture.
+
+   Returns:
+   Proof's lifecycle result envelope."
+  [name opts config binding body]
+  (lifecycle/run binding
+                 (merge (get fixtures name nil) opts)
+                 (fn [] (fixture-value name opts config))
+                 config body))

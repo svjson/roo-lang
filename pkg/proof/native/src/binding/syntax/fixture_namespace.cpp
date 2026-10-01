@@ -2,6 +2,8 @@
 #include <variant>
 #include <vector>
 
+#include <fixture.h>
+
 #include <roo/bind.h>
 #include <roo/context.h>
 #include <roo/exception.h>
@@ -13,50 +15,6 @@
 
 namespace Roo::Proof
 {
-  namespace
-  {
-    sptr_ast_node fixture_spec_binding(const sptr_ast_node& spec)
-    {
-      if (spec->get_type() == Form::SYMBOL)
-      {
-        return spec;
-      }
-
-      if (spec->get_type() != Form::VECTOR)
-      {
-        throw RooException("Invalid fixture binding spec: " + spec->to_string());
-      }
-
-      auto& children = spec->get_children();
-      if (children.size() < 2 || children.size() > 3)
-      {
-        throw RooException("Invalid fixture binding spec: " + spec->to_string());
-      }
-
-      return children[0];
-    }
-
-    sptr_ast_node fixture_spec_name(const sptr_ast_node& spec)
-    {
-      if (spec->get_type() == Form::SYMBOL)
-      {
-        return spec;
-      }
-
-      return spec->get_children()[1];
-    }
-
-    sptr_ast_node fixture_spec_options(const sptr_ast_node& spec)
-    {
-      if (spec->get_type() == Form::VECTOR && spec->get_children().size() == 3)
-      {
-        return spec->get_children()[2];
-      }
-
-      return AST::NIL;
-    }
-  } // namespace
-
   namespace Function
   {
     /** DefFixtureForm - proof.syntax.fixture/deffixture */
@@ -80,7 +38,6 @@ namespace Roo::Proof
 
       const size_t body_start = 3;
       sptr_val name = std::get<LiteralNode>(lower_literal(ctx, elements[1])->data).value;
-      sptr_val options = std::get<LiteralNode>(lower_literal(ctx, elements[2])->data).value;
 
       sptr_ast_node_v body;
       body.reserve(elements.size() - body_start);
@@ -97,18 +54,21 @@ namespace Roo::Proof
                         *arg_vec,
                         body);
 
+      uptr_exec_node_v options;
+      options.push_back(lower_expr(ctx, elements[2]));
       return std::make_unique<ExecNode>(
-        SpecialFormNode(this, {name, Value::executable(generate_fn), options}, {}));
+        SpecialFormNode(this, {name, Value::executable(generate_fn)}, std::move(options)));
     }
 
     EXECNODE_BODY(DefFixtureForm, execnode_deffixture)
     {
-      if (snode.values.size() != 3)
+      if (snode.values.size() != 2 || snode.exec_nodes.size() != 1)
       {
         throw InvocationException("Invalid deffixture execution node.");
       }
 
-      ctx.call("proof.fixture/register-fixture!", snode.values);
+      ctx.call("proof.fixture/register-fixture!",
+               {snode.values[0], snode.values[1], exec(ctx, *snode.exec_nodes[0])});
       return snode.values.front();
     }
 
@@ -216,76 +176,17 @@ namespace Roo::Proof
 
     /** UsingFixturesForm - proof.syntax.fixture/using-fixtures */
     SPECIAL_FORM_IMPL(UsingFixturesForm,
-                      SIG((FN_ARGS((&Type::VECTOR, DATA), (VARARG, &Type::ANY, NO_EVAL)),
+                      SIG((FN_ARGS((&Type::ANY, NO_EVAL), (VARARG, &Type::ANY, NO_EVAL)),
                            EXEC_DISPATCH(&UsingFixturesForm::execnode_using_fixtures))))
 
     SFORM_LOWER_IMPL(UsingFixturesForm)
     {
-      auto& elements = ast_node->get_children();
-      if (elements.size() < 3 || elements[1]->get_type() != Form::VECTOR)
-      {
-        throw RooException("Invalid using-fixtures form: " + ast_node->to_string());
-      }
-
-      auto& fixture_specs = elements[1]->get_children();
-      uptr_exec_node_v exec_nodes;
-      exec_nodes.reserve((fixture_specs.size() * 2) + elements.size() - 2);
-
-      std::vector<std::pair<std::unique_ptr<LexicalBinding>, uptr_exec_node>> bindings;
-      bindings.reserve(fixture_specs.size());
-
-      ctx.push({});
-      for (auto& spec : fixture_specs)
-      {
-        auto bind_node = lower_literal(ctx, fixture_spec_binding(spec));
-        bindings.push_back(
-          std::make_pair(LexicalBinding::create(std::get<LiteralNode>(bind_node->data)),
-                         lower_literal(ctx, AST::NIL)));
-        exec_nodes.push_back(lower_literal(ctx, fixture_spec_name(spec)));
-        exec_nodes.push_back(lower_expr(ctx, fixture_spec_options(spec)));
-        ctx.add_lexical_binding(*bindings.back().first);
-      }
-
-      for (size_t i = 2; i < elements.size(); i++)
-      {
-        exec_nodes.push_back(lower_expr(ctx, elements[i]));
-      }
-      ctx.pop();
-
-      return std::make_unique<ExecNode>(
-        SpecialFormNode(this, std::move(bindings), std::move(exec_nodes)));
+      return lower_expr(ctx, rewrite_fixture_scope(ast_node));
     }
 
     EXECNODE_BODY(UsingFixturesForm, execnode_using_fixtures)
     {
-      const size_t body_start = snode.bind_forms.size() * 2;
-      if (snode.exec_nodes.size() < body_start)
-      {
-        throw InvocationException("Invalid using-fixtures execution node.");
-      }
-
-      Scope bind_scope;
-      ctx.push_context(true, bind_scope);
-
-      for (size_t i = 0; i < snode.bind_forms.size(); i++)
-      {
-        sptr_val_v fixture_args{
-          exec(ctx, *snode.exec_nodes[i * 2]),
-          exec(ctx, *snode.exec_nodes[(i * 2) + 1]),
-        };
-        snode.bind_forms[i].first->apply(
-          ctx.current_scope(),
-          ctx.call("proof.fixture/fixture-value", fixture_args));
-      }
-
-      sptr_val result = Constant::NIL;
-      for (size_t i = body_start; i < snode.exec_nodes.size(); i++)
-      {
-        result = exec(ctx, *snode.exec_nodes[i]);
-      }
-
-      ctx.pop_context();
-      return result;
+      throw InvocationException("using-fixtures must be lowered to lifecycle calls.");
     }
   } // namespace Function
 

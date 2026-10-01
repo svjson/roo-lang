@@ -1,11 +1,11 @@
 (ns proof.core-test
   (:require proof.core
-            [proof.fixture :as fixture]))
+            proof.fixture))
 
 
 ;;; Fixtures
 
-(fixture/deffixture worker
+(deffixture worker
   {}
   (let [id :proof-test/core]
     (roo.worker/create! id {:environment :application})
@@ -15,7 +15,7 @@
                                    (:status (roo.worker/poll! execution {:timeout-ms 80}))))
                  (roo.worker/collect! execution))}))
 
-(fixture/deffixture deftest-fixture
+(deffixture deftest-fixture
   {}
   {:fixture :deftest-fixture})
 
@@ -142,6 +142,33 @@
             :failures [{:message "Expected 1, got 2."}
                        {:message "Expected 3, got 4."}]}
            (select-keys result [:message :failures])))))
+
+(deftest run-test/preserves-primary-failure-across-fixture-cleanup-assertions
+  [worker]
+  (let [execution (roo.worker/execute-let! (:id worker) []
+                    (ns proof.core-test.cleanup-worker
+                      (:require proof.core
+                                proof.fixture))
+                    (clear!)
+                    (deffixture cleanup-fixture
+                      {:kind :scoped
+                       :test {:after (fn [value config] (is (= :cleanup :failed)))}}
+                      :resource)
+                    (deftest primary/fails
+                      {:after (raise :example/cleanup "Test cleanup")}
+                      [cleanup-fixture]
+                      (is (= :body :failed)))
+                    (deftest primary/passes
+                      [cleanup-fixture]
+                      (is true))
+                    (for [test tests] (run-test test)))
+        results ((:collect! worker) execution)]
+    (is (= [:fail :pass] (for [result results] (:status result))))
+    (is (= [{:message "Expected :body, got :failed."}]
+           (:failures (head results))))
+    (is (= [[:test :fixture] [:fixture]]
+           (for [result results]
+             (for [error (get-in result [:after :errors])] (:source error)))))))
 
 
 
@@ -281,7 +308,30 @@
            (select-keys result [:proof/lifecycle :body-result])))
     (is (= {:type :roo/error
             :detail "Division by zero"}
-           (select-keys (:error (:after result)) [:type :detail])))))
+           (select-keys (:error (head (get-in result [:after :errors]))) [:type :detail])))))
+
+(deftest run-test-lifecycle/retains-cleanup-errors-in-execution-order
+  (let [result (run-test-lifecycle nil
+                                   (fn []
+                                     (run-test-lifecycle nil
+                                                         (fn [] :body)
+                                                         (fn [] (raise :example/cleanup "Inner"))))
+                                   (fn [] (raise :example/cleanup "Outer"))
+                                   {:source :fixture
+                                    :binding 'directory})]
+    (is (= :body (:body-result result)))
+    (is (= [{:source :test
+             :binding nil
+             :message "Inner"}
+            {:source :fixture
+             :binding 'directory
+             :message "Outer"}]
+           (for [error (get-in result [:after :errors])]
+             {:source (:source error)
+              :binding (:binding error)
+              :message (:detail (:error error))})))))
+
+
 
 
 
@@ -290,6 +340,81 @@
 (deftest deftest/binds-declared-fixtures
   [deftest-fixture]
   (is (= {:fixture :deftest-fixture} deftest-fixture)))
+
+(deftest deftest/drives-configured-fixtures-around-the-entire-test-lifecycle
+  [worker]
+  (let [execution (roo.worker/execute-let! (:id worker) []
+                    (ns proof.core-test.fixture-worker
+                      (:require proof.core
+                                proof.fixture))
+                    (clear!)
+                    (def events [])
+                    (deffixture resource
+                      {:kind :scoped
+                       :test {:before (fn [value config]
+                                        (append! events [:fixture-before value config]))
+                              :after (fn [value config]
+                                       (append! events [:fixture-after value config])
+                                       (raise :example/cleanup (str value)))}}
+                      (fn [config]
+                        (append! events [:produce config])
+                        config))
+                    (deftest configured/runs
+                      {:fixture {first :one
+                                 second :two}
+                       :before (append! events [:test-before first second])
+                       :after (do
+                                (append! events [:test-after first second])
+                                (raise :example/cleanup "Test cleanup"))}
+                      [[first resource]
+                       [second resource]]
+                      (append! events [:body first second]))
+                    {:result (run-test (head tests))
+                     :events events})
+        outcome ((:collect! worker) execution)]
+    (is (= :pass (:status (:result outcome))))
+    (is (= [[:produce :one]
+            [:fixture-before :one :one]
+            [:produce :two]
+            [:fixture-before :two :two]
+            [:test-before :one :two]
+            [:body :one :two]
+            [:test-after :one :two]
+            [:fixture-after :two :two]
+            [:fixture-after :one :one]]
+           (:events outcome)))
+    (is (= [{:source :test}
+            {:source :fixture
+             :binding 'second}
+            {:source :fixture
+             :binding 'first}]
+           (for [error (get-in outcome [:result :after :errors])]
+             (select-keys error [:source :binding]))))))
+
+(deftest deftest/reports-fixture-before-assertions-as-errors-and-skips-test-hooks
+  [worker]
+  (let [execution (roo.worker/execute-let! (:id worker) []
+                    (ns proof.core-test.fixture-failure-worker
+                      (:require proof.core
+                                proof.fixture))
+                    (clear!)
+                    (def events [])
+                    (deffixture broken
+                      {:kind :scoped
+                       :test {:before (fn [value config] (is false))
+                              :after (fn [value config] (append! events :cleanup))}}
+                      :resource)
+                    (deftest configured/errors
+                      {:before (append! events :test-before)
+                       :after (append! events :test-after)}
+                      [broken]
+                      (append! events :body))
+                    {:result (run-test (head tests))
+                     :events events})
+        outcome ((:collect! worker) execution)]
+    (is (= :error (:status (:result outcome))))
+    (is (contains-all? (:message (:result outcome)) "Fixture broken preparation failed"))
+    (is (= [:cleanup] (:events outcome)))))
 
 (deftest deftest/registers-declared-tags
   {:tags [:smoke :logic]}

@@ -234,6 +234,7 @@ namespace Roo::Proof
       body = rewrite_scenario_body(body);
 
       sptr_val tags = Value::vector({});
+      sptr_ast_node fixture_config = AST::Map::make({});
       if (has_annotations)
       {
         sptr_ast_node before = AST::NIL;
@@ -244,13 +245,22 @@ namespace Roo::Proof
           const auto& key = annotations[i];
           if (key->get_type() != Form::KEYWORD ||
               (!key->has_value("before") && !key->has_value("after") &&
-               !key->has_value("tags")))
+               !key->has_value("tags") && !key->has_value("fixture")))
           {
             throw RooException("Invalid deftest annotation " + key->to_string() +
-                               ", expected :before, :after, or :tags.");
+                               ", expected :before, :after, :tags, or :fixture.");
           }
 
           sptr_ast_node annotation = annotations[i + 1];
+          if (key->has_value("fixture"))
+          {
+            if (annotation->get_type() != Form::MAP)
+            {
+              throw RooException("Invalid deftest :fixture, expected a configuration map.");
+            }
+            fixture_config = annotation;
+            continue;
+          }
           if (key->has_value("tags"))
           {
             if (annotation->get_type() != Form::VECTOR)
@@ -313,6 +323,7 @@ namespace Roo::Proof
       if (has_fixtures)
       {
         sptr_ast_node_v fixture_body{AST::Symbol::make("proof.fixture/using-fixtures"),
+                                     fixture_config,
                                      elements[fixture_index]};
         fixture_body.insert(fixture_body.end(), body.begin(), body.end());
         body = {AST::List::make(fixture_body)};

@@ -7,6 +7,19 @@
   "ANSI escape character derived from Soot's public SGR API."
   (substr (soot/sgr ["0"]) 0 1))
 
+
+
+;; proof.reporter.common/cleanup-text
+
+(deftest cleanup-text/identifies-the-test-or-local-fixture-binding
+  (is (= ["After error: test cleanup"
+          "Fixture directory after error: fixture cleanup"]
+         [(common/cleanup-text {:source :test
+                                :error {:message "test cleanup"}})
+          (common/cleanup-text {:source :fixture
+                                :binding 'directory
+                                :error {:message "fixture cleanup"}})])))
+
 
 ;;; proof.reporter.common/highlight-test
 
