@@ -39,6 +39,11 @@ namespace Roo
     throw no_file_system_access("copy-file", source);
   }
 
+  std::string NullFileSystem::create_directory(const std::string& path, bool)
+  {
+    throw no_file_system_access("create-directory", path);
+  }
+
   void NullFileSystem::remove_tree(const std::string& path)
   {
     throw no_file_system_access("remove-tree", path);

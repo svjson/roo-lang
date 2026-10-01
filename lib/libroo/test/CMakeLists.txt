@@ -7,7 +7,7 @@ list(FILTER TEST_SOURCES EXCLUDE REGEX "/benchmark/.*[.]cpp$")
 
 file(GLOB BENCHMARK_SOURCES tests/benchmark/*.cpp)
 list(APPEND BENCHMARK_SOURCES
-  tests/fake_file_system.cpp
+  tests/io/fake_file_system.cpp
   tests/runtime_fixture.cpp
   tests/host/test_adapters/vectorgfx_native_adapters.cpp
   tests/host/test_adapters/vectorgfx_native_cachedprops_adapters.cpp

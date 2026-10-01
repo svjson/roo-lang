@@ -3,6 +3,7 @@
 #define __FAKE_FILE_SYSTEM_H_
 
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -14,6 +15,10 @@ namespace RooTest
   {
     std::map<std::string, std::string> fs_contents;
     std::map<std::string, std::string> fs_symlinks;
+    std::set<std::string> fs_directories;
+
+    std::string resolve(const std::string& path, bool follow_final = true) const;
+    void ensure_parent(const std::string& path);
 
    public:
     const std::string read(const std::string& file_name) override;
@@ -25,6 +30,8 @@ namespace RooTest
     void write_atomically(const std::string& file_name,
                           const std::string& contents) override;
     void copy_file(const std::string& source, const std::string& destination) override;
+    using Roo::FileSystem::create_directory;
+    std::string create_directory(const std::string& path, bool create_parents) override;
     void remove_tree(const std::string& path) override;
     void create_symlink(const std::string& source, const std::string& link) override;
     bool is_symlink(const std::string& path) override;

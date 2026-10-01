@@ -13,7 +13,7 @@
 #include <roo/lang.h>
 #include <roo/runtime.h>
 
-#include "fake_file_system.h"
+#include "io/fake_file_system.h"
 #include <gtest/gtest.h>
 
 namespace RooTest

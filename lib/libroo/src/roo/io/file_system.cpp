@@ -20,6 +20,16 @@ namespace Roo
                        destination + "'");
   }
 
+  std::string FileSystem::create_directory(const std::string& path)
+  {
+    return create_directory(path, false);
+  }
+
+  std::string FileSystem::create_directory(const std::string& path, bool)
+  {
+    throw IOException("File system does not support creating directories: '" + path + "'");
+  }
+
   void FileSystem::remove_tree(const std::string& path)
   {
     throw IOException("File system does not support removing paths: '" + path + "'");

@@ -13,6 +13,8 @@ namespace Roo
     void write_atomically(const std::string& file_name,
                           const std::string& contents) override;
     void copy_file(const std::string& source, const std::string& destination) override;
+    using FileSystem::create_directory;
+    std::string create_directory(const std::string& path, bool create_parents) override;
     void remove_tree(const std::string& path) override;
     void create_symlink(const std::string& source, const std::string& link) override;
     bool is_symlink(const std::string& path) override;

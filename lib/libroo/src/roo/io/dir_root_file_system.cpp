@@ -135,8 +135,8 @@ namespace Roo
       const auto timestamp =
         std::chrono::high_resolution_clock::now().time_since_epoch().count();
       std::filesystem::path temporary = path;
-      temporary += ".tmp-" + std::to_string(timestamp) + "-" +
-                   std::to_string(sequence.fetch_add(1));
+      temporary +=
+        ".tmp-" + std::to_string(timestamp) + "-" + std::to_string(sequence.fetch_add(1));
       return temporary;
     }
   } // namespace
@@ -245,6 +245,41 @@ namespace Roo
       throw IOException("Could not copy file: '" + source_path.string() + "' -> '" +
                         destination_path.string() + "': " + ec.message());
     }
+  }
+
+  std::string DirRootFileSystem::create_directory(const std::string& path, bool create_parents)
+  {
+    if (path.empty())
+    {
+      throw IOException("Cannot create directory: empty path.");
+    }
+    if (path.find('\0') != std::string::npos)
+    {
+      throw IOException("Cannot create directory: invalid path.");
+    }
+    const auto requested = std::filesystem::absolute(writable_path(load_paths, path));
+    std::error_code ec;
+    if (create_parents)
+    {
+      std::filesystem::create_directories(requested.parent_path(), ec);
+      if (ec)
+      {
+        throw IOException("Could not create directory '" + path + "': " + ec.message());
+      }
+    }
+    const auto parent = std::filesystem::canonical(requested.parent_path(), ec);
+    if (ec)
+    {
+      throw IOException("Could not create directory '" + path + "': " + ec.message());
+    }
+    const auto target = parent / requested.filename();
+    const std::string created_path = target.generic_string();
+    if (!std::filesystem::create_directory(target, ec))
+    {
+      throw IOException("Could not create directory '" + path +
+                        "': " + (ec ? ec.message() : "path already exists"));
+    }
+    return created_path;
   }
 
   void DirRootFileSystem::remove_tree(const std::string& path)
