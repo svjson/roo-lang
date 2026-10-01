@@ -565,7 +565,7 @@ namespace Roo
    * | Arg      | Description                                                       |
    * | -------- | ----------------------------------------------------------------- |
    * | seq      | Sequence to read from.                                            |
-   * | index    | Zero-based index to retrieve.                                     |
+   * | index    | Number specifying the zero-based position to retrieve.            |
    *
    * @return The element at `index`, or `nil` when the index is out of bounds.
    */

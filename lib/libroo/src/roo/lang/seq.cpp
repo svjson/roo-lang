@@ -408,14 +408,16 @@ namespace Roo
       throw TypeError("nth index must be a number.");
     }
 
-    const Value::Number& index = args.back()->num();
-    if (index.num_type != Value::NumberType::INT &&
-        index.num_type != Value::NumberType::LONG)
+    int n;
+    try
     {
-      throw TypeError("nth index must be an integer.");
+      n = args.back()->num().get_int();
+    }
+    catch (const ArithmeticError&)
+    {
+      return Constant::NIL;
     }
 
-    int n = index.get_int();
     if (n < 0)
     {
       return Constant::NIL;
