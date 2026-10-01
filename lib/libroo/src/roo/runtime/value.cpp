@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <limits>
 #include <string>
+#include <type_traits>
 
 #include <roo/benchmark/counters.h>
 #include <roo/exception.h>
@@ -139,6 +140,24 @@ namespace Roo
     ROO_BENCHMARK_INC(rtvalues_constructed);
   }
 
+  namespace
+  {
+    template <typename T> T normalize_integer(double value)
+    {
+      const double limit = std::ldexp(1.0, std::numeric_limits<T>::digits);
+      const double lower = std::is_signed_v<T> ? -limit : 0.0;
+      if (value >= lower && value < limit) return static_cast<T>(value);
+      if (!std::isfinite(value)) return 0;
+
+      const double modulus = std::is_signed_v<T> ? 2.0 * limit : limit;
+      const double remainder = std::fmod(std::trunc(value), modulus);
+      using Unsigned = std::make_unsigned_t<T>;
+      const auto magnitude = static_cast<Unsigned>(std::abs(remainder));
+      const Unsigned bits = remainder < 0.0 ? Unsigned{0} - magnitude : magnitude;
+      return static_cast<T>(bits);
+    }
+  } // namespace
+
   unsigned short Value::Number::get_unsigned_short() const
   {
     switch (num_type)
@@ -148,9 +167,9 @@ namespace Roo
     case NumberType::LONG:
       return static_cast<unsigned short>(long_value);
     case NumberType::FLOAT:
-      return static_cast<unsigned short>(float_value);
+      return normalize_integer<unsigned short>(float_value);
     case NumberType::DOUBLE:
-      return static_cast<unsigned short>(double_value);
+      return normalize_integer<unsigned short>(double_value);
     }
     throw TypeError("Invalid runtime number kind");
   }
@@ -162,22 +181,11 @@ namespace Roo
     case NumberType::INT:
       return static_cast<int>(int_value);
     case NumberType::LONG:
-      if (long_value < std::numeric_limits<int>::min() ||
-          long_value > std::numeric_limits<int>::max())
-        throw ArithmeticError("Number is outside the supported integer range for this operation.");
       return static_cast<int>(long_value);
     case NumberType::FLOAT:
+      return normalize_integer<int>(float_value);
     case NumberType::DOUBLE:
-    {
-      const double integral =
-        std::trunc(num_type == NumberType::FLOAT ? float_value : double_value);
-      if (!std::isfinite(integral))
-        throw ArithmeticError("This operation requires a finite number; infinity and NaN are not supported.");
-      if (integral < std::numeric_limits<int>::min() ||
-          integral > std::numeric_limits<int>::max())
-        throw ArithmeticError("Number is outside the supported integer range for this operation.");
-      return static_cast<int>(integral);
-    }
+      return normalize_integer<int>(double_value);
     }
     throw TypeError("Invalid runtime number kind");
   }
@@ -191,9 +199,9 @@ namespace Roo
     case NumberType::LONG:
       return static_cast<long>(long_value);
     case NumberType::FLOAT:
-      return static_cast<long>(float_value);
+      return normalize_integer<long>(float_value);
     case NumberType::DOUBLE:
-      return static_cast<long>(double_value);
+      return normalize_integer<long>(double_value);
     }
     throw TypeError("Invalid runtime number kind");
   }

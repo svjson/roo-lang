@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 #include <roo/host/object.h>
 #include <roo/lang/seq.h>
@@ -408,16 +409,16 @@ namespace Roo
       throw TypeError("nth index must be a number.");
     }
 
-    int n;
-    try
+    const Value::Number& index = args.back()->num();
+    if (index.num_type != Value::NumberType::INT)
     {
-      n = args.back()->num().get_int();
-    }
-    catch (const ArithmeticError&)
-    {
-      return Constant::NIL;
+      const double integer = std::trunc(index.get_double());
+      if (!std::isfinite(integer) || integer < 0 ||
+          integer > std::numeric_limits<int>::max())
+        return Constant::NIL;
     }
 
+    const int n = index.get_int();
     if (n < 0)
     {
       return Constant::NIL;

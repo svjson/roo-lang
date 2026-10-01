@@ -4,7 +4,6 @@
 #include <limits>
 #include <type_traits>
 
-#include <roo/exception.h>
 #include <roo/runtime/pool.h>
 #include <roo/runtime/value.h>
 
@@ -119,7 +118,7 @@ TEST(ValueNumber, get_int_truncates_toward_zero)
     EXPECT_EQ(number->num().get_int(), 0);
 }
 
-TEST(ValueNumber, get_int_checks_range_after_truncation)
+TEST(ValueNumber, get_int_normalizes_integer_boundaries)
 {
   using Roo::Value;
   const int min = std::numeric_limits<int>::min();
@@ -137,20 +136,23 @@ TEST(ValueNumber, get_int_checks_range_after_truncation)
   const float below_upper = std::nextafter(upper, 0.0f);
   EXPECT_EQ(Value::number(below_upper)->num().get_int(), static_cast<int>(below_upper));
   EXPECT_EQ(Value::number(static_cast<float>(min))->num().get_int(), min);
-  for (const auto& number : {
-         Value::number(upper),
-         Value::number(std::nextafter(static_cast<float>(min),
-                                      -std::numeric_limits<float>::infinity())),
-         Value::number(static_cast<double>(max) + 1.0),
-         Value::number(static_cast<double>(min) - 1.0),
-         Value::number(static_cast<long long>(max) + 1),
-         Value::number(static_cast<long long>(min) - 1),
-         Value::number(std::numeric_limits<long long>::max()),
-         Value::number(std::numeric_limits<long long>::min())})
-    EXPECT_THROW(number->num().get_int(), Roo::ArithmeticError);
+  EXPECT_EQ(Value::number(upper)->num().get_int(), min);
+  EXPECT_EQ(Value::number(static_cast<double>(max) + 1.0)->num().get_int(), min);
+  EXPECT_EQ(Value::number(static_cast<double>(min) - 1.0)->num().get_int(), max);
+  EXPECT_EQ(Value::number(static_cast<long long>(max) + 1)->num().get_int(), min);
+  EXPECT_EQ(Value::number(static_cast<long long>(min) - 1)->num().get_int(), max);
+  EXPECT_EQ(Value::number(std::numeric_limits<long long>::max())->num().get_int(), -1);
+  EXPECT_EQ(Value::number(std::numeric_limits<long long>::min())->num().get_int(), 0);
+  EXPECT_EQ(Value::number(4294967297LL)->num().get_int(), 1);
+  EXPECT_EQ(Value::number(4294967297.75)->num().get_int(), 1);
+  EXPECT_EQ(Value::number(-4294967297.75)->num().get_int(), -1);
+  EXPECT_EQ(Value::number(4294967808.0f)->num().get_int(), 512);
+  EXPECT_EQ(Value::number(-4294967808.0f)->num().get_int(), -512);
+  EXPECT_EQ(Value::number(0x1p64)->num().get_int(), 0);
+  EXPECT_EQ(Value::number(std::numeric_limits<double>::max())->num().get_int(), 0);
 }
 
-TEST(ValueNumber, get_int_rejects_nonfinite_numbers)
+TEST(ValueNumber, integer_accessors_normalize_nonfinite_numbers_to_zero)
 {
   using Roo::Value;
   for (const auto& number : {Value::number(std::numeric_limits<float>::quiet_NaN()),
@@ -159,7 +161,76 @@ TEST(ValueNumber, get_int_rejects_nonfinite_numbers)
                              Value::number(std::numeric_limits<double>::infinity()),
                              Value::number(-std::numeric_limits<float>::infinity()),
                              Value::number(-std::numeric_limits<double>::infinity())})
-    EXPECT_THROW(number->num().get_int(), Roo::ArithmeticError);
+  {
+    EXPECT_EQ(number->num().get_int(), 0);
+    EXPECT_EQ(number->num().get_long(), 0L);
+    EXPECT_EQ(number->num().get_unsigned_short(), 0);
+  }
+}
+
+TEST(ValueNumber, get_long_normalizes_to_native_width)
+{
+  using Roo::Value;
+  const double limit = std::ldexp(1.0, std::numeric_limits<long>::digits);
+  const double modulus = 2.0 * limit;
+  EXPECT_EQ(Value::number(limit)->num().get_long(), std::numeric_limits<long>::min());
+  EXPECT_EQ(Value::number(-limit)->num().get_long(), std::numeric_limits<long>::min());
+  EXPECT_EQ(Value::number(modulus)->num().get_long(), 0L);
+  EXPECT_EQ(Value::number(modulus + 4096)->num().get_long(), 4096L);
+  EXPECT_EQ(Value::number(-modulus - 4096)->num().get_long(), -4096L);
+  const float stride = std::ldexp(1.0f, std::numeric_limits<long>::digits + 1 - 23);
+  EXPECT_EQ(Value::number(static_cast<float>(modulus) + stride)->num().get_long(),
+            static_cast<long>(stride));
+  for (const auto& number : {Value::number(-1.7f), Value::number(-1.7)})
+    EXPECT_EQ(number->num().get_long(), -1L);
+  for (const auto& number : {Value::number(-0.7f), Value::number(-0.7),
+                             Value::number(std::numeric_limits<float>::max()),
+                             Value::number(std::numeric_limits<double>::max())})
+    EXPECT_EQ(number->num().get_long(), 0L);
+
+  // Values immediately inside the range must avoid intermediate narrowing.
+  const double below = std::nextafter(limit, 0.0);
+  EXPECT_EQ(Value::number(below)->num().get_long(), static_cast<long>(below));
+  const long long exact = (1LL << 62) + 1;
+  EXPECT_EQ(Value::number(exact)->num().get_long(), static_cast<long>(exact));
+}
+
+TEST(ValueNumber, get_unsigned_short_wraps_negative_and_oversized_numbers)
+{
+  using Roo::Value;
+  const unsigned short max = std::numeric_limits<unsigned short>::max();
+  const double modulus = std::ldexp(1.0, std::numeric_limits<unsigned short>::digits);
+  for (const auto& number : {Value::number(-1), Value::number(-1LL),
+                             Value::number(-1.7f), Value::number(-1.7)})
+    EXPECT_EQ(number->num().get_unsigned_short(), max);
+  EXPECT_EQ(Value::number(modulus)->num().get_unsigned_short(), 0);
+  EXPECT_EQ(Value::number(modulus + 1.75)->num().get_unsigned_short(), 1);
+  EXPECT_EQ(Value::number(-modulus - 1.75)->num().get_unsigned_short(), max);
+  EXPECT_EQ(Value::number(static_cast<float>(modulus + 1.75))->num().get_unsigned_short(), 1);
+  EXPECT_EQ(Value::number(-0.7)->num().get_unsigned_short(), 0);
+  EXPECT_EQ(Value::number(std::numeric_limits<float>::max())->num().get_unsigned_short(), 0);
+  EXPECT_EQ(Value::number(std::numeric_limits<double>::max())->num().get_unsigned_short(), 0);
+}
+
+TEST(ValueNumber, floating_accessors_preserve_special_values)
+{
+  using Roo::Value;
+  for (const auto& number : {Value::number(std::numeric_limits<float>::quiet_NaN()),
+                             Value::number(std::numeric_limits<double>::quiet_NaN())})
+  {
+    EXPECT_TRUE(std::isnan(number->num().get_float()));
+    EXPECT_TRUE(std::isnan(number->num().get_double()));
+  }
+  for (const auto& number : {Value::number(std::numeric_limits<float>::infinity()),
+                             Value::number(-std::numeric_limits<float>::infinity()),
+                             Value::number(std::numeric_limits<double>::infinity()),
+                             Value::number(-std::numeric_limits<double>::infinity())})
+  {
+    EXPECT_TRUE(std::isinf(number->num().get_float()));
+    EXPECT_TRUE(std::isinf(number->num().get_double()));
+    EXPECT_EQ(std::signbit(number->num().get_float()),
+              std::signbit(number->num().get_double()));
+  }
 }
 
 TEST(ValueNumber, arithmetic_promotes_native_numeric_kinds)

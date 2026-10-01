@@ -67,17 +67,32 @@ namespace Roo
         double double_value;
       };
 
+      /**
+       * @brief Convert to unsigned short using primitive integer normalization.
+       *
+       * Uses the same rules as get_int(), at the width of unsigned short.
+       *
+       * @return The normalized unsigned short.
+       */
       unsigned short get_unsigned_short() const;
       /**
-       * @brief Convert the number to an int, truncating toward zero.
+       * @brief Convert the number to an int using primitive normalization.
        *
-       * Conversion accepts every numeric kind. The truncated result must fit
-       * in an int; nonfinite numbers and out-of-range results are rejected.
+       * Fractional parts truncate toward zero. Values outside the destination
+       * range wrap to its bit width; NaN and infinities become zero.
+       * Numeric conversion does not raise range errors. Callers own validation
+       * when their operation requires it.
        *
-       * @return The integer part of the number.
-       * @throws ArithmeticError If the number cannot be represented as an int.
+       * @return The normalized int.
        */
       int get_int() const;
+      /**
+       * @brief Convert to long using primitive integer normalization.
+       *
+       * Uses the same rules as get_int(), at the native width of long.
+       *
+       * @return The normalized long.
+       */
       long get_long() const;
       float get_float() const;
       double get_double() const;
