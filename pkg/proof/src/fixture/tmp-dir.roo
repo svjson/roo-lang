@@ -1,0 +1,69 @@
+(ns proof.fixture.tmp-dir
+  (:require [roo.io :as io]
+            [roo.string :as string]))
+
+(defun validate!
+  "Reject unsafe directory targets before creation or cleanup.
+
+   Empty names, filesystem roots, the host temporary root, dot components,
+   and trailing separators are invalid. Parent traversal is rejected before
+   normalization so it cannot disappear from the authored path.
+
+   Args:
+   - `path`: Directory path string.
+
+   Returns:
+   The validated path string."
+  [path]
+  (unless (string? path)
+    (raise :proof/tmp-dir "tmp-dir: expected a path string."))
+  (when (blank? path)
+    (raise :proof/tmp-dir "tmp-dir: empty path."))
+  (when (or (any? (split (string/replace path "\\" "/") "/")
+                 (fn [part] (contains? ["." ".."] part)))
+            (empty? (io/basename path))
+            (= (io/normalize-path path) (io/normalize-path (io/tmp-dir!))))
+    (raise :proof/tmp-dir (str "Unsafe temporary directory path: " path)))
+  path)
+
+(defun create!
+  "Create one temporary directory for a fixture usage.
+
+   Relative paths resolve beneath the host temporary directory. Absolute paths
+   select their own location. Existing entries and missing parents cause errors.
+   Without configuration, choose a fresh name beneath the host temporary root.
+
+   Args:
+   - `config`: A path string, or nil for an automatically chosen path.
+
+   Returns:
+   The created directory's canonical absolute path string."
+  [config]
+  (let [path (if (nil? config)
+               (str "proof-" (epoch-ms) "-" (rnd 2147483647))
+               config)]
+    (-> (io/join-path (io/tmp-dir!) (validate! path))
+        validate!
+        io/mkdir!)))
+
+(defun remove!
+  "Remove the directory produced for this fixture usage.
+
+   Revalidate the prepared path and reject symlinks in its ancestry before
+   recursive deletion. Cleanup never derives a path from configuration.
+
+   Args:
+   - `path`: Canonical absolute directory path returned by create!.
+   - `config`: Original fixture configuration; unused during cleanup.
+
+   Returns:
+   Nil."
+  [path config]
+  (validate! path)
+  (let [ancestor path]
+    (while (not-empty? ancestor)
+      (when (io/symlink? ancestor)
+        (raise :proof/tmp-dir (str "Refusing to remove a temporary directory through a symlink: " ancestor)))
+      (let [parent (io/parent-path ancestor)]
+        (set! [ancestor] (if (= parent ancestor) "" parent)))))
+  (io/remove-tree! path))

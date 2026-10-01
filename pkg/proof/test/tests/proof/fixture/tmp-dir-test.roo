@@ -1,0 +1,141 @@
+(ns proof.fixture.tmp-dir-test
+  (:require proof.core
+            proof.fixture
+            [proof.fixture.tmp-dir :as tmp]
+            [roo.io :as io]
+            [roo.string :as string]))
+
+
+
+;; Built-in tmp-dir fixture
+
+(deftest tmp-dir/is-ready-before-test-setup
+  {:before (unless (io/directory? tmp-dir)
+             (raise :example/setup "Temporary directory is missing."))}
+  [tmp-dir]
+  (is (empty? (io/list-directory! tmp-dir))))
+
+(deftest tmp-dir/accepts-test-local-configuration
+  {:fixture {tmp-dir (str "proof-configured-" (epoch-ms) "-" (rnd 2147483647))}}
+  [tmp-dir]
+  (is (string/starts-with? (io/basename tmp-dir) "proof-configured-"))
+  (is (io/directory? tmp-dir)))
+
+(deftest tmp-dir/creates-distinct-directories-and-removes-their-contents
+  (let [paths []]
+    (using-fixtures [[first tmp-dir]
+                    [second tmp-dir]]
+      (append! paths first)
+      (append! paths second)
+      (is (not= first second))
+      (for [path paths]
+        (is (io/directory? (io/join-path (io/tmp-dir!) (io/basename path))))
+        (io/spit! (io/join-path path "nested/data") "contents")))
+    (is (= [false false] (map paths io/exists?)))))
+
+(deftest tmp-dir/resolves-relative-configuration-beneath-host-tmp
+  (let [name (str "proof-relative-" (epoch-ms) "-" (rnd 2147483647))
+        result (using-fixtures {tmp-dir name}
+                 [tmp-dir]
+                 {:path tmp-dir
+                  :exists? (io/directory? (io/join-path (io/tmp-dir!) name))})
+        path (:path (:body-result result))]
+    (is (:exists? (:body-result result)))
+    (is (= name (io/basename path)))
+    (is (= path (io/absolute-path! path)))
+    (is (not (io/exists? path)))))
+
+(deftest tmp-dir/uses-absolute-configuration
+  [tmp-dir]
+  (let [path (io/join-path tmp-dir "child")
+        result (using-fixtures {child path}
+                 [[child tmp-dir]]
+                 {:path child
+                  :exists? (io/directory? child)})]
+    (is (= {:path path
+            :exists? true}
+           (:body-result result)))
+    (is (not (io/exists? path)))
+    (is (io/directory? tmp-dir))))
+
+(deftest tmp-dir/cleans-up-after-body-errors
+  (let [paths []
+        result (using-fixtures [tmp-dir]
+                 (append! paths tmp-dir)
+                 (io/spit! (io/join-path tmp-dir "data") "contents")
+                 (raise :example/body "Body failed."))]
+    (is (= :error (:status (:body-result result))))
+    (is (= [false] (map paths io/exists?)))
+    (is (nil? (:after result)))))
+
+(deftest tmp-dir/refuses-existing-directories-without-running-the-body-or-cleanup
+  [tmp-dir]
+  (io/spit! (io/join-path tmp-dir "keep") "preserved")
+  (let [entered []
+        error (guard
+                (([error] error))
+                (using-fixtures {child tmp-dir}
+                  [[child tmp-dir]]
+                  (append! entered :body)))]
+    (is (= :proof/fixture (:type error)))
+    (is (= [] entered))
+    (is (= "preserved" (io/slurp! (io/join-path tmp-dir "keep"))))))
+
+
+
+;; proof.fixture.tmp-dir/create!
+
+(deftest create!/refuses-files-and-symlinks
+  [tmp-dir]
+  (let [file (io/join-path tmp-dir "file")
+        link (io/join-path tmp-dir "link")
+        dangling (io/join-path tmp-dir "dangling")]
+    (io/spit! file "preserved")
+    (io/symlink! file link)
+    (io/symlink! (io/join-path tmp-dir "missing") dangling)
+    (for [path [file link dangling]]
+      (is (guard
+            (([error] true))
+            (tmp/create! path)
+            false)))
+    (is (= "preserved" (io/slurp! file)))
+    (is (io/symlink? link))
+    (is (io/symlink? dangling))))
+
+(deftest create!/requires-existing-parents
+  [tmp-dir]
+  (let [parent (io/join-path tmp-dir "missing")]
+    (is (guard
+          (([error] true))
+          (tmp/create! (io/join-path parent "child"))
+          false))
+    (is (not (io/exists? parent)))))
+
+(deftest create!/rejects-unsafe-paths-and-invalid-configuration
+  (for [path ["" " " "/" (io/tmp-dir!) "." ".."
+              (str (io/tmp-dir!) "/..") "parent/../child"
+              "parent/./child" "child/" false []]]
+    (is (= :proof/tmp-dir
+           (guard
+             (([error] (:type error)))
+             (tmp/create! path))))))
+
+
+
+;; proof.fixture.tmp-dir/remove!
+
+(deftest remove!/refuses-symlinks-in-the-cleanup-path
+  [tmp-dir]
+  (let [target (io/join-path tmp-dir "target")
+        child (io/join-path target "child")
+        link (io/join-path tmp-dir "link")]
+    (io/mkdir! target)
+    (io/mkdir! child)
+    (io/symlink! target link)
+    (is (= [:proof/tmp-dir :proof/tmp-dir]
+           (for [path [link (io/join-path link "child")]]
+             (guard
+               (([error] (:type error)))
+               (tmp/remove! path nil)))))
+    (is (io/directory? child))
+    (is (io/symlink? link))))

@@ -70,16 +70,9 @@
 ;; proof.fixture/using-persistent-fixture
 
 (deftest using-persistent-fixture/writes-and-reuses-fixture-document
-  {:before (-> (io/tmp-dir!)
-               (io/join-path "roo-proof-fixture-reuse")
-               (io/remove-tree!))
-   :after (-> (io/tmp-dir!)
-              (io/join-path "roo-proof-fixture-reuse")
-              (io/remove-tree!))}
-  []
+  [tmp-dir]
   (let [relative-path "persistent/reuse.edn"]
-    (proof.fixture/configure! {:fixture-root (io/join-path (io/tmp-dir!)
-                                                         "roo-proof-fixture-reuse")})
+    (proof.fixture/configure! {:fixture-root tmp-dir})
     (using-persistent-fixture [first-value relative-path (fn [] :generated) {:version 1}]
       (using-persistent-fixture [second-value relative-path (fn [] :regenerated) {:version 1}]
         (let [document (io/slurp-edn! (proof.fixture/fixture-path relative-path))]
@@ -92,16 +85,9 @@
 
 
 (deftest using-persistent-fixture/regenerates-fixture-document-when-refreshing
-  {:before (-> (io/tmp-dir!)
-               (io/join-path "roo-proof-fixture-refresh")
-               (io/remove-tree!))
-   :after (-> (io/tmp-dir!)
-              (io/join-path "roo-proof-fixture-refresh")
-              (io/remove-tree!))}
-  []
+  [tmp-dir]
   (let [relative-path "persistent/refresh.edn"]
-    (proof.fixture/configure! {:fixture-root (io/join-path (io/tmp-dir!)
-                                                         "roo-proof-fixture-refresh")})
+    (proof.fixture/configure! {:fixture-root tmp-dir})
     (using-persistent-fixture [initial-value relative-path (fn [] :initial) {:version 1}]
       (using-persistent-fixture [refreshed-value relative-path (fn [] :refreshed)
                                 {:version 1

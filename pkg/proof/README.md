@@ -259,6 +259,31 @@ Test configuration keys name local fixture bindings. Configuration expressions
 evaluate before preparation. The configuration is passed to producers and hooks
 separately from declaration-option overrides.
 
+### `tmp-dir`
+
+The built-in `tmp-dir` scoped fixture creates one directory for each usage and
+removes it, including its contents, after the test finishes:
+
+```roo
+(deftest storage/writes-a-file
+  [tmp-dir]
+  (io/spit! (io/join-path tmp-dir "result.txt") "result")
+  (is (= "result" (io/slurp! (io/join-path tmp-dir "result.txt")))))
+
+(deftest storage/uses-a-configured-directory
+  {:fixture {tmp-dir "proof-storage-test"}}
+  [tmp-dir]
+  (is (io/directory? tmp-dir)))
+```
+
+These examples also require `[roo.io :as io]`. Without configuration, Proof
+chooses a fresh name beneath the host temporary directory. A configured relative
+path resolves beneath that directory; an absolute path selects its own location.
+The bound value is the created directory's canonical absolute path. Parents must
+already exist, and any existing entry at the requested path causes a fixture
+preparation error. Cleanup runs after the test's own cleanup, including when the
+test fails. Roots, traversal components, and other unsafe targets are rejected.
+
 Declared fixtures can be bound explicitly with `using-fixtures`:
 
 ```roo

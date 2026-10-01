@@ -3,6 +3,7 @@
             [proof.fixture.cache :as cache]
             [proof.fixture.persistent :as persistent]
             [proof.fixture.scoped :as scoped]
+            [proof.fixture.tmp-dir :as tmp]
             [proof.fixture.lifecycle :as lifecycle]))
 
 (def fixtures
@@ -161,3 +162,8 @@
                  (merge (get fixtures name nil) opts)
                  (fn [] (fixture-value name opts config))
                  config body))
+
+(deffixture tmp-dir
+  {:kind :scoped
+   :test {:after tmp/remove!}}
+  tmp/create!)
