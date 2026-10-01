@@ -215,7 +215,7 @@ namespace Roo
     return runtime;
   }
 
-  void Context::seed_random(int seed)
+  void Context::seed_random(std::int64_t seed)
   {
     runtime.seed_random(seed);
   }

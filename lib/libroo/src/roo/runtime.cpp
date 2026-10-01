@@ -391,9 +391,12 @@ namespace Roo
     return *current_namespace;
   }
 
-  void Runtime::seed_random(int seed)
+  void Runtime::seed_random(std::int64_t seed)
   {
-    random_state.seed(static_cast<RandomState::result_type>(seed));
+    const auto bits = static_cast<std::uint64_t>(seed);
+    std::seed_seq sequence{static_cast<std::uint32_t>(bits),
+                           static_cast<std::uint32_t>(bits >> 32)};
+    random_state.seed(sequence);
   }
 
   int Runtime::random_int(int min, int max)

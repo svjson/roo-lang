@@ -2,6 +2,7 @@
 #ifndef __ROO_CONTEXT_H_
 #define __ROO_CONTEXT_H_
 
+#include <cstdint>
 #include <memory>
 #include <stddef.h>
 #include <string>
@@ -129,7 +130,7 @@ namespace Roo
 
     Namespace& lang();
     Runtime& get_runtime();
-    void seed_random(int seed);
+    void seed_random(std::int64_t seed);
     int random_int(int min, int max);
     RandomState get_random_state() const;
     void set_random_state(const RandomState& state);

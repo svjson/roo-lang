@@ -2,6 +2,7 @@
 #ifndef __RUNTIME_H_
 #define __RUNTIME_H_
 
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <string>
@@ -229,8 +230,10 @@ namespace Roo
      *
      * Use this when deterministic random behavior is needed for tests,
      * simulations, or reproducible application runs.
+     * All 64 seed bits initialize the generator through std::seed_seq,
+     * with the low 32-bit word followed by the high 32-bit word.
      */
-    void seed_random(int seed);
+    void seed_random(std::int64_t seed);
 
     /*!
      * @brief Return a random integer in the half-open range [min, max).

@@ -12,6 +12,7 @@
 #include <roo/runtime.h>
 #include <roo/runtime/dict.h>
 #include <roo/runtime/exec_node.h>
+#include <roo/runtime/number.h>
 #include <roo/runtime/value.h>
 
 namespace Roo
@@ -473,9 +474,16 @@ namespace Roo
 
   EXEC_BODY(RandomSeedBangFunction, exec_random_seed_bang)
   {
-    const int seed = std::get<const Value::Number>(args[0]->value).get_int();
-    ctx.seed_random(seed);
-    return Value::number(seed);
+    if (args[0]->type != Value::Type::NUMBER)
+      throw TypeError("random-seed!: seed must be a number.");
+    const auto seed = convert_to_int(args[0]);
+    if (seed->type == Value::Type::NIL)
+      throw ArithmeticError(
+        "random-seed!: seed must be finite and within the supported integer range.");
+    const auto& number = seed->num();
+    ctx.seed_random(number.num_type == Value::NumberType::INT ? number.int_value
+                                                             : number.long_value);
+    return seed;
   }
 
   /** RndFunction - roo/rnd */
@@ -530,9 +538,14 @@ namespace Roo
     {
       throw TypeError("with-random-seed: seed must be a number.");
     }
-    const int seed = std::get<const Value::Number>(seed_value->value).get_int();
+    const auto seed = convert_to_int(seed_value);
+    if (seed->type == Value::Type::NIL)
+      throw ArithmeticError(
+        "with-random-seed: seed must be finite and within the supported integer range.");
+    const auto& number = seed->num();
     RandomState previous_state = ctx.get_random_state();
-    ctx.seed_random(seed);
+    ctx.seed_random(number.num_type == Value::NumberType::INT ? number.int_value
+                                                             : number.long_value);
 
     sptr_val result = Constant::NIL;
     try

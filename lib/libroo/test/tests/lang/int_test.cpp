@@ -1,4 +1,5 @@
 
+#include <cmath>
 #include <cstdint>
 #include <limits>
 
@@ -81,6 +82,19 @@ TEST_F(IntFunction, float_to_int)
   expect_int_value(runtime.eval("(int 15.5)"), 15);
   expect_int_value(runtime.eval("(int 15.9)"), 15);
   expect_int_value(runtime.eval("(int -15.9)"), -15);
+}
+
+TEST_F(IntFunction, floating_conversion_respects_signed_64_bit_limits)
+{
+  runtime.get_current_namespace().store("lower", make_double(-0x1p63));
+  runtime.get_current_namespace().store("upper", make_double(0x1p63));
+  runtime.get_current_namespace().store("below-upper", make_double(std::nextafter(0x1p63, 0.0)));
+  runtime.get_current_namespace().store("below-lower", make_double(std::nextafter(
+    -0x1p63, -std::numeric_limits<double>::infinity())));
+  expect_long_value(runtime.eval("(int lower)"), std::numeric_limits<std::int64_t>::min());
+  expect_long_value(runtime.eval("(int below-upper)"), 9223372036854774784LL);
+  EXPECT_EQ(*runtime.eval("(int upper)"), *Roo::Constant::NIL);
+  EXPECT_EQ(*runtime.eval("(int below-lower)"), *Roo::Constant::NIL);
 }
 
 TEST_F(IntFunction, float_to_int_uses_long_when_truncated_value_exceeds_int_range)

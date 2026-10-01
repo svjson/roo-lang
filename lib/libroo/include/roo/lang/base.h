@@ -346,6 +346,11 @@ namespace Roo
   /*!
    * @brief Reseed the runtime-local random generator.
    *
+   * The complete integer seed determines the random sequence. Fractional
+   * seeds are truncated toward zero. The integer part must be between
+   * -9223372036854775808 and 9223372036854775807, inclusive; nonfinite numbers
+   * and seeds outside that range raise an error. Timestamp seeds are supported.
+   *
    * Usage:
    * @code
    * (random-seed! 1234)
@@ -353,7 +358,10 @@ namespace Roo
    *
    * | Arg  | Description                                                        |
    * | ---- | ------------------------------------------------------------------ |
-   * | seed | Integer seed value.                                                |
+   * | seed | Number used to initialize the random sequence.                     |
+   *
+   * @return The integer seed used.
+   * @since 0.1.0
    */
   FUNC(RandomSeedBangFunction, random_seed_bang)
 
@@ -380,6 +388,11 @@ namespace Roo
   /*!
    * @brief Evaluate body forms with a temporary deterministic random seed.
    *
+   * Uses the same seed conversion and random sequence as `random-seed!`,
+   * including its full integer range and truncation of fractional seeds.
+   * The previous random state is restored after the body finishes or raises
+   * an error. Invalid seeds raise an error without changing random state.
+   *
    * Usage:
    * @code
    * (with-random-seed 1234
@@ -388,8 +401,11 @@ namespace Roo
    *
    * | Arg     | Description                                                        |
    * | ------- | ------------------------------------------------------------------ |
-   * | seed    | Integer seed value for the body.                                   |
+   * | seed    | Number used to initialize the body's random sequence.              |
    * | body... | Forms evaluated with the temporary random seed.                    |
+   *
+   * @return The last body result, or `nil` for an empty body.
+   * @since 0.1.0
    */
   SPECIAL_FORM_DECL(WithRandomSeedForm, with_random_seed)
 

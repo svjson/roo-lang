@@ -32,6 +32,18 @@ TEST_F(Runtime, instantiation_vanilla)
   EXPECT_FALSE(runtime.has_file_system_access());
 }
 
+TEST_F(Runtime, random_seed_uses_all_64_bits)
+{
+  runtime.seed_random(0);
+  const auto zero = runtime.get_random_state();
+  for (unsigned int bit = 0; bit < 64; ++bit)
+  {
+    SCOPED_TRACE(bit);
+    runtime.seed_random(static_cast<std::int64_t>(std::uint64_t{1} << bit));
+    EXPECT_NE(runtime.get_random_state(), zero);
+  }
+}
+
 TEST_F(Runtime, keyword_pool_is_local_to_runtime)
 {
   Roo::Runtime other_runtime;

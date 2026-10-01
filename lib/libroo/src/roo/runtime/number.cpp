@@ -32,14 +32,10 @@ namespace Roo
 
     sptr_val floating_to_integral_number(double value)
     {
-      if (!std::isfinite(value)) return Constant::NIL;
-
-      const long double min =
-        static_cast<long double>(std::numeric_limits<std::int64_t>::min());
-      const long double max =
-        static_cast<long double>(std::numeric_limits<std::int64_t>::max());
-      const long double candidate = static_cast<long double>(value);
-      if (candidate < min || candidate > max) return Constant::NIL;
+      // The exclusive upper bound is exactly representable even on platforms
+      // where long double has no more precision than double.
+      if (!std::isfinite(value) || value < -0x1p63 || value >= 0x1p63)
+        return Constant::NIL;
 
       return integral_number(static_cast<std::int64_t>(value));
     }
