@@ -19,6 +19,8 @@ namespace Roo
     symbols.emplace("absolute-path!", AbsolutePathBangFunction::make());
     symbols.emplace("basename", BasenameFunction::make());
     symbols.emplace("copy-file!", CopyFileBangFunction::make());
+    symbols.emplace("mkdir!", MkDirBangFunction::make());
+    symbols.emplace("mkdirs!", MkDirsBangFunction::make());
     symbols.emplace("current-directory!", CurrentDirectoryBangFunction::make());
     symbols.emplace("directory?", DirectoryPFunction::make());
     symbols.emplace("dirname", DirnameFunction::make());

@@ -70,6 +70,37 @@ namespace Roo
   FUNC(WalkBangFunction, walk, walk_with_options)
 
   /*!
+   * @brief Create one new directory and return its canonical absolute path.
+   *
+   * The parent must already exist. Any existing entry at the requested path,
+   * including a directory or symlink, causes an error. Parent directories are
+   * resolved before creation; no parent tree is created.
+   *
+   * @code
+   * (roo.io/mkdir! "/tmp/new-example") => "/tmp/new-example"
+   * @endcode
+   *
+   * @param path Path of the directory to create in the active filesystem.
+   * @return The created directory's canonical absolute path string.
+   */
+  FUNC(MkDirBangFunction, create_directory)
+
+  /*!
+   * @brief Create a new directory and any missing parents.
+   *
+   * Any existing entry at the requested path, including a directory or symlink,
+   * causes an error. Existing parent directories are reused.
+   *
+   * @code
+   * (roo.io/mkdirs! "/tmp/new-example/nested") => "/tmp/new-example/nested"
+   * @endcode
+   *
+   * @param path Path of the directory to create in the active filesystem.
+   * @return The created directory's canonical absolute path string.
+   */
+  FUNC(MkDirsBangFunction, create_directory)
+
+  /*!
    * @brief Query whether any filesystem entry exists at a path.
    *
    * Usage:

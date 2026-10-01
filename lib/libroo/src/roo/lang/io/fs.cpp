@@ -367,6 +367,34 @@ namespace Roo
     return Value::string(ctx.file_system().home_directory());
   }
 
+  /** MkDirBangFunction - roo.io/mkdir! */
+  FUNC_IMPL(MkDirBangFunction,
+            SIG((FN_ARGS((&Type::STRING)),
+                 EXEC_DISPATCH(&MkDirBangFunction::exec_create_directory))))
+
+  EXEC_BODY(MkDirBangFunction, exec_create_directory)
+  {
+    if (args[0]->type == Value::Type::NIL)
+    {
+      throw TypeError("mkdir!: cannot create nil.");
+    }
+    return Value::string(ctx.file_system().create_directory(args[0]->str()));
+  }
+
+  /** MkDirsBangFunction - roo.io/mkdirs! */
+  FUNC_IMPL(MkDirsBangFunction,
+            SIG((FN_ARGS((&Type::STRING)),
+                 EXEC_DISPATCH(&MkDirsBangFunction::exec_create_directory))))
+
+  EXEC_BODY(MkDirsBangFunction, exec_create_directory)
+  {
+    if (args[0]->type == Value::Type::NIL)
+    {
+      throw TypeError("mkdirs!: cannot create nil.");
+    }
+    return Value::string(ctx.file_system().create_directory(args[0]->str(), true));
+  }
+
   /** TmpDirBangFunction - roo.io/tmp-dir! */
   FUNC_IMPL(TmpDirBangFunction,
             SIG((NO_ARGS, EXEC_DISPATCH(&TmpDirBangFunction::exec_tmp_dir))))
