@@ -162,11 +162,22 @@ namespace Roo
     case NumberType::INT:
       return static_cast<int>(int_value);
     case NumberType::LONG:
+      if (long_value < std::numeric_limits<int>::min() ||
+          long_value > std::numeric_limits<int>::max())
+        throw ArithmeticError("Number is outside the supported integer range for this operation.");
       return static_cast<int>(long_value);
     case NumberType::FLOAT:
-      return static_cast<int>(float_value);
     case NumberType::DOUBLE:
-      return static_cast<int>(double_value);
+    {
+      const double integral =
+        std::trunc(num_type == NumberType::FLOAT ? float_value : double_value);
+      if (!std::isfinite(integral))
+        throw ArithmeticError("This operation requires a finite number; infinity and NaN are not supported.");
+      if (integral < std::numeric_limits<int>::min() ||
+          integral > std::numeric_limits<int>::max())
+        throw ArithmeticError("Number is outside the supported integer range for this operation.");
+      return static_cast<int>(integral);
+    }
     }
     throw TypeError("Invalid runtime number kind");
   }

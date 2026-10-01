@@ -68,6 +68,15 @@ namespace Roo
       };
 
       unsigned short get_unsigned_short() const;
+      /**
+       * @brief Convert the number to an int, truncating toward zero.
+       *
+       * Conversion accepts every numeric kind. The truncated result must fit
+       * in an int; nonfinite numbers and out-of-range results are rejected.
+       *
+       * @return The integer part of the number.
+       * @throws ArithmeticError If the number cannot be represented as an int.
+       */
       int get_int() const;
       long get_long() const;
       float get_float() const;
