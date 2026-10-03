@@ -1,6 +1,7 @@
 
 #include "roo/runtime/value.h"
 
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <cmath>
@@ -501,22 +502,37 @@ namespace Roo
       case Value::NumberType::FLOAT:
       case Value::NumberType::DOUBLE:
       {
+        const double number = num.get_double();
+        int precision = 0;
+        if (std::isfinite(number) && number != 0.0)
+        {
+          int exponent;
+          std::frexp(number, &exponent);
+          // A binary fraction with denominator 2^n needs at most n decimal
+          // places for an exact expansion. Subnormals share the minimum exponent.
+          precision =
+            std::max(0,
+                     std::numeric_limits<double>::digits -
+                       std::max(exponent, std::numeric_limits<double>::min_exponent));
+        }
         std::array<char,
-                   std::numeric_limits<double>::max_exponent10 -
-                     std::numeric_limits<double>::min_exponent10 +
-                     std::numeric_limits<double>::max_digits10 + 4>
+                   std::numeric_limits<double>::digits -
+                     std::numeric_limits<double>::min_exponent + 4>
           buffer;
-        const auto result = num.num_type == Value::NumberType::FLOAT
-                              ? std::to_chars(buffer.data(),
-                                              buffer.data() + buffer.size(),
-                                              num.float_value,
-                                              std::chars_format::fixed)
-                              : std::to_chars(buffer.data(),
-                                              buffer.data() + buffer.size(),
-                                              num.double_value,
-                                              std::chars_format::fixed);
+        const auto result = std::to_chars(buffer.data(),
+                                          buffer.data() + buffer.size(),
+                                          number,
+                                          std::chars_format::fixed,
+                                          precision);
         if (result.ec != std::errc{}) throw TypeError("Cannot format runtime number");
-        r.append(buffer.data(), result.ptr);
+        auto end = result.ptr;
+        if (precision > 0)
+        {
+          while (end[-1] == '0')
+            --end;
+          if (end[-1] == '.') --end;
+        }
+        r.append(buffer.data(), end);
         break;
       }
       }

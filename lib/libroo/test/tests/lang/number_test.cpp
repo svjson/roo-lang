@@ -54,6 +54,36 @@ TEST_F(NumberFunction, parses_numeric_text)
   expect_int(runtime.eval(R"((number :-1))"), -1);
 }
 
+TEST_F(NumberFunction, parses_formatted_numbers_without_changing_their_value)
+{
+  using Roo::Value;
+  for (const auto& number : {Value::number(0.2f),
+                             Value::number(0.2),
+                             Value::number(-0.4f),
+                             Value::number(-0.4),
+                             Value::number(18.4f),
+                             Value::number(18.4),
+                             Value::number(std::nextafter(1.0f, 0.0f)),
+                             Value::number(std::nextafter(1.0, 0.0)),
+                             Value::number(std::numeric_limits<float>::min()),
+                             Value::number(std::numeric_limits<double>::min()),
+                             Value::number(std::numeric_limits<float>::denorm_min()),
+                             Value::number(std::numeric_limits<double>::denorm_min()),
+                             Value::number(-std::numeric_limits<double>::denorm_min()),
+                             Value::number(15.0f),
+                             Value::number(15.0),
+                             Value::number(std::numeric_limits<long long>::max()),
+                             Value::number(std::numeric_limits<long long>::min())})
+  {
+    SCOPED_TRACE(number->to_string());
+    const auto parsed = runtime.eval("(number \"" + number->to_string() + "\")");
+    ASSERT_EQ(parsed->type, Value::Type::NUMBER);
+    EXPECT_TRUE(*number == *parsed);
+  }
+  EXPECT_EQ(runtime.eval("(let [n (/ 2000 10000)] (= n (number (str n))))"),
+            Roo::Constant::BOOL_TRUE);
+}
+
 TEST_F(NumberFunction, invalid_values_return_nil)
 {
   for (const char* text : {"",
