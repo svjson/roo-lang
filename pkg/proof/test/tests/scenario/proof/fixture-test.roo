@@ -1,0 +1,89 @@
+(ns scenario.proof.fixture-test
+  (:require proof.core
+            proof.fixture
+            [roo.string :as string]))
+
+(deffixture alias-worker
+  {}
+  (let [id :proof-test/fixture-aliases]
+    (roo.worker/create! id {:environment :application})
+    {:id id
+     :collect! (fn [execution]
+                 (while (contains? [:queued :running]
+                                   (:status (roo.worker/poll! execution {:timeout-ms 80}))))
+                 (roo.worker/collect! execution))}))
+
+
+
+;; Fixture aliases through test execution
+
+(deftest deftest/configures-fixtures-by-alias
+  [alias-worker]
+  (let [execution (roo.worker/execute-let! (:id alias-worker) []
+                    (ns scenario.proof.fixture-worker
+                      (:require proof.core
+                                proof.fixture
+                                [roo.io :as io]))
+                    (clear!)
+                    (def events [])
+                    (def outcome :pass)
+                    (using-fixtures [[root tmp-dir]]
+                      (def first-path (io/join-path root "first"))
+                      (def second-path (io/join-path root "second"))
+                      (deftest aliases/configured
+                        {:fixture {first first-path
+                                   second second-path}
+                         :before (do
+                                   (append! events [:before first second
+                                                    (io/directory? first)
+                                                    (io/directory? second)])
+                                   (io/spit! (io/join-path first "marker") "first"))
+                         :after (append! events [:after first second
+                                                  (io/slurp! (io/join-path first "marker"))
+                                                  (io/slurp! (io/join-path second "marker"))])}
+                        [[first tmp-dir]
+                         [second tmp-dir]]
+                        (append! events [:body first second])
+                        (io/spit! (io/join-path second "marker") "second")
+                        (case outcome
+                          :fail (is false)
+                          :error (raise :example/body "Body failed.")
+                          :default nil))
+                      {:paths [first-path second-path]
+                       :runs (for [mode [:pass :fail :error]]
+                               (set! [events] [])
+                               (set! [outcome] mode)
+                               (let [result (run-test (head tests))]
+                                 {:status (:status result)
+                                  :after (:after result)
+                                  :events events
+                                  :remaining [(io/exists? first-path)
+                                              (io/exists? second-path)]}))}))
+        result (:body-result ((:collect! alias-worker) execution))
+        first-path (head (:paths result))
+        second-path (get (:paths result) 1)]
+    (is (= [:pass :fail :error] (map (:runs result) :status)))
+    (for [run (:runs result)]
+      (is (= {:after nil
+              :events [[:before first-path second-path true true]
+                       [:body first-path second-path]
+                       [:after first-path second-path "first" "second"]]
+              :remaining [false false]}
+             (dissoc run :status))))))
+
+(deftest deftest/rejects-provider-configuration-for-aliased-fixtures
+  [alias-worker]
+  (let [error (guard
+                (([error] error))
+                (let [execution (roo.worker/execute-let! (:id alias-worker) []
+                                  (ns scenario.proof.invalid-fixture-worker
+                                    (:require proof.core
+                                              proof.fixture))
+                                  (deftest aliases/invalid
+                                    {:fixture {tmp-dir "unused"}}
+                                    [[first tmp-dir]
+                                     [second tmp-dir]]
+                                    nil))]
+                  ((:collect! alias-worker) execution)))]
+    (is (some? error))
+    (is (string/starts-with? (:message error) "Unknown fixture configuration binding: tmp-dir"))))

@@ -45,6 +45,40 @@
     (is (= path (io/absolute-path! path)))
     (is (not (io/exists? path)))))
 
+(deftest tmp-dir/configures-and-cleans-up-each-alias-independently
+  [tmp-dir]
+  (let [first-path (io/join-path tmp-dir "first")
+        second-path (io/join-path tmp-dir "second")
+        result (using-fixtures {first first-path
+                                second second-path}
+                 [[first tmp-dir]
+                  [second tmp-dir]]
+                 (io/spit! (io/join-path first "marker") "first")
+                 (io/spit! (io/join-path second "marker") "second")
+                 {:paths [first second]
+                  :contents [(io/slurp! (io/join-path first "marker"))
+                             (io/slurp! (io/join-path second "marker"))]})]
+    (is (= {:proof/lifecycle true
+            :body-result {:paths [first-path second-path]
+                          :contents ["first" "second"]}}
+           result))
+    (is (= [false false] (map [first-path second-path] io/exists?)))))
+
+(deftest tmp-dir/keeps-unconfigured-aliases-independent
+  [tmp-dir]
+  (let [path (io/join-path tmp-dir "configured")
+        result (using-fixtures {first path}
+                 [[first tmp-dir]
+                  [second tmp-dir]]
+                 {:paths [first second]
+                  :directories? [(io/directory? first) (io/directory? second)]})
+        paths (:paths (:body-result result))]
+    (is (= path (head paths)))
+    (is (= [true true] (:directories? (:body-result result))))
+    (is (not= (head paths) (get paths 1)))
+    (is (string/starts-with? (io/basename (get paths 1)) "proof-"))
+    (is (= [false false] (map paths io/exists?)))))
+
 (deftest tmp-dir/uses-absolute-configuration
   [tmp-dir]
   (let [path (io/join-path tmp-dir "child")

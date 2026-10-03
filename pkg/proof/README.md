@@ -255,9 +255,11 @@ Value fixtures can also have test hooks. Those hooks receive a structural copy
 of the cached or persistent data, so mutations to its nested collections stay
 local to that test. Function references remain shared.
 
-Test configuration keys name local fixture bindings. Configuration expressions
-evaluate before preparation. The configuration is passed to producers and hooks
-separately from declaration-option overrides.
+Test configuration keys name local fixture bindings. When a fixture is aliased,
+that alias names its configuration and bound state throughout setup, the test
+body, and cleanup. Each scoped binding is an independent usage of its provider.
+Configuration expressions evaluate before preparation. The configuration is
+passed to producers and hooks separately from declaration-option overrides.
 
 ### `tmp-dir`
 
@@ -283,6 +285,25 @@ The bound value is the created directory's canonical absolute path. Parents must
 already exist, and any existing entry at the requested path causes a fixture
 preparation error. Cleanup runs after the test's own cleanup, including when the
 test fails. Roots, traversal components, and other unsafe targets are rejected.
+
+To use two temporary directories, bind and configure them under separate names:
+
+```roo
+(deftest storage/copies-a-file
+  {:fixture {source "proof-copy-source"
+             destination "proof-copy-destination"}}
+  [[source tmp-dir]
+   [destination tmp-dir]]
+  (io/spit! (io/join-path source "data") "contents")
+  (io/copy-file! (io/join-path source "data")
+                 (io/join-path destination "data"))
+  (is (= "contents" (io/slurp! (io/join-path destination "data")))))
+```
+
+`source` and `destination` each own a directory and its cleanup. Either alias
+can omit configuration to receive an automatically named directory. A `tmp-dir`
+configuration key is invalid here because the test has no binding with that
+name.
 
 Declared fixtures can be bound explicitly with `using-fixtures`:
 
