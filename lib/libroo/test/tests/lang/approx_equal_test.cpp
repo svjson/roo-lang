@@ -33,6 +33,23 @@ TEST_F(ApproxEqualsFunction, nested_transform_scales)
             *Roo::Constant::BOOL_FALSE);
 }
 
+TEST_F(ApproxEqualsFunction, mixed_precision_rounding)
+{
+  for (const char* form : {"(~= 2.4 2.4000000000000004)",
+                           "(~= 2.4000000000000004 2.4)",
+                           "(~= 2.4 (/ 12 5))",
+                           "(~= 0.9114583333333334 (float 0.9114583333333334))",
+                           "(~= 0.23809523809523808 (float 0.23809523809523808))",
+                           "(~= {:offset {:x 18.4 :y 23.4}}"
+                           "    {:offset {:x (/ 184 10) :y (/ 234 10)}})"})
+  {
+    SCOPED_TRACE(form);
+    EXPECT_EQ(*runtime.eval(form), *Roo::Constant::BOOL_TRUE);
+  }
+  EXPECT_EQ(*runtime.eval("(= 2.4 2.4000000000000004)"), *Roo::Constant::BOOL_FALSE);
+  EXPECT_EQ(*runtime.eval("(~= 2.4 2.40001)"), *Roo::Constant::BOOL_FALSE);
+}
+
 TEST_F(ApproxEqualsFunction, ordinary_values)
 {
   for (const char* form : {"(~= nil nil)",

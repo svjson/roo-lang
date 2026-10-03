@@ -32,8 +32,15 @@ namespace Roo
       if (x == y) return true;
       if (!std::isfinite(x) || !std::isfinite(y)) return false;
 
-      const double tolerance = std::sqrt(std::numeric_limits<double>::epsilon());
-      return std::abs(x - y) <= tolerance * std::max({1.0, std::abs(x), std::abs(y)});
+      const double magnitude = std::max(std::abs(x), std::abs(y));
+      double tolerance =
+        std::sqrt(std::numeric_limits<double>::epsilon()) * std::max(1.0, magnitude);
+      if (a.num_type == Value::NumberType::FLOAT || b.num_type == Value::NumberType::FLOAT)
+      {
+        // Widening a float to double retains its original rounding error.
+        tolerance = std::max(tolerance, std::numeric_limits<float>::epsilon() * magnitude);
+      }
+      return std::abs(x - y) <= tolerance;
     }
     case Value::Type::MAP:
     case Value::Type::LIST:

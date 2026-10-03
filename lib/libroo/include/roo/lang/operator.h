@@ -28,10 +28,12 @@ namespace Roo
   /**
    * @brief Compare two values, allowing small floating-point differences.
    *
-   * Numeric comparisons involving floating-point numbers allow a difference
-   * of approximately 0.0000000149, scaled by the larger operand's magnitude
-   * when that magnitude exceeds 1. Two integers compare exactly. NaN does not
-   * compare equal, and infinities match only infinities of the same sign.
+   * Numeric comparisons allow small rounding differences, accounting for the
+   * precision of the numbers involved. The relative tolerance is approximately
+   * 0.0000000149, or 0.000000119 when either number has single precision, scaled
+   * by the larger magnitude. An absolute tolerance of approximately 0.0000000149
+   * applies near zero. Two integers compare exactly. NaN does not compare equal,
+   * and infinities match only infinities of the same sign.
    *
    * Lists, vectors, and maps are compared recursively, preserving the type,
    * size, and ordering rules of `=`. Map keys still use `=`. Other values,
@@ -41,6 +43,9 @@ namespace Roo
    * Usage:
    * @code
    * (~= 0 0.000000000001)
+   * => true
+   *
+   * (~= 2.4 2.4000000000000004)
    * => true
    *
    * (~= [[2.5 2.5]] [[2.499999989723337 2.499999989723337]])

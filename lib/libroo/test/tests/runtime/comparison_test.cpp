@@ -42,6 +42,40 @@ TEST(Comparison, integers_remain_exact)
   EXPECT_FALSE(approx_equal(*Value::number(1), *Value::number(2LL)));
 }
 
+TEST(Comparison, mixed_precision_rounding)
+{
+  for (double decimal : {2.4, 18.4, 23.4, 0.9114583333333334, 0.23809523809523808,
+                         1e-20, 1e20, -2.4, -18.4, -1e20})
+  {
+    SCOPED_TRACE(decimal);
+    const auto single = Value::number(static_cast<float>(decimal));
+    const auto precise = Value::number(decimal);
+    EXPECT_TRUE(approx_equal(*single, *precise));
+    EXPECT_TRUE(approx_equal(*precise, *single));
+  }
+  EXPECT_TRUE(approx_equal(*Value::number(2.4f), *Value::number(2.4000000000000004)));
+}
+
+TEST(Comparison, float_tolerance_rejects_distinct_numbers)
+{
+  for (float number : {1.0f, 2.4f, 18.4f, 1e20f, -1.0f, -2.4f, -1e20f})
+  {
+    SCOPED_TRACE(number);
+    float distinct = number;
+    for (int i = 0; i < 4; ++i)
+    {
+      distinct = std::nextafter(distinct, std::numeric_limits<float>::infinity());
+    }
+    const auto a = Value::number(number);
+    for (const auto& b : {Value::number(distinct), Value::number(static_cast<double>(distinct))})
+    {
+      EXPECT_FALSE(approx_equal(*a, *b));
+      EXPECT_FALSE(approx_equal(*b, *a));
+    }
+  }
+  EXPECT_FALSE(approx_equal(*Value::number(2.5f), *Value::number(2.49993)));
+}
+
 TEST(Comparison, tolerance_near_zero)
 {
   const double tolerance = std::sqrt(std::numeric_limits<double>::epsilon());
@@ -53,6 +87,8 @@ TEST(Comparison, tolerance_near_zero)
   }
   EXPECT_FALSE(
     approx_equal(*Value::number(0), *Value::number(std::nextafter(tolerance, 1.0))));
+  EXPECT_FALSE(
+    approx_equal(*Value::number(0.0f), *Value::number(std::nextafter(tolerance, 1.0))));
   EXPECT_TRUE(approx_equal(*Value::number(-0.0), *Value::number(0.0f)));
   EXPECT_TRUE(approx_equal(*Value::number(-1e-12), *Value::number(1e-12)));
   EXPECT_FALSE(approx_equal(*Value::number(-tolerance), *Value::number(tolerance)));
