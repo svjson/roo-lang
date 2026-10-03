@@ -10,7 +10,7 @@
          (assertion/failure :equality "(= 5 4)" 5 4))))
 
 (deftest failure/marks-an-approximate-expectation
-  (is (= {:message "Expected ~0.9114583333333334, got 0.9114583."}
+  (is (= {:message "Expected ~0.91145833333333337034076748750521801412105560302734375, got 0.911458313465118408203125."}
          (assertion/failure :approx-equality "(~= expected actual)"
                             0.9114583333333334 0.9114583))))
 

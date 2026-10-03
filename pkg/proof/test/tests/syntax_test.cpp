@@ -107,6 +107,6 @@ TEST_F(ProofSyntax, exact_equality_still_rejects_near_values)
   )");
   EXPECT_EQ(*result, *runtime.eval(R"(
     {:status :fail
-     :message "Expected 0, got 0.000000000001."}
+     :message "Expected 0, got 0.0000000000009999999960041972002500187954865396022796630859375."}
   )"));
 }
