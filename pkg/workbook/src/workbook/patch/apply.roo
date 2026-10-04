@@ -42,42 +42,30 @@
     result))
 
 (defun apply-patch [value patch]
-  (cond
-    (= (:op patch) :set)
-    (assoc-in value (:path patch) (:after patch))
-
-    (= (:op patch) :insert)
-    (assoc-in value
-              (:path patch)
-              (insert-at (get-in value (:path patch))
-                         (:index patch)
-                         (:value patch)))
-
-    (= (:op patch) :remove)
-    (assoc-in value
-              (:path patch)
-              (remove-at (get-in value (:path patch))
-                         (:index patch)))
-
+  (case (:op patch)
+    :set (assoc-in value (:path patch) (:after patch))
+    :insert (assoc-in value
+                      (:path patch)
+                      (insert-at (get-in value (:path patch))
+                                 (:index patch)
+                                 (:value patch)))
+    :remove (assoc-in value
+                      (:path patch)
+                      (remove-at (get-in value (:path patch))
+                                 (:index patch)))
     :default value))
 
 (defun invert-patch [patch]
-  (cond
-    (= (:op patch) :set)
-    (assoc patch
-           :before (:after patch)
-           :after (:before patch))
-
-    (= (:op patch) :insert)
-    (assoc patch :op :remove)
-
-    (= (:op patch) :remove)
-    (assoc patch :op :insert)
-
+  (case (:op patch)
+    :set (assoc patch
+                :before (:after patch)
+                :after (:before patch))
+    :insert (assoc patch :op :remove)
+    :remove (assoc patch :op :insert)
     :default patch))
 
 (defun apply-patches [value patches]
-  (reduce (or patches [])
+  (reduce patches
           value
           (fn [current patch]
             (apply-patch current patch))))

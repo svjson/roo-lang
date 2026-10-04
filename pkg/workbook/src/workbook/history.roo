@@ -22,19 +22,12 @@
         normalized (patch-intent/normalize-patches (:value book) patches)
         next-value (patch-apply/apply-patches (:value book) normalized)]
     (if (:tx history)
-      (assoc book
-             :value next-value
-             :history
-             (assoc history
-                    :tx
-                    (assoc (:tx history)
-                           :patches
-                           (concat (get-in history [:tx :patches])
-                                   normalized))))
+      (-> book
+          (assoc :value next-value)
+          (update-in [:history :tx :patches] [concat normalized]))
       (let [entry (entry history label normalized)]
-        (assoc book
-               :value next-value
-               :history (advance-history history entry))))))
+        (assoc book :value next-value
+                    :history (advance-history history entry))))))
 
 (defun change [book change]
   (record-patches book
