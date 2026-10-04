@@ -4,11 +4,11 @@
 (defun root
   "Find the nearest package root at or above a directory.
 
-  Args:
-  - `dir`: Absolute or relative directory path.
+   Args:
+   - `dir`: Absolute or relative directory path.
 
-  Returns:
-  The nearest directory containing `package.edn`, or `nil` when none exists."
+   Returns:
+   The nearest directory containing `package.edn`, or `nil` when none exists."
   [dir]
   (cond
     (empty? dir)

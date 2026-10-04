@@ -5,11 +5,11 @@
 (defun map-check?
   "Test whether an AST node is a `(map? value)` form.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  The checked symbol name for `(map? name)`, otherwise `nil`."
+   Returns:
+   The checked symbol name for `(map? name)`, otherwise `nil`."
   [{:keys [children] :as node}]
   (when (forms/call? node "map?" 2)
     (forms/symbol-name (nth children 1))))
@@ -17,13 +17,13 @@
 (defun lookup-comparison?
   "Test whether an AST node compares a keyword lookup against another value.
 
-  Args:
-  - `node`: A `roo.ast` node map.
-  - `target-name`: Symbol name expected as the lookup target.
+   Args:
+   - `node`: A `roo.ast` node map.
+   - `target-name`: Symbol name expected as the lookup target.
 
-  Returns:
-  `true` for equality comparisons involving `(:key target-name)`, otherwise
-  `false`."
+   Returns:
+   `true` for equality comparisons involving `(:key target-name)`, otherwise
+   `false`."
   [{:keys [children] :as node} target-name]
   (and (forms/call? node "=" 3)
        (or (forms/keyword-lookup? (nth children 1) target-name)
@@ -32,13 +32,13 @@
 (defun lookup-access?
   "Test whether an AST node directly accesses a target through keyword lookup.
 
-  Args:
-  - `node`: A `roo.ast` node map.
-  - `target-name`: Symbol name expected as the lookup target.
+   Args:
+   - `node`: A `roo.ast` node map.
+   - `target-name`: Symbol name expected as the lookup target.
 
-  Returns:
-  `true` for direct keyword lookups or equality comparisons using them,
-  otherwise `false`."
+   Returns:
+   `true` for direct keyword lookups or equality comparisons using them,
+   otherwise `false`."
   [node target-name]
   (or (forms/keyword-lookup? node target-name)
       (lookup-comparison? node target-name)))
@@ -60,13 +60,13 @@
 (defun check
   "Report redundant `map?` guards before keyword lookup.
 
-  Args:
-  - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
-  - `node`: Current `roo.ast` node map.
-  - `_options`: Ignored effective rule options map, or `nil`.
+   Args:
+   - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
+   - `node`: Current `roo.ast` node map.
+   - `_options`: Ignored effective rule options map, or `nil`.
 
-  Returns:
-  A diagnostic map when `node` should remove `map?`, otherwise `nil`."
+   Returns:
+   A diagnostic map when `node` should remove `map?`, otherwise `nil`."
   [parent {:keys [children] :as node} _options]
   (case (forms/head-name node)
     "and"

@@ -9,11 +9,11 @@
 (defun namespace-name
   "Return the namespace declared by parsed Roo source roots.
 
-  Args:
-  - `roots`: Top-level `roo.ast` nodes.
+   Args:
+   - `roots`: Top-level `roo.ast` nodes.
 
-  Returns:
-  The declared namespace name, or `user` when no namespace form is present."
+   Returns:
+   The declared namespace name, or `user` when no namespace form is present."
   [roots]
   (if-let [namespace-node (find-first roots
                                       (fn [root]
@@ -24,12 +24,12 @@
 (defun package-name
   "Return the package name for a source file.
 
-  Args:
-  - `file`: Source file path.
+   Args:
+   - `file`: Source file path.
 
-  Returns:
-  The nearest enclosing package name, or `nil` when the file is outside a Roo
-  package."
+   Returns:
+   The nearest enclosing package name, or `nil` when the file is outside a Roo
+   package."
   [file]
   (when-let [root (packages/root (io/dirname (io/absolute-path! file)))]
     (str (:name (io/slurp-edn! (io/join-path root "package.edn"))))))
@@ -37,12 +37,12 @@
 (defun context
   "Build file-level context for reporter grouping.
 
-  Args:
-  - `file`: Checked source file path.
-  - `roots`: Top-level `roo.ast` nodes for the file.
+   Args:
+   - `file`: Checked source file path.
+   - `roots`: Top-level `roo.ast` nodes for the file.
 
-  Returns:
-  A map containing file, namespace, and package metadata."
+   Returns:
+   A map containing file, namespace, and package metadata."
   [file roots]
   {:file file
    :namespace (namespace-name roots)
@@ -51,14 +51,14 @@
 (defun diagnostics-with-config
   "Run proofread rules and attach source context for reporter grouping.
 
-  Args:
-  - `file`: Checked input file path.
-  - `effective-config`: Proofread config for the file.
-  - `options`: Optional input options. `:source` supplies in-memory source text
+   Args:
+   - `file`: Checked input file path.
+   - `effective-config`: Proofread config for the file.
+   - `options`: Optional input options. `:source` supplies in-memory source text
     while retaining `file` as its logical identity.
 
-  Returns:
-  A vector of diagnostic maps. Non-Roo files return an empty vector."
+   Returns:
+   A vector of diagnostic maps. Non-Roo files return an empty vector."
   [file effective-config & options]
   (case (io/extension file)
     ".roo" (let [source-text (:source options)
@@ -75,11 +75,11 @@
 (defun diagnostics
   "Run proofread rules using the discovered config for a file.
 
-  Args:
-  - `file`: Checked input file path.
-  - `options`: Optional input options passed to `diagnostics-with-config`.
+   Args:
+   - `file`: Checked input file path.
+   - `options`: Optional input options passed to `diagnostics-with-config`.
 
-  Returns:
-  A vector of diagnostic maps."
+   Returns:
+   A vector of diagnostic maps."
   [file & options]
   (diagnostics-with-config file (config/file-config file) options))

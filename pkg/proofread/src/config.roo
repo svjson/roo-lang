@@ -8,22 +8,22 @@
 (defun config-path
   "Return the proofread config path for a directory.
 
-  Args:
-  - `dir`: Directory path.
+   Args:
+   - `dir`: Directory path.
 
-  Returns:
-  The `.proofread.edn` path under `dir`."
+   Returns:
+   The `.proofread.edn` path under `dir`."
   [dir]
   (io/join-path dir config-file))
 
 (defun config-files
   "Find proofread config files that apply to a directory.
 
-  Args:
-  - `dir`: Absolute or relative directory path.
+   Args:
+   - `dir`: Absolute or relative directory path.
 
-  Returns:
-  A vector of `.proofread.edn` paths ordered from parent to child."
+   Returns:
+   A vector of `.proofread.edn` paths ordered from parent to child."
   [dir]
   (cond
     (empty? dir)
@@ -41,13 +41,13 @@
 (defun merge-config
   "Merge proofread config maps recursively.
 
-  Args:
-  - `base`: Parent config map.
-  - `overlay`: Child config map.
+   Args:
+   - `base`: Parent config map.
+   - `overlay`: Child config map.
 
-  Returns:
-  A config map where child values override parent values. Maps merge
-  recursively; other values replace."
+   Returns:
+   A config map where child values override parent values. Maps merge
+   recursively; other values replace."
   [base overlay]
   (reduce (keys overlay)
           base
@@ -64,22 +64,22 @@
 (defun merge-configs
   "Merge proofread config maps in order.
 
-  Args:
-  - `configs`: Config maps ordered from parent to child.
+   Args:
+   - `configs`: Config maps ordered from parent to child.
 
-  Returns:
-  The merged config map."
+   Returns:
+   The merged config map."
   [configs]
   (reduce configs {} merge-config))
 
 (defun file-config
   "Load the effective proofread config for a file.
 
-  Args:
-  - `file`: Checked source file path.
+   Args:
+   - `file`: Checked source file path.
 
-  Returns:
-  The merged config map from all parent `.proofread.edn` files."
+   Returns:
+   The merged config map from all parent `.proofread.edn` files."
   [file]
   (merge-configs (map (config-files (io/dirname (io/absolute-path! file)))
                       io/slurp-edn!)))
@@ -87,12 +87,12 @@
 (defun unknown-rules
   "Return configured rule IDs that are not registered.
 
-  Args:
-  - `config`: Effective proofread config.
-  - `known-rules`: Registered rule IDs.
+   Args:
+   - `config`: Effective proofread config.
+   - `known-rules`: Registered rule IDs.
 
-  Returns:
-  Configured rule IDs missing from `known-rules`."
+   Returns:
+   Configured rule IDs missing from `known-rules`."
   [config known-rules]
   (remove (keys (:rules config))
           (fn [rule]
@@ -101,24 +101,24 @@
 (defun rule-enabled?
   "Test whether a rule is enabled by config.
 
-  Args:
-  - `config`: Effective proofread config.
-  - `rule`: Rule keyword.
+   Args:
+   - `config`: Effective proofread config.
+   - `rule`: Rule keyword.
 
-  Returns:
-  `false` when the rule is configured as `:off` or `false`, otherwise `true`."
+   Returns:
+   `false` when the rule is configured as `:off` or `false`, otherwise `true`."
   [config rule]
   (not (contains? [:off false] (get-in config [:rules rule]))))
 
 (defun diagnostic-severity
   "Return the configured severity for a diagnostic.
 
-  Args:
-  - `config`: Effective proofread config.
-  - `diagnostic`: Diagnostic map.
+   Args:
+   - `config`: Effective proofread config.
+   - `diagnostic`: Diagnostic map.
 
-  Returns:
-  The configured rule severity, or the diagnostic's current severity."
+   Returns:
+   The configured rule severity, or the diagnostic's current severity."
   [config diagnostic]
   (let [setting (get-in config [:rules (:rule diagnostic)])]
     (if (map? setting)
@@ -128,12 +128,12 @@
 (defun apply-diagnostic
   "Apply proofread config to one diagnostic.
 
-  Args:
-  - `config`: Effective proofread config.
-  - `diagnostic`: Diagnostic map.
+   Args:
+   - `config`: Effective proofread config.
+   - `diagnostic`: Diagnostic map.
 
-  Returns:
-  The updated diagnostic, or `nil` when its rule is disabled."
+   Returns:
+   The updated diagnostic, or `nil` when its rule is disabled."
   [config diagnostic]
   (when (rule-enabled? config (:rule diagnostic))
     (assoc diagnostic :severity (diagnostic-severity config diagnostic))))
@@ -141,12 +141,12 @@
 (defun apply-diagnostics
   "Apply proofread config to diagnostics.
 
-  Args:
-  - `config`: Effective proofread config.
-  - `diagnostics`: Diagnostic maps.
+   Args:
+   - `config`: Effective proofread config.
+   - `diagnostics`: Diagnostic maps.
 
-  Returns:
-  Enabled diagnostics with configured severities."
+   Returns:
+   Enabled diagnostics with configured severities."
   [config diagnostics]
   (keep diagnostics
         (fn [diagnostic]

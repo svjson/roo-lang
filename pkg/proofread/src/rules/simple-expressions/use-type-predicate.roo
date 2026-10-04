@@ -44,13 +44,13 @@
 (defun check
   "Report type-of equality checks with direct predicates.
 
-  Args:
-  - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
-  - `node`: Current `roo.ast` node map.
-  - `_options`: Ignored effective rule options map, or `nil`.
+   Args:
+   - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
+   - `node`: Current `roo.ast` node map.
+   - `_options`: Ignored effective rule options map, or `nil`.
 
-  Returns:
-  A diagnostic map when `node` should use a predicate, otherwise `nil`."
+   Returns:
+   A diagnostic map when `node` should use a predicate, otherwise `nil`."
   [parent node _options]
   (when-let [type-check (type-of-comparison node)]
     (diagnostics/make-suggesting

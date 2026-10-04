@@ -5,35 +5,35 @@
 (defun index-of-form?
   "Test whether an AST node is an `(index-of value needle)` form.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  `true` for three-child `index-of` calls, otherwise `false`."
+   Returns:
+   `true` for three-child `index-of` calls, otherwise `false`."
   [node]
   (forms/call? node "index-of" 3))
 
 (defun presence-check?
   "Test whether an AST node checks value nil-ness.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  `true` for `nil?` and `some?` calls, otherwise `false`."
+   Returns:
+   `true` for `nil?` and `some?` calls, otherwise `false`."
   [node]
   (contains? ["nil?" "some?"] (forms/head-name node)))
 
 (defun equality-against-param?
   "Test whether an equality compares directly against a parameter.
 
-  Args:
-  - `node`: A `roo.ast` node map.
-  - `param-name`: Parameter name string.
+   Args:
+   - `node`: A `roo.ast` node map.
+   - `param-name`: Parameter name string.
 
-  Returns:
-  `true` for `(= value param-name)` or `(= param-name value)`, otherwise
-  `false`."
+   Returns:
+   `true` for `(= value param-name)` or `(= param-name value)`, otherwise
+   `false`."
   [{:keys [children] :as node} param-name]
   (and (forms/call? node "=" 3)
        (or (and (forms/direct-symbol? (nth children 1) param-name)
@@ -44,11 +44,11 @@
 (defun equality-membership-predicate?
   "Test whether an inline predicate is a simple membership equality.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  `true` for `(fn [candidate] (= value candidate))`, otherwise `false`."
+   Returns:
+   `true` for `(fn [candidate] (= value candidate))`, otherwise `false`."
   [{:keys [children] :as node}]
   (when-let [param-name (forms/fn-single-param-name node)]
     (equality-against-param? (nth children 2) param-name)))
@@ -56,11 +56,11 @@
 (defun any-equality-membership?
   "Test whether `any?` performs a simple equality membership scan.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  `true` for `(any? values (fn [value] (= needle value)))`, otherwise `false`."
+   Returns:
+   `true` for `(any? values (fn [value] (= needle value)))`, otherwise `false`."
   [{:keys [children] :as node}]
   (and (forms/call? node "any?" 3)
        (equality-membership-predicate? (nth children 2))))
@@ -68,11 +68,11 @@
 (defun any-equality-membership-reversed?
   "Test whether `any?` performs a simple equality membership scan with reversed args.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  `true` for `(any? (fn [value] (= value needle)) values)`, otherwise `false`."
+   Returns:
+   `true` for `(any? (fn [value] (= value needle)) values)`, otherwise `false`."
   [{:keys [children] :as node}]
   (and (forms/call? node "any?" 3)
        (equality-membership-predicate? (nth children 1))))
@@ -80,13 +80,13 @@
 (defun check
   "Report membership checks that should use `contains?`.
 
-  Args:
-  - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
-  - `node`: Current `roo.ast` node map.
-  - `_options`: Ignored effective rule options map, or `nil`.
+   Args:
+   - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
+   - `node`: Current `roo.ast` node map.
+   - `_options`: Ignored effective rule options map, or `nil`.
 
-  Returns:
-  A diagnostic map when `node` should use `contains?`, otherwise `nil`."
+   Returns:
+   A diagnostic map when `node` should use `contains?`, otherwise `nil`."
   [parent node _options]
   (when (or (and (presence-check? parent)
                  (index-of-form? node))

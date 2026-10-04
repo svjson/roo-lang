@@ -5,11 +5,11 @@
 (defun nil-comparison?
   "Test whether an AST node compares a value to `nil`.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  `true` for `(= nil value)` and `(= value nil)`, otherwise `false`."
+   Returns:
+   `true` for `(= nil value)` and `(= value nil)`, otherwise `false`."
   [{:keys [children] :as node}]
   (and (forms/call? node "=" 3)
        (or (forms/nil-node? (nth children 1))
@@ -30,13 +30,13 @@
 (defun check
   "Report equality checks against `nil`.
 
-  Args:
-  - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
-  - `node`: Current `roo.ast` node map.
-  - `_options`: Ignored effective rule options map, or `nil`.
+   Args:
+   - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
+   - `node`: Current `roo.ast` node map.
+   - `_options`: Ignored effective rule options map, or `nil`.
 
-  Returns:
-  A diagnostic map when `node` should use `nil?`, otherwise `nil`."
+   Returns:
+   A diagnostic map when `node` should use `nil?`, otherwise `nil`."
   [parent node _options]
   (when (nil-comparison? node)
     (diagnostics/make-suggesting

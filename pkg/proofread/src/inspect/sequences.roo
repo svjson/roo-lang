@@ -4,12 +4,12 @@
 (defun not-nil-param?
   "Test whether an AST node rejects nil values for a parameter.
 
-  Args:
-  - `node`: A `roo.ast` node map.
-  - `param-name`: Parameter symbol name expected in the nil check.
+   Args:
+   - `node`: A `roo.ast` node map.
+   - `param-name`: Parameter symbol name expected in the nil check.
 
-  Returns:
-  `true` when `node` rejects nil values for `param-name`; otherwise `false`."
+   Returns:
+   `true` when `node` rejects nil values for `param-name`; otherwise `false`."
   [{:keys [children] :as node} param-name]
   (case (forms/head-name node)
     "some?"
@@ -27,12 +27,12 @@
 (defun nil-filter?
   "Test whether a filter predicate keeps non-nil values.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  `true` when `node` is a predicate that rejects nil values; otherwise
-  `false`."
+   Returns:
+   `true` when `node` is a predicate that rejects nil values; otherwise
+   `false`."
   [node]
   (or (forms/direct-symbol? node "some?")
       (when-let [param-name (forms/fn-single-param-name node)]
@@ -41,12 +41,12 @@
 (defun filter-mapped-nil-results?
   "Test whether a filter discards nil results from a map.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  `true` for a filter over mapped values that rejects nil results; otherwise
-  `false`."
+   Returns:
+   `true` for a filter over mapped values that rejects nil results; otherwise
+   `false`."
   [{:keys [children] :as node}]
   (and (forms/call? node "filter" 3)
        (forms/map-form? (nth children 1))
@@ -55,9 +55,9 @@
 (def nil-tolerant-seq-call-rules
   "Maps call names to nil-tolerant sequence argument selectors.
 
-  A vector selects fixed AST child indexes, `:all` selects every call
-  argument, and `:reduce` selects the collection argument according to the
-  supported `reduce` signatures."
+   A vector selects fixed AST child indexes, `:all` selects every call
+   argument, and `:reduce` selects the collection argument according to the
+   supported `reduce` signatures."
   {"any?" [1 2]
    "append" [1]
    "apply" [2]
@@ -107,9 +107,9 @@
 (def nil-tolerant-map-call-rules
   "Maps call names to nil-tolerant map argument selectors.
 
-  A vector selects fixed AST child indexes, `:all` selects every call
-  argument, and the `:reduce` and `:reduce-kv` selectors resolve polymorphic
-  reducer signatures."
+   A vector selects fixed AST child indexes, `:all` selects every call
+   argument, and the `:reduce` and `:reduce-kv` selectors resolve polymorphic
+   reducer signatures."
   {"any?" [1 2]
    "append" [1]
    "apply" [2]
@@ -161,8 +161,8 @@
 (def nil-tolerant-seq-binding-rules
   "Maps binding form names to the first nil-tolerant collection index.
 
-  Subsequent collection expressions occur at every second binding-vector
-  child index."
+   Subsequent collection expressions occur at every second binding-vector
+   child index."
   {"doseq" 1
    "for" 1
    "for-indexed" 2})
@@ -170,13 +170,13 @@
 (defun nil-tolerant-call-values
   "Return call arguments selected by nil-tolerant collection rules.
 
-  Args:
-  - `node`: A `roo.ast` call node map.
-  - `rules`: Map from call names to fixed index vectors or special selectors.
+   Args:
+   - `node`: A `roo.ast` call node map.
+   - `rules`: Map from call names to fixed index vectors or special selectors.
 
-  Returns:
-  Selected argument nodes, or `nil` when the call has no matching rule or
-  signature."
+   Returns:
+   Selected argument nodes, or `nil` when the call has no matching rule or
+   signature."
   [{:keys [children] :as node} rules]
   (when-let [selector (get rules (forms/head-name node))]
     (case selector
@@ -207,36 +207,36 @@
 (defun nil-tolerant-seq-call-values
   "Return call arguments that treat nil as an empty sequence.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  Sequence argument nodes for which `nil` and `[]` have equivalent behavior,
-  or `nil` when `node` is not such a call."
+   Returns:
+   Sequence argument nodes for which `nil` and `[]` have equivalent behavior,
+   or `nil` when `node` is not such a call."
   [node]
   (nil-tolerant-call-values node nil-tolerant-seq-call-rules))
 
 (defun nil-tolerant-map-call-values
   "Return call arguments that treat nil as an empty map.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  Map argument nodes for which `nil` and `{}` have equivalent behavior, or
-  `nil` when `node` is not such a call."
+   Returns:
+   Map argument nodes for which `nil` and `{}` have equivalent behavior, or
+   `nil` when `node` is not such a call."
   [node]
   (nil-tolerant-call-values node nil-tolerant-map-call-rules))
 
 (defun nil-tolerant-seq-binding-values
   "Return collection expressions from nil-tolerant sequence bindings.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  Collection expression nodes from a `for`, `doseq`, or `for-indexed` binding
-  vector, or `nil` when `node` is not such a binding form."
+   Returns:
+   Collection expression nodes from a `for`, `doseq`, or `for-indexed` binding
+   vector, or `nil` when `node` is not such a binding form."
   [{:keys [children] :as node}]
   (when (and (< 1 (count children))
              (contains? nil-tolerant-seq-binding-rules (forms/head-name node)))

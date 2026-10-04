@@ -5,12 +5,12 @@
 (defun parse-positive-int
   "Convert CLI text to a positive integer.
 
-  Args:
-  - `text`: Raw option value.
+   Args:
+   - `text`: Raw option value.
 
-  Returns:
-  A cli-trooper conversion result containing the integer under `:value`, or an
-  invalid-positive-integer diagnostic under `:error`."
+   Returns:
+   A cli-trooper conversion result containing the integer under `:value`, or an
+   invalid-positive-integer diagnostic under `:error`."
   [text]
   (if (and (not (blank? text))
            (any? text digit?))
@@ -45,11 +45,11 @@
 (defun parse-error-diagnostic
   "Build a diagnostic for a parse or read error.
 
-  Args:
-  - `error`: Error detail map returned by `proofread.native/check-files-result!`.
+   Args:
+   - `error`: Error detail map returned by `proofread.native/check-files-result!`.
 
-  Returns:
-  A diagnostic map with `:error` severity."
+   Returns:
+   A diagnostic map with `:error` severity."
   [error]
   {:rule :parse
    :severity :error
@@ -60,13 +60,13 @@
 (defun suggestions-at
   "Return suggestable diagnostics containing a source position.
 
-  Args:
-  - `diagnostics`: Proofread diagnostics.
-  - `line`: One-based line number.
-  - `column`: One-based column number.
+   Args:
+   - `diagnostics`: Proofread diagnostics.
+   - `line`: One-based line number.
+   - `column`: One-based column number.
 
-  Returns:
-  Matching diagnostics, ordered from innermost to outermost source range."
+   Returns:
+   Matching diagnostics, ordered from innermost to outermost source range."
   [diagnostics line column]
   (let [position {:line line :column column}]
     (sort (filter diagnostics
@@ -88,12 +88,12 @@
 (defun execute!
   "Print suggestions at a file position from parsed command options.
 
-  Args:
-  - `_context`: The cli-trooper invocation context.
-  - `options`: Parsed options containing `:file`, `:line`, and `:column`.
+   Args:
+   - `_context`: The cli-trooper invocation context.
+   - `options`: Parsed options containing `:file`, `:line`, and `:column`.
 
-  Returns:
-  Matching diagnostics with structured suggestions."
+   Returns:
+   Matching diagnostics with structured suggestions."
   [_context options]
   (let [diagnostics (suggestions-at (checked-diagnostics (:file options))
                                     (:line options)

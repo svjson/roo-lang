@@ -5,12 +5,12 @@
 (defun select-keys-entry-target
   "Return the source symbol name for a select-keys map entry.
 
-  Args:
-  - `key-node`: Map key node.
-  - `value-node`: Map value node.
+   Args:
+   - `key-node`: Map key node.
+   - `value-node`: Map value node.
 
-  Returns:
-  The lookup target symbol name for `:key (:key target)`, otherwise `nil`."
+   Returns:
+   The lookup target symbol name for `:key (:key target)`, otherwise `nil`."
   [key-node value-node]
   (when (= (:type key-node) :keyword)
     (let [value-children (:children value-node)]
@@ -22,13 +22,13 @@
 (defun select-keys-target
   "Return the shared source symbol for select-keys candidate entries.
 
-  Args:
-  - `children`: Map child nodes.
-  - `index`: Current key index.
-  - `target-name`: Previously seen source symbol name, or `nil`.
+   Args:
+   - `children`: Map child nodes.
+   - `index`: Current key index.
+   - `target-name`: Previously seen source symbol name, or `nil`.
 
-  Returns:
-  The shared source symbol name when all entries match, otherwise `nil`."
+   Returns:
+   The shared source symbol name when all entries match, otherwise `nil`."
   [children index target-name]
   (if (>= index (count children))
     target-name
@@ -41,11 +41,11 @@
 (defun select-keys-candidate?
   "Test whether a map literal should be `select-keys`.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  `true` for map literals such as `{:a (:a value) :b (:b value) :c (:c value)}`."
+   Returns:
+   `true` for map literals such as `{:a (:a value) :b (:b value) :c (:c value)}`."
   [{:keys [children] :as node}]
   (and (= (:type node) :map)
        (< 5 (count children))
@@ -54,13 +54,13 @@
 (defun check
   "Report map literals that should use `select-keys`.
 
-  Args:
-  - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
-  - `node`: Current `roo.ast` node map.
-  - `_options`: Ignored effective rule options map, or `nil`.
+   Args:
+   - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
+   - `node`: Current `roo.ast` node map.
+   - `_options`: Ignored effective rule options map, or `nil`.
 
-  Returns:
-  A diagnostic map when `node` should use `select-keys`, otherwise `nil`."
+   Returns:
+   A diagnostic map when `node` should use `select-keys`, otherwise `nil`."
   [parent node _options]
   (when (select-keys-candidate? node)
     (diagnostics/make node :use-select-keys "Use select-keys")))

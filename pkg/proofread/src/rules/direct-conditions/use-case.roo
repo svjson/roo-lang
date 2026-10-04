@@ -5,24 +5,24 @@
 (defun case-literal?
   "Test whether an AST node is a literal suitable for `case` dispatch.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  `true` when `node` is a string, keyword, number, or character literal;
-  otherwise `false`."
+   Returns:
+   `true` when `node` is a string, keyword, number, or character literal;
+   otherwise `false`."
   [node]
   (contains? [:string :keyword :number :char] (:type node)))
 
 (defun equality-dispatch?
   "Test whether an AST node compares one expression to one literal.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  `true` for an equality call with exactly one `case` literal operand;
-  otherwise `false`."
+   Returns:
+   `true` for an equality call with exactly one `case` literal operand;
+   otherwise `false`."
   [{:keys [children] :as node}]
   (and (= "=" (forms/head-name node))
        (= 3 (count children))
@@ -34,12 +34,12 @@
 (defun equality-dispatch-expression
   "Return the non-literal expression in an equality dispatch condition.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  The parsed form of the non-literal operand, or `nil` when `node` is not an
-  equality dispatch condition."
+   Returns:
+   The parsed form of the non-literal operand, or `nil` when `node` is not an
+   equality dispatch condition."
   [{:keys [children] :as node}]
   (when (equality-dispatch? node)
     (if (case-literal? (nth children 1))
@@ -49,13 +49,13 @@
 (defun same-case-chain?
   "Test whether an `if` chain dispatches on one expression.
 
-  Args:
-  - `dispatch-expression`: Parsed form expected in every equality condition.
-  - `node`: Current `if` AST node map in the chain.
+   Args:
+   - `dispatch-expression`: Parsed form expected in every equality condition.
+   - `node`: Current `if` AST node map in the chain.
 
-  Returns:
-  `true` when every condition dispatches on `dispatch-expression` and every
-  branch has a non-`nil` value; otherwise `false`."
+   Returns:
+   `true` when every condition dispatches on `dispatch-expression` and every
+   branch has a non-`nil` value; otherwise `false`."
   [dispatch-expression {:keys [children] :as node}]
   (and (forms/full-if? node)
        (= dispatch-expression
@@ -69,15 +69,15 @@
 (defun same-cond-case-chain?
   "Test whether a `cond` chain dispatches on one expression.
 
-  Args:
-  - `dispatch-expression`: Parsed form expected in every equality condition.
-  - `children`: Children of a `cond` AST node.
-  - `index`: Index of the current condition in `children`.
+   Args:
+   - `dispatch-expression`: Parsed form expected in every equality condition.
+   - `children`: Children of a `cond` AST node.
+   - `index`: Index of the current condition in `children`.
 
-  Returns:
-  `true` when every condition before the final condition dispatches on
-  `dispatch-expression`, the final condition is statically truthy and
-  side-effect-free, and every branch has a non-`nil` value; otherwise `false`."
+   Returns:
+   `true` when every condition before the final condition dispatches on
+   `dispatch-expression`, the final condition is statically truthy and
+   side-effect-free, and every branch has a non-`nil` value; otherwise `false`."
   [dispatch-expression children index]
   (let [condition (nth children index)]
     (and (not (forms/nil-node? (nth children (+ index 1))))
@@ -91,12 +91,12 @@
 (defun candidate?
   "Test whether a conditional form should be `case`.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  `true` for an `if` chain or `cond` form that dispatches on one expression;
-  otherwise `false`."
+   Returns:
+   `true` for an `if` chain or `cond` form that dispatches on one expression;
+   otherwise `false`."
   [{:keys [children] :as node}]
   (case (forms/head-name node)
     "if"
@@ -115,13 +115,13 @@
 (defun check
   "Return a `use-case` diagnostic for matching nodes.
 
-  Args:
-  - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
-  - `node`: Current `roo.ast` node map.
-  - `_options`: Ignored effective rule options map, or `nil`.
+   Args:
+   - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
+   - `node`: Current `roo.ast` node map.
+   - `_options`: Ignored effective rule options map, or `nil`.
 
-  Returns:
-  A diagnostic map when `node` should use `case`, otherwise `nil`."
+   Returns:
+   A diagnostic map when `node` should use `case`, otherwise `nil`."
   [parent node _options]
   (when (candidate? node)
     (diagnostics/make node :use-case "Use case")))

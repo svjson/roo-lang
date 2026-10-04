@@ -5,12 +5,12 @@
 (defun make
   "Create a proofread reporter.
 
-  Args:
-  - `options`: Reporter options map. `:reporter` selects the reporter kind.
-  - `files`: Files selected for the proofread run.
+   Args:
+   - `options`: Reporter options map. `:reporter` selects the reporter kind.
+   - `files`: Files selected for the proofread run.
 
-  Returns:
-  A reporter map containing state and callback functions."
+   Returns:
+   A reporter map containing state and callback functions."
   [options files]
   (if (not-empty? (:groups options))
     (grouped/make files (:groups options) options)
@@ -21,12 +21,12 @@
 (defun report-file!
   "Report one checked file.
 
-  Args:
-  - `reporter`: Reporter map returned by `make`.
-  - `file-result`: Map containing file path, diagnostics, and error counts.
+   Args:
+   - `reporter`: Reporter map returned by `make`.
+   - `file-result`: Map containing file path, diagnostics, and error counts.
 
-  Returns:
-  The reporter map with updated reporter state."
+   Returns:
+   The reporter map with updated reporter state."
   [reporter file-result]
   (assoc reporter
          :state
@@ -35,11 +35,11 @@
 (defun report-summary!
   "Report the final proofread summary.
 
-  Args:
-  - `reporter`: Reporter map returned by `make`.
-  - `summary`: Map containing `:files`, `:warnings`, and `:errors`.
+   Args:
+   - `reporter`: Reporter map returned by `make`.
+   - `summary`: Map containing `:files`, `:warnings`, and `:errors`.
 
-  Returns:
-  The value returned by the reporter's `:report-summary!` callback."
+   Returns:
+   The value returned by the reporter's `:report-summary!` callback."
   [reporter summary]
   (@> reporter (report-summary! (:state reporter) summary)))

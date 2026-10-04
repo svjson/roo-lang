@@ -6,20 +6,20 @@
 (defun scope
   "Return the diagnostic scope for filename checks.
 
-  Returns:
-  The `:file` scope keyword."
+   Returns:
+   The `:file` scope keyword."
   []
   :file)
 
 (defun check
   "Check a source path for underscores outside the directory-entry convention.
 
-  Args:
-  - `file`: Roo source file path.
+   Args:
+   - `file`: Roo source file path.
 
-  Returns:
-  A `kebab-case-filename` diagnostic when the basename contains a disallowed
-  underscore, otherwise `nil`."
+   Returns:
+   A `kebab-case-filename` diagnostic when the basename contains a disallowed
+   underscore, otherwise `nil`."
   [file]
   (when (and (contains? (io/basename file) '_')
              (not (namespaces/directory-entry-source? file)))

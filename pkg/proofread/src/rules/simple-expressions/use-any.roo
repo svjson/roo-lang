@@ -5,44 +5,44 @@
 (defun find-index-form?
   "Test whether an AST node is a `(find-index value predicate)` form.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  `true` for three-child `find-index` calls, otherwise `false`."
+   Returns:
+   `true` for three-child `find-index` calls, otherwise `false`."
   [node]
   (forms/call? node "find-index" 3))
 
 (defun find-first-form?
   "Test whether an AST node is a `(find-first value predicate)` form.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  `true` for three-child `find-first` calls, otherwise `false`."
+   Returns:
+   `true` for three-child `find-first` calls, otherwise `false`."
   [node]
   (forms/call? node "find-first" 3))
 
 (defun presence-check?
   "Test whether an AST node checks value nil-ness.
 
-  Args:
-  - `node`: A `roo.ast` node map.
+   Args:
+   - `node`: A `roo.ast` node map.
 
-  Returns:
-  `true` for `nil?` and `some?` calls, otherwise `false`."
+   Returns:
+   `true` for `nil?` and `some?` calls, otherwise `false`."
   [node]
   (contains? ["nil?" "some?"] (forms/head-name node)))
 
 (defun replacement
   "Return the replacement for a boolean `find-*` check.
 
-  Args:
-  - `node`: A `find-index` or `find-first` AST node.
+   Args:
+   - `node`: A `find-index` or `find-first` AST node.
 
-  Returns:
-  Source text for the `any?` rewrite."
+   Returns:
+   Source text for the `any?` rewrite."
   [{:keys [children]}]
   (str "(any? " (forms/form-string (nth children 1)) " "
        (forms/form-string (nth children 2)) ")"))
@@ -50,13 +50,13 @@
 (defun check
   "Report search calls used only as presence checks.
 
-  Args:
-  - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
-  - `node`: Current `roo.ast` node map.
-  - `_options`: Ignored effective rule options map, or `nil`.
+   Args:
+   - `parent`: Parent `roo.ast` node map, or `nil` for a root node.
+   - `node`: Current `roo.ast` node map.
+   - `_options`: Ignored effective rule options map, or `nil`.
 
-  Returns:
-  A diagnostic map when `node` should use `any?`, otherwise `nil`."
+   Returns:
+   A diagnostic map when `node` should use `any?`, otherwise `nil`."
   [parent node _options]
   (when (and (presence-check? parent)
              (or (find-index-form? node)
