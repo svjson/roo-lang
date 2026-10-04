@@ -22,17 +22,16 @@
 
    Returns:
    A numeric weight. `:weight :inherit` resolves the step estimate."
-  [work entry step]
-  (let [weight (:weight step)]
-    (cond
-      (nil? weight) 1
-      (= :inherit weight) (estimate/value step
-                                          {:work work
-                                           :data (:data work)
-                                           :entry entry
-                                           :entry-data (:data entry)
-                                           :step step})
-      :default weight)))
+  [work entry {:keys [weight] :as step}]
+  (case weight
+    nil 1
+    :inherit (estimate/value step
+                             {:work work
+                              :data (:data work)
+                              :entry entry
+                              :entry-data (:data entry)
+                              :step step})
+    :default weight))
 
 (defun instance [work entry instance-scope]
   (let [key (get entry :step (get entry :id entry))
@@ -46,12 +45,17 @@
             :complete? false})))
 
 (defun total-weight [work entries]
-  (let [sum 0]
-    (for [entry (or entries [])]
-      (let [config (get (:steps work)
-                        (get entry :step (get entry :id entry)))]
-        (set! [sum] (+ sum (step-weight work entry config)))))
-    (if (> sum 0) sum 1)))
+  (let [total (reduce entries
+                    0
+                    (fn [sum entry]
+                      (let [config (get (:steps work)
+                                        (or (:step entry)
+                                            (:id entry)
+                                            entry))]
+                        (+ sum (step-weight work entry config)))))]
+    (if (> total 0)
+      total
+      1)))
 
 (defun allocate-instances
   "Allocate queued step instances across a parent progress scope.
@@ -64,28 +68,27 @@
    Returns:
    A vector of step instances with concrete progress scopes."
   [work entries parent-scope]
-  (let [entries (or entries [])
-        entry-count (count entries)
-        total (total-weight work entries)
-        cursor (:start parent-scope)
-        width (scope/size parent-scope)
-        index 0
-        result []]
-    (for [entry entries]
-      (let [config (get (:steps work)
-                        (get entry :step (get entry :id entry)))
-            fraction (/ (step-weight work entry config) total)
-            next-cursor (if (= (inc index) entry-count)
-                          (:end parent-scope)
-                          (+ cursor (* width fraction)))
-            child-scope (scope/make
-                         (get entry :id (get entry :step entry))
-                         cursor
-                         next-cursor)]
-        (append! result (instance work entry child-scope))
-        (set! [cursor] next-cursor)
-        (set! [index] (inc index))))
-    result))
+  (let [total (total-weight work entries)
+        width (scope/size parent-scope)]
+    (-> entries
+        (reduce {:cursor (:start parent-scope)
+                 :index 0
+                 :result []}
+                (fn [{:keys [cursor index result]} entry]
+                  (let [config (get (:steps work)
+                                    (get entry :step (get entry :id entry)))
+                        fraction (/ (step-weight work entry config) total)
+                        next-cursor (if (= (inc index) (count entries))
+                                      (:end parent-scope)
+                                      (+ cursor (* width fraction)))]
+                    {:cursor next-cursor
+                     :index (inc index)
+                     :result (append result (instance work
+                                                      entry
+                                                      (scope/make (get entry :id (get entry :step entry))
+                                                                  cursor
+                                                                  next-cursor)))})))
+        :result)))
 
 (defun append-after-current [work step entries]
   (let [start (max (:highest-progress work)
@@ -93,14 +96,13 @@
                      0
                      (-> work :completed last :scope :end))
                    (-> step :scope :end))
-        end (:progress-max work)
-        parent-scope (scope/make :footsteps.scope/appended start end)
-        remaining (concat entries
-                          (map (:queue work)
-                               (fn [instance]
-                                 {:step (:step instance)
-                                  :id (:id instance)
-                                  :data (:entry-data instance)})))
+        parent-scope (scope/make :footsteps.scope/appended
+                                 start
+                                 (:progress-max work))
+        remaining (concat entries (for [instance (:queue work)]
+                                    {:step (:step instance)
+                                     :id (:id instance)
+                                     :data (:entry-data instance)}))
         queue (allocate-instances work remaining parent-scope)]
     (assoc work :queue queue)))
 
@@ -113,9 +115,8 @@
         hidden-scope (scope/make :footsteps.scope/hidden
                                  (-> current :scope :start)
                                  (-> current :scope :start))
-        appended (map entries
-                      (fn [entry]
-                        (instance work entry hidden-scope)))]
+        appended (for [entry entries]
+                   (instance work entry hidden-scope))]
     (assoc work :queue (concat appended (:queue work)))))
 
 (defun append-work

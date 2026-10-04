@@ -1,9 +1,6 @@
 (ns footsteps.progress
   (:require [footsteps.scope :as scope]))
 
-(defun clamp [min-value max-value value]
-  (max min-value (min max-value value)))
-
 (defun report
   "Normalize a progress report candidate.
 
@@ -34,8 +31,10 @@
    A number from `0` to `1`."
   [progress-report]
   (let [progress-report (report progress-report)]
-    (clamp 0 1 (/ (or (:progress-value progress-report) 0)
-                  (max 1 (or (:progress-max progress-report) 1))))))
+    (clamp (/ (or (:progress-value progress-report) 0)
+              (max 1 (or (:progress-max progress-report) 1)))
+           0
+           1)))
 
 (defun project
   "Project child progress into a parent progress scope.
@@ -121,9 +120,8 @@
                   (:id instance)
                   (:id work))
      :scope-id (:id progress-scope)
-     :scope-progress-value (if progress-scope
-                             (- progress-value (:start progress-scope))
-                             progress-value)
+     :scope-progress-value (cond-> progress-value
+                             progress-scope (- (:start progress-scope)))
      :scope-progress-max (if progress-scope
                            (scope/size progress-scope)
                            (:progress-max work))}))

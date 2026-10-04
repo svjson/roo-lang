@@ -58,20 +58,19 @@
          :progress (progress/value child-work)))
 
 (defun completed-if-drained [work]
-  (if (and (nil? (:current work))
-           (empty? (:queue work)))
-    (assoc work
-           :status :footsteps.status/complete
+  (cond-> work
+    (and (nil? (:current work))
+         (empty? (:queue work)))
+    (assoc :status :footsteps.status/complete
            :result (:data work)
-           :highest-progress (:progress-max work))
-    work))
+           :highest-progress (:progress-max work))))
 
 (defun finish-current [work step result]
   (let [next-work (assoc work
                          :data (or (:data result) (:data work))
                          :current nil
-                         :completed (concat (:completed work)
-                                            [(assoc step :complete? true)])
+                         :completed (append (:completed work)
+                                            (assoc step :complete? true))
                          :highest-progress
                          (max (or (:highest-progress work) 0)
                               (-> step :scope :end)))]
