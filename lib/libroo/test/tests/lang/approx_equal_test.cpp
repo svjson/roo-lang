@@ -14,7 +14,7 @@ TEST_F(ApproxEqualsFunction, floating_point_tolerance)
   EXPECT_EQ(*runtime.eval("(= 0 0.000000000001)"), *Roo::Constant::BOOL_FALSE);
 }
 
-TEST_F(ApproxEqualsFunction, nested_transform_scales)
+TEST_F(ApproxEqualsFunction, nested_collections)
 {
   EXPECT_EQ(*runtime.eval(R"(
     (~= [[2.5 2.5] [2.5 2.5] [2.5 2.5] [2.5 2.5]]
@@ -30,6 +30,26 @@ TEST_F(ApproxEqualsFunction, nested_transform_scales)
   EXPECT_EQ(*runtime.eval("(~= '(2.5 0) '(2.499999989723337 0.000000000001))"),
             *Roo::Constant::BOOL_TRUE);
   EXPECT_EQ(*runtime.eval("(~= [[2.5 2.5]] [[2.499999989723337 3]])"),
+            *Roo::Constant::BOOL_FALSE);
+}
+
+TEST_F(ApproxEqualsFunction, accumulated_rounding)
+{
+  EXPECT_EQ(*runtime.eval(R"(
+    (let [a 20.5
+          b (/ 10 3.0)]
+      (~= 50 (* (- a (- a b)) 15)))
+  )"),
+            *Roo::Constant::BOOL_TRUE);
+  EXPECT_EQ(*runtime.eval(R"(
+    (~= {:samples [[50 50]]}
+        {:samples [[50.00000762939453125 49.999996185302734375]]})
+  )"),
+            *Roo::Constant::BOOL_TRUE);
+  EXPECT_EQ(*runtime.eval(R"(
+    (~= {:samples [[50 50]]}
+        {:samples [[50.0001 49.999996185302734375]]})
+  )"),
             *Roo::Constant::BOOL_FALSE);
 }
 

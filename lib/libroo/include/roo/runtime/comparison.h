@@ -9,10 +9,12 @@ namespace Roo
   /**
    * @brief Compare values recursively with floating-point tolerance.
    *
-   * Floating-point comparisons allow a difference of sqrt(double epsilon)
-   * times max(1, abs(left), abs(right)). If either operand stores a float,
-   * the tolerance is at least float epsilon times max(abs(left), abs(right))
-   * to account for its rounding precision. Two integral numbers compare exactly.
+   * Floating-point comparisons use double arithmetic with a relative tolerance
+   * of four float epsilons and an absolute floor of sqrt(double epsilon).
+   * The allowed difference is max(absolute tolerance, relative tolerance times
+   * max(abs(left), abs(right))), independent of floating storage kind. The
+   * relative margin accommodates accumulated rounding at float precision.
+   * Two integral numbers compare exactly.
    * NaN never compares equal; infinities compare equal only to themselves.
    *
    * Lists, vectors, and maps retain their types, sizes, and element order.

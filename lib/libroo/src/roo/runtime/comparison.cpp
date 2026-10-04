@@ -33,13 +33,10 @@ namespace Roo
       if (!std::isfinite(x) || !std::isfinite(y)) return false;
 
       const double magnitude = std::max(std::abs(x), std::abs(y));
-      double tolerance =
-        std::sqrt(std::numeric_limits<double>::epsilon()) * std::max(1.0, magnitude);
-      if (a.num_type == Value::NumberType::FLOAT || b.num_type == Value::NumberType::FLOAT)
-      {
-        // Widening a float to double retains its original rounding error.
-        tolerance = std::max(tolerance, std::numeric_limits<float>::epsilon() * magnitude);
-      }
+      // Allow accumulated rounding at float precision, regardless of storage kind.
+      constexpr double relative_tolerance = 4.0 * std::numeric_limits<float>::epsilon();
+      const double absolute_tolerance = std::sqrt(std::numeric_limits<double>::epsilon());
+      const double tolerance = std::max(absolute_tolerance, relative_tolerance * magnitude);
       return std::abs(x - y) <= tolerance;
     }
     case Value::Type::MAP:

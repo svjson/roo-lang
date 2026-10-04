@@ -56,13 +56,51 @@ TEST(Comparison, mixed_precision_rounding)
   EXPECT_TRUE(approx_equal(*Value::number(2.4f), *Value::number(2.4000000000000004)));
 }
 
-TEST(Comparison, float_tolerance_rejects_distinct_numbers)
+TEST(Comparison, tolerance_is_independent_of_floating_storage)
+{
+  for (float rounded : {50.00000762939453125f, 49.999996185302734375f})
+  {
+    for (const auto& a :
+         {Value::number(50), Value::number(50LL), Value::number(50.0f), Value::number(50.0)})
+    {
+      for (const auto& b :
+           {Value::number(rounded), Value::number(static_cast<double>(rounded))})
+      {
+        EXPECT_TRUE(approx_equal(*a, *b));
+        EXPECT_TRUE(approx_equal(*b, *a));
+        EXPECT_FALSE(*a == *b);
+      }
+    }
+  }
+}
+
+TEST(Comparison, relative_tolerance_boundary)
+{
+  const double inside = 1.0 - 4.0 * std::numeric_limits<float>::epsilon();
+  for (double sign : {1.0, -1.0})
+  {
+    for (const auto& a : {Value::number(static_cast<float>(sign)), Value::number(sign)})
+    {
+      for (const auto& b :
+           {Value::number(static_cast<float>(sign * inside)), Value::number(sign * inside)})
+      {
+        EXPECT_TRUE(approx_equal(*a, *b));
+        EXPECT_TRUE(approx_equal(*b, *a));
+      }
+      const auto outside = Value::number(sign * std::nextafter(inside, 0.0));
+      EXPECT_FALSE(approx_equal(*a, *outside));
+      EXPECT_FALSE(approx_equal(*outside, *a));
+    }
+  }
+}
+
+TEST(Comparison, rejects_larger_float_differences)
 {
   for (float number : {1.0f, 2.4f, 18.4f, 1e20f, -1.0f, -2.4f, -1e20f})
   {
     SCOPED_TRACE(number);
     float distinct = number;
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 16; ++i)
     {
       distinct = std::nextafter(distinct, std::numeric_limits<float>::infinity());
     }
@@ -100,8 +138,8 @@ TEST(Comparison, tolerance_scales_with_magnitude)
   {
     SCOPED_TRACE(magnitude);
     const auto a = Value::number(magnitude);
-    const auto near = Value::number(magnitude * (1.0 + 1e-8));
-    const auto far = Value::number(magnitude * (1.0 + 1e-7));
+    const auto near = Value::number(magnitude * (1.0 + 2e-7));
+    const auto far = Value::number(magnitude * (1.0 + 1e-6));
     EXPECT_TRUE(approx_equal(*a, *near));
     EXPECT_TRUE(approx_equal(*near, *a));
     EXPECT_FALSE(approx_equal(*a, *far));

@@ -28,12 +28,12 @@ namespace Roo
   /**
    * @brief Compare two values, allowing small floating-point differences.
    *
-   * Numeric comparisons allow small rounding differences, accounting for the
-   * precision of the numbers involved. The relative tolerance is approximately
-   * 0.0000000149, or 0.000000119 when either number has single precision, scaled
-   * by the larger magnitude. An absolute tolerance of approximately 0.0000000149
-   * applies near zero. Two integers compare exactly. NaN does not compare equal,
-   * and infinities match only infinities of the same sign.
+   * Comparisons involving floating-point numbers allow small accumulated
+   * rounding differences. The relative tolerance is approximately 0.000000477,
+   * scaled by the larger magnitude, with a minimum absolute tolerance of
+   * approximately 0.0000000149 near zero. This tolerance is the same regardless
+   * of how the numbers are stored. Two integers compare exactly. NaN does not
+   * compare equal, and infinities match only infinities of the same sign.
    *
    * Lists, vectors, and maps are compared recursively, preserving the type,
    * size, and ordering rules of `=`. Map keys still use `=`. Other values,
