@@ -116,22 +116,8 @@
    Returns:
    A sequence of normalized row vectors."
   [rows column-count]
-  (map rows
-       (fn [row]
-         (normalized-row row column-count))))
-
-(defun initial-widths
-  "Return minimum table column widths for HEADERS.
-
-   Args:
-   - `headers`: Rendered header cell strings.
-
-   Returns:
-   Widths with a minimum of three characters for Markdown separators."
-  [headers]
-  (map headers
-       (fn [header]
-         (max 3 (count header)))))
+  (for [row rows]
+    (normalized-row row column-count)))
 
 (defun widen-column
   "Return WIDTHS with one column widened to fit CELL.
@@ -172,10 +158,10 @@
    Returns:
    Width vector for aligned Markdown table rendering."
   [headers rows]
-  (let [widths (initial-widths headers)]
-    (doseq [row rows]
-      (set! [widths] (widen-row widths row)))
-    widths))
+  (reduce rows
+          (for [h headers] (max 3 (count h)))
+          (fn [widths row]
+            (widen-row widths row))))
 
 (defun padded-cells
   "Pad CELLS to WIDTHS.
@@ -210,19 +196,6 @@
   [cells widths]
   (str "| " (apply join (concat [" | "] (padded-cells cells widths))) " |"))
 
-(defun separator-cells
-  "Return Markdown separator cells for WIDTHS.
-
-   Args:
-   - `widths`: Column widths.
-
-   Returns:
-   A sequence of `-` strings."
-  [widths]
-  (map widths
-       (fn [width]
-         (apply str (repeat width "-")))))
-
 (defun render-table
   "Render a Markdown table block.
 
@@ -233,10 +206,11 @@
    Markdown table text without a trailing newline."
   [block]
   (let [headers (map (:headers block) escaped-table-cell)
-        rows (normalized-rows (:rows block) (count headers))
+        rows (for [row (:rows block)] (normalized-row row (count headers)))
         widths (table-widths headers rows)
         lines [(render-table-row headers widths)
-               (render-table-row (separator-cells widths) widths)]]
+               (render-table-row (for [w widths] (apply str (repeat w "-")))
+                                 widths)]]
     (doseq [row rows]
       (append! lines (render-table-row row widths)))
     (apply join (concat ["\n"] lines))))
