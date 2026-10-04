@@ -1,4 +1,5 @@
-(ns proof.fixture.scoped)
+(ns proof.fixture.scoped
+  (:require [proof.fixture.dependency :as dependency]))
 
 (defun validate!
   "Validate options for a scoped fixture.
@@ -11,8 +12,8 @@
    Returns:
    The validated options map."
   [opts]
-  (for [key [:storage :path :paths :version :refresh?]]
-    (when (contains? opts key)
+  (doseq [key [:storage :path :paths :version :refresh?]]
+    (when (contains-key? opts key)
       (raise :proof/fixture (str "Scoped fixtures do not support " key "."))))
   opts)
 
@@ -20,16 +21,45 @@
   "Produce a scoped fixture for one execution.
 
    Evaluate the lazy declaration body once. If it returns a function, invoke
-   that function with configuration; otherwise use its result directly.
+   that function with configuration followed by prepared dependencies; otherwise
+   use its result directly.
 
    Args:
    - `generate`: Zero-argument declaration body.
    - `config`: Test-local configuration, or nil.
+   - `dependencies`: Optional prepared fixtures in producer parameter order.
 
    Returns:
    The produced fixture."
-  [generate config]
+  [generate config & dependencies]
   (let [produced (generate)]
-    (if (fn? produced)
-      (produced config)
-      produced)))
+    (cond-> produced
+      (fn? produced) (apply (concat [config] (or dependencies []))))))
+
+(defun declare
+  "Interpret a scoped fixture declaration and its producer dependencies.
+
+   Args:
+   - `name`: Fixture name.
+   - `generate`: Zero-argument lazy declaration body.
+   - `opts`: Scoped producer metadata, dependency defaults, and test hooks.
+
+   Returns:
+   A provider descriptor with normalized planning metadata and executable binding."
+  [name generate opts]
+  (validate! opts)
+  (when (and (contains-key? opts :dependencies)
+             (not (vector? (:dependencies opts))))
+    (raise :proof/fixture "Fixture dependencies require a vector of bindings."))
+  (let [dependencies (map (:dependencies opts) dependency/request)
+        config (:fixture opts)]
+    (when (contains-key? opts :fixture)
+      (unless (map? config)
+        (raise :proof/fixture "Fixture dependency configuration requires a map."))
+      (doseq [binding (keys config)]
+        (unless (symbol? binding)
+          (raise :proof/fixture (str "Invalid fixture configuration binding: " binding)))))
+    {:dependencies dependencies
+     :config (or config {})
+     :binding {:hooks (:test opts)
+               :produce (fn [config dependencies] (produce generate config dependencies))}}))

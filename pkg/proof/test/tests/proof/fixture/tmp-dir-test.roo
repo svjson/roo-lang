@@ -28,7 +28,7 @@
       (append! paths first)
       (append! paths second)
       (is (not= first second))
-      (for [path paths]
+      (doseq [path paths]
         (is (io/directory? (io/join-path (io/tmp-dir!) (io/basename path))))
         (io/spit! (io/join-path path "nested/data") "contents")))
     (is (= [false false] (map paths io/exists?)))))
@@ -127,7 +127,7 @@
     (io/spit! file "preserved")
     (io/symlink! file link)
     (io/symlink! (io/join-path tmp-dir "missing") dangling)
-    (for [path [file link dangling]]
+    (doseq [path [file link dangling]]
       (is (guard
             (([error] true))
             (tmp/create! path)
@@ -146,9 +146,9 @@
     (is (not (io/exists? parent)))))
 
 (deftest create!/rejects-unsafe-paths-and-invalid-configuration
-  (for [path ["" " " "/" (io/tmp-dir!) "." ".."
-              (str (io/tmp-dir!) "/..") "parent/../child"
-              "parent/./child" "child/" false []]]
+  (doseq [path ["" " " "/" (io/tmp-dir!) "." ".."
+                (str (io/tmp-dir!) "/..") "parent/../child"
+                "parent/./child" "child/" false []]]
     (is (= :proof/tmp-dir
            (guard
              (([error] (:type error)))

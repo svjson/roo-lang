@@ -16,7 +16,7 @@ namespace Roo::Proof
     /*!
      * @brief Declare a named fixture provider.
      *
-     * The body becomes a zero-argument generator registered with evaluated options.
+     * An inline scoped producer declares dependencies after its configuration parameter.
      * The public `proof.fixture/deffixture` binding re-exports this form.
      *
      * @code

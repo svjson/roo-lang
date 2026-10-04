@@ -63,7 +63,7 @@
         first-path (head (:paths result))
         second-path (get (:paths result) 1)]
     (is (= [:pass :fail :error] (map (:runs result) :status)))
-    (for [run (:runs result)]
+    (doseq [run (:runs result)]
       (is (= {:after nil
               :events [[:before first-path second-path true true]
                        [:body first-path second-path]
@@ -73,17 +73,165 @@
 
 (deftest deftest/rejects-provider-configuration-for-aliased-fixtures
   [alias-worker]
-  (let [error (guard
-                (([error] error))
-                (let [execution (roo.worker/execute-let! (:id alias-worker) []
-                                  (ns scenario.proof.invalid-fixture-worker
-                                    (:require proof.core
-                                              proof.fixture))
-                                  (deftest aliases/invalid
-                                    {:fixture {tmp-dir "unused"}}
-                                    [[first tmp-dir]
-                                     [second tmp-dir]]
-                                    nil))]
-                  ((:collect! alias-worker) execution)))]
-    (is (some? error))
-    (is (string/starts-with? (:message error) "Unknown fixture configuration binding: tmp-dir"))))
+  (let [execution (roo.worker/execute-let! (:id alias-worker) []
+                    (ns scenario.proof.invalid-fixture-worker
+                      (:require proof.core
+                                proof.fixture))
+                    (clear!)
+                    (deftest aliases/invalid
+                      {:fixture {tmp-dir "unused"}}
+                      [[first tmp-dir]
+                       [second tmp-dir]]
+                      nil)
+                    (run-test (head tests)))
+        result ((:collect! alias-worker) execution)]
+    (is (= :error (:status result)))
+    (is (string/starts-with? (:message result) "Unknown fixture configuration binding: tmp-dir"))))
+
+
+
+;; Fixture dependencies through test execution
+
+(deftest deftest/injects-repeated-dependencies-with-one-lifecycle
+  [alias-worker]
+  (let [execution (roo.worker/execute-let! (:id alias-worker) []
+                    (ns scenario.proof.repeated-dependency-worker
+                      (:require proof.core
+                                proof.fixture))
+                    (clear!)
+                    (def events [])
+                    (deffixture state
+                      {:kind :scoped
+                       :test {:before (fn [value config] (append! events :before))
+                              :after (fn [value config]
+                                       (append! events [:after (deep-copy value)]))}}
+                      (append! events :produce)
+                      [:initial])
+                    (deffixture repeated
+                      {:kind :scoped}
+                      (fn [config state state [state state]]
+                        (append! state :consumer)
+                        state))
+                    (deffixture other
+                      {:kind :scoped}
+                      (append! events :unexpected)
+                      [])
+                    (deffixture conflicting
+                      {:kind :scoped}
+                      (fn [config [shared state] [shared other]] shared))
+                    (deftest repeated/uses-one-instance
+                      [repeated state]
+                      (is (= [:initial :consumer] state))
+                      (append! repeated :test)
+                      (is (= [:initial :consumer :test] state)))
+                    (deftest repeated/rejects-conflicting-providers
+                      [conflicting]
+                      (append! events :unexpected-body))
+                    {:results (for [test tests] (run-test test))
+                     :events events})
+        result ((:collect! alias-worker) execution)]
+    (is (= {:status :pass}
+           (select-keys (head (:results result)) [:status :message])))
+    (is (= :error (:status (get (:results result) 1))))
+    (is (string/starts-with? (:message (get (:results result) 1))
+                            "Conflicting fixture providers for binding: shared"))
+    (is (= [:produce :before [:after [:initial :consumer :test]]]
+           (:events result)))))
+
+(deftest deftest/shares-a-diamond-and-reuses-only-the-cached-seed
+  [alias-worker]
+  (let [execution (roo.worker/execute-let! (:id alias-worker) []
+                    (ns scenario.proof.dependency-worker
+                      (:require proof.core
+                                proof.fixture))
+                    (clear!)
+                    (proof.fixture/clear!)
+                    (def events [])
+                    (deffixture seed
+                      {}
+                      (append! events :seed)
+                      {:initial 1})
+                    (deffixture state
+                      {:kind :scoped
+                       :test {:after (fn [value config]
+                                        (append! events [:state-after (deep-copy value)]))}}
+                      (fn [config seed]
+                        (append! events :state)
+                        [(or config (:initial seed))]))
+                    (deffixture left
+                      {:kind :scoped
+                       :fixture {state 7}
+                       :test {:after (fn [value config] (append! events :left-after))}}
+                      (fn [config state]
+                        (append! events :left)
+                        {:state state}))
+                    (deffixture right
+                      {:kind :scoped
+                       :test {:after (fn [value config] (append! events :right-after))}}
+                      (fn [config state]
+                        (append! events :right)
+                        {:state state}))
+                    (deffixture combined
+                      {:kind :scoped
+                       :test {:after (fn [value config] (append! events :combined-after))}}
+                      (fn [config left right]
+                        (append! events :combined)
+                        {:left left
+                         :right right}))
+                    (deftest diamond/defaults
+                      [combined state]
+                      (is (= [7] state))
+                      (append! state :changed)
+                      (is (= [7 :changed] (:state (:left combined))))
+                      (is (= [7 :changed] (:state (:right combined)))))
+                    (deftest diamond/configured
+                      {:fixture {state 42}}
+                      [combined]
+                      (is (= [42] (:state (:left combined))))
+                      (append! (:state (:right combined)) :changed)
+                      (is (= [42 :changed] (:state (:left combined))))
+                      (is false))
+                    {:statuses (for [test tests] (:status (run-test test)))
+                     :events events})
+        result ((:collect! alias-worker) execution)]
+    (is (= {:statuses [:pass :fail]
+            :events [:seed :state :left :right :combined
+                     :combined-after :right-after :left-after [:state-after [7 :changed]]
+                     :state :left :right :combined
+                     :combined-after :right-after :left-after [:state-after [42 :changed]]]}
+           result))))
+
+(deftest deftest/configures-and-cleans-up-aliased-directory-dependencies
+  [alias-worker]
+  (let [execution (roo.worker/execute-let! (:id alias-worker) []
+                    (ns scenario.proof.directory-dependency-worker
+                      (:require proof.core
+                                proof.fixture
+                                [roo.io :as io]))
+                    (clear!)
+                    (def observed [])
+                    (deffixture pair
+                      {:kind :scoped
+                       :test {:after (fn [value config]
+                                        (append! observed (map value io/directory?)))}}
+                      (fn [config [first tmp-dir] [second tmp-dir]]
+                        [first second]))
+                    (using-fixtures [[root tmp-dir]]
+                      (def first-path (io/join-path root "first"))
+                      (def second-path (io/join-path root "second"))
+                      (deftest dependencies/directories
+                        {:fixture {first first-path
+                                   second second-path}}
+                        [pair [first tmp-dir]]
+                        (is (= [first-path second-path] pair))
+                        (is (= first (head pair)))
+                        (is (not= (head pair) (get pair 1)))
+                        (raise :example/body "Body failed."))
+                      (let [result (run-test (head tests))]
+                        {:status (:status result)
+                         :observed observed
+                         :remaining [(io/exists? first-path) (io/exists? second-path)]})))]
+    (is (= {:status :error
+            :observed [[true true]]
+            :remaining [false false]}
+           (:body-result ((:collect! alias-worker) execution))))))

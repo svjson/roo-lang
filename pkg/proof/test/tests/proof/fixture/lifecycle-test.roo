@@ -11,8 +11,7 @@
   (let [events []
         config {:directory "custom"}
         result (lifecycle/run 'directory
-                              {:kind :scoped
-                               :test {:before (fn [value config]
+                              {:hooks {:before (fn [value config]
                                                 (append! value :prepared)
                                                 (append! events [:before config]))
                                       :after (fn [value config]
@@ -30,31 +29,10 @@
             [:after [:prepared :used] config]]
            events))))
 
-(deftest run/isolates-nested-cached-data-for-test-hooks
-  (let [cached {:account {:roles [:reader]}
-                :describe (fn [] :account)}
-        opts {:test {:before (fn [value config]
-                               (append! (:roles (:account value)) config))
-                     :after (fn [value config]
-                              (dissoc! value :describe))}}
-        results (for [config [:admin :editor]]
-                  (lifecycle/run 'account opts (fn [] cached) config
-                                 (fn [value]
-                                   {:roles (deep-copy (:roles (:account value)))
-                                    :description ((:describe value))})))]
-    (is (= [{:roles [:reader :admin]
-             :description :account}
-            {:roles [:reader :editor]
-             :description :account}]
-           (for [result results] (:body-result result))))
-    (is (= [:reader] (:roles (:account cached))))
-    (is (= :account ((:describe cached))))))
-
 (deftest run/skips-body-and-cleans-up-after-preparation-error
   (let [events []
         result (lifecycle/run 'directory
-                              {:kind :scoped
-                               :test {:before (fn [value config]
+                              {:hooks {:before (fn [value config]
                                                 (append! events [:before value])
                                                 (raise :example/setup "Cannot prepare"))
                                       :after (fn [value config]
@@ -71,8 +49,7 @@
         error (guard
                 (([error] error))
                 (lifecycle/run 'directory
-                               {:kind :scoped
-                                :test {:before (fn [value config] (append! events :before))
+                               {:hooks {:before (fn [value config] (append! events :before))
                                        :after (fn [value config] (append! events :after))}}
                                (fn [] (raise :example/production "No directory")) nil
                                (fn [value] (append! events :body))))]
@@ -83,13 +60,12 @@
 (deftest run/unwinds-earlier-fixtures-when-later-production-fails
   (let [events []
         result (lifecycle/run 'outer
-                              {:kind :scoped
-                               :test {:after (fn [value config]
+                              {:hooks {:after (fn [value config]
                                                (append! events :outer-after)
                                                (raise :example/cleanup "Outer cleanup"))}}
                               (fn [] :outer) nil
                               (fn [value]
-                                (lifecycle/run 'inner {:kind :scoped}
+                                (lifecycle/run 'inner {}
                                                (fn [] (raise :example/production "Inner preparation")) nil
                                                (fn [value] (append! events :body)))))]
     (is (= :error (:status (:body-result result))))
@@ -99,3 +75,86 @@
              :binding 'outer}]
            (for [error (get-in result [:after :errors])]
              (select-keys error [:source :binding]))))))
+
+
+
+;; proof.fixture.lifecycle/run-scope
+
+(deftest run-scope/releases-consumers-before-dependencies
+  (let [events []
+        hooks {:before (fn [value config] (append! events [:before (:name value) config]))
+               :after (fn [value config] (append! events [:after (:name value) config]))}
+        registry (reduce ['state 'left 'right 'combined] {}
+                         (fn [registry name]
+                           (assoc registry name
+                                  {:bind (fn [opts]
+                                           {:hooks hooks
+                                            :produce (fn [config dependencies]
+                                                       (append! events [:produce name])
+                                                       (if (= name 'state)
+                                                         {:name name
+                                                          :items [config]}
+                                                         {:name name
+                                                          :dependencies dependencies}))})})))
+        requests [{:binding 'state
+                   :name 'state}
+                  {:binding 'left
+                   :name 'left
+                   :dependencies ['state]}
+                  {:binding 'right
+                   :name 'right
+                   :dependencies ['state]}
+                  {:binding 'combined
+                   :name 'combined
+                   :dependencies ['left 'right]}]
+        result (lifecycle/run-scope registry requests {'state 7}
+                                   (fn [values]
+                                     (append! events :body)
+                                     (append! (:items (get values 'state)) :changed)
+                                     (for [side (:dependencies (get values 'combined))]
+                                       (deep-copy (:items (head (:dependencies side)))))))]
+    (is (= [[7 :changed] [7 :changed]] (:body-result result)))
+    (is (= [[:produce 'state] [:before 'state 7]
+            [:produce 'left] [:before 'left nil]
+            [:produce 'right] [:before 'right nil]
+            [:produce 'combined] [:before 'combined nil]
+            :body
+            [:after 'combined nil] [:after 'right nil]
+            [:after 'left nil] [:after 'state 7]]
+           events))))
+
+(deftest run-scope/unwinds-prepared-dependencies-and-preserves-cleanup-errors
+  (let [events []
+        registry {'first {:bind (fn [opts]
+                                 {:produce (fn [config dependencies] :first)
+                                  :hooks {:after (fn [value config]
+                                                   (append! events :first-after)
+                                                   (raise :example/cleanup "First cleanup"))}})}
+                  'second {:bind (fn [opts]
+                                  {:produce (fn [config dependencies] :second)
+                                   :hooks {:before (fn [value config] (raise :example/setup "Second setup"))
+                                           :after (fn [value config]
+                                                    (append! events :second-after)
+                                                    (raise :example/cleanup "Second cleanup"))}})}}
+        requests [{:binding 'first
+                   :name 'first}
+                  {:binding 'second
+                   :name 'second
+                   :dependencies ['first]}]
+        result (lifecycle/run-scope registry requests {}
+                                   (fn [values] (append! events :body)))]
+    (is (= :error (:status (:body-result result))))
+    (is (= [:second-after :first-after] events))
+    (is (= ['second 'first] (map (get-in result [:after :errors]) :binding)))))
+
+(deftest run-scope/evaluates-options-with-preceding-bindings
+  (let [registry {'resource {:bind (fn [opts]
+                                    {:produce (fn [config dependencies] (get opts :input :ready))})}}
+        requests [{:binding 'first
+                   :name 'resource}
+                  {:binding 'second
+                   :name 'resource
+                   :override (fn [values] {:input (get values 'first)})}]
+        result (lifecycle/run-scope registry requests {}
+                                   (fn [values] [(get values 'first) (get values 'second)]))]
+    (is (= [:ready :ready] (:body-result result)))))

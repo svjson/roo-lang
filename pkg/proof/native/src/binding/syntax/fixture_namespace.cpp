@@ -46,16 +46,17 @@ namespace Roo::Proof
         body.push_back(elements[i]);
       }
 
-      auto arg_vec = std::make_shared<AST::Vector>();
+      auto declaration = rewrite_fixture_declaration(elements[2], body);
+      auto parameters = AST::Vector::make({});
       std::shared_ptr<UserFunction> generate_fn =
         create_function("fixture:" + name->to_string(),
                         *ctx.ctx,
                         ctx.ctx->get_current_namespace(),
-                        *arg_vec,
-                        body);
+                        parameters->as<AST::Vector>(),
+                        declaration.body);
 
       uptr_exec_node_v options;
-      options.push_back(lower_expr(ctx, elements[2]));
+      options.push_back(lower_expr(ctx, declaration.options));
       return std::make_unique<ExecNode>(
         SpecialFormNode(this, {name, Value::executable(generate_fn)}, std::move(options)));
     }

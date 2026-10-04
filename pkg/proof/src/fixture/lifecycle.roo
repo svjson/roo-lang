@@ -23,27 +23,24 @@
 (defun run
   "Run a consuming scope with a fixture's test hooks.
 
-   Value fixtures with test hooks receive a structural copy. Both hooks and
-   the consuming body share that copy. Cleanup is attempted once a value has
-   been produced, including when setup fails.
+   The kind implementation supplies hooks and optional value isolation. Cleanup
+   is attempted once a value has been produced, including when setup fails.
 
    Args:
    - `binding`: Local fixture binding used in diagnostics.
-   - `opts`: Resolved declaration options.
+   - `fixture`: Executable binding supplied by the kind implementation.
    - `generate`: Zero-argument fixture producer.
    - `config`: Test-local configuration, or nil.
    - `body`: Function receiving the prepared fixture.
 
    Returns:
    Proof's lifecycle result envelope with ordered cleanup diagnostics."
-  [binding opts generate config body]
-  (let [hooks (:test opts)
+  [binding fixture generate config body]
+  (let [hooks (:hooks fixture)
         value (prepare binding
                        (fn []
                          (cond-> (generate)
-                           (and (= :value (get opts :kind :value))
-                                (or (:before hooks) (:after hooks)))
-                           deep-copy)))]
+                           (:isolate fixture) ((:isolate fixture)))))]
     (proof/run-test-lifecycle (when-let [before (:before hooks)]
                                (fn []
                                  (prepare binding (fn [] (before value config)))))
@@ -52,3 +49,41 @@
                                (fn [] (after value config)))
                              {:source :fixture
                               :binding binding})))
+
+
+
+;; Fixture scope execution
+
+(defun run-scope
+  "Execute a resolved fixture scope around the consuming body.
+
+   Requests are already ordered and deduplicated by dependency planning. Nested
+   lifecycles retain dependent values through cleanup and release consumers
+   before their dependencies.
+
+   Args:
+   - `registry`: Provider declarations for this execution.
+   - `requests`: Remaining dependency-ordered requests.
+   - `config`: Effective configuration keyed by alias.
+   - `body`: Function consuming the completed alias map.
+   - `values`: Optional already prepared fixtures, used during recursive execution.
+
+   Returns:
+   The fixture lifecycle envelope, or the body result for an empty scope."
+  [registry requests config body & values]
+  (let [values (or values {})]
+    (if (empty? requests)
+      (body values)
+      (let [node (head requests)
+            binding (:binding node)
+            overrides (when-let [override (:override node)] (override values))
+            fixture ((:bind (get registry (:name node))) (merge (:options node) overrides))]
+        (run (get node :label binding) fixture
+             (fn []
+               ((:produce fixture) (get config binding)
+                                   (for [dependency (:dependencies node)]
+                                     (get values dependency))))
+             (get config binding)
+             (fn [value]
+               (run-scope registry (tail requests) config body
+                          (assoc values binding value))))))))

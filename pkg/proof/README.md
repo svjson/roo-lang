@@ -214,6 +214,7 @@ Fixture declaration options:
 
 - `:kind`, either `:value` (the default) or `:scoped`.
 - `:test`, optional `:before` and `:after` functions taking `[value config]`.
+- `:fixture`, configuration defaults for dependencies, keyed by their aliases.
 - `:storage`, either `:cache` or `:persistent`. The default is `:cache`.
 - `:path`, the persistent fixture document path.
 - `:version`, a persistent fixture version. Changing it regenerates the fixture.
@@ -245,8 +246,8 @@ is used directly. Both fixture hooks receive the same produced value and
 configuration. Hook return values are ignored.
 
 Fixture setup precedes the test's own setup; fixture cleanup follows the test's
-own cleanup. Multiple fixtures prepare in declaration order and clean up in
-reverse order. Preparation errors prevent the test from running and report
+own cleanup. Fixtures prepare in binding order, with dependencies prepared before
+their consumers, and clean up in reverse preparation order. Preparation errors prevent the test from running and report
 `ERROR`. Cleanup is still attempted for every produced fixture, including one
 whose setup failed. Cleanup errors are reported without changing the primary
 test outcome.
@@ -257,9 +258,74 @@ local to that test. Function references remain shared.
 
 Test configuration keys name local fixture bindings. When a fixture is aliased,
 that alias names its configuration and bound state throughout setup, the test
-body, and cleanup. Each scoped binding is an independent usage of its provider.
+body, and cleanup. Different aliases create independent scoped instances.
 Configuration expressions evaluate before preparation. The configuration is
 passed to producers and hooks separately from declaration-option overrides.
+
+### Fixture dependencies
+
+A scoped fixture can declare dependencies in an inline producer function. Its
+first parameter receives configuration; the remaining parameters name fixture
+bindings, supplied after those fixtures have been prepared:
+
+```roo
+(deffixture seed
+  {}
+  (expensive-seed))
+
+(deffixture state
+  {:kind :scoped}
+  (fn [config seed] (make-state seed config)))
+
+(deffixture left
+  {:kind :scoped
+   :fixture {state {:initial 7}}}
+  (fn [config state] {:state state}))
+
+(deffixture right
+  {:kind :scoped}
+  (fn [config state] {:state state}))
+
+(deffixture combined
+  {:kind :scoped}
+  (fn [config left right]
+    {:left left
+     :right right}))
+
+(deftest combined/shares-state
+  {:fixture {state {:initial 42}}}
+  [combined state]
+  (is (= state (:state (:left combined))))
+  (is (= state (:state (:right combined)))))
+```
+
+Here, `state` identifies one instance throughout the test's fixture graph. Both
+branches and the direct test binding receive that same instance. Repeated
+producer parameters also receive that instance in each argument position, with
+one preparation and cleanup for the alias. The next test
+gets fresh scoped instances while `seed` retains its normal cache behavior.
+Cleanup releases `combined`, `right`, `left`, and then `state`.
+
+Dependency bindings support the same `provider`, `[alias provider]`, and
+`[alias provider opts]` forms as test bindings, with symbol aliases. For example,
+`(fn [config [source tmp-dir] [destination tmp-dir]] ...)` acquires two directories.
+The test can configure `source` and `destination` even when it only binds their
+consumer. Dependency aliases are shared across the entire test fixture graph;
+different providers cannot claim the same alias.
+
+Test `:fixture` entries override fixture-declared defaults by alias, replacing
+the complete configuration for that alias. Conflicting defaults require an
+explicit test override. Cycles, unknown providers, and conflicting alias
+declarations report `ERROR` before fixture preparation starts.
+
+Dependency consumers currently require `:kind :scoped`. Cached and persistent
+value fixtures can supply dependencies without acquiring dependencies of their
+own. Dependency declarations come from the final inline `fn` form of a scoped
+fixture body. Existing literal bodies and computed configuration-only functions
+retain their behavior. Hooks continue to receive only `[value config]`.
+Per-binding overrides, including kind overrides, must preserve the dependency
+requests and defaults used to plan the scope. Value fixtures do not interpret
+scoped dependency declarations or their defaults.
 
 ### `tmp-dir`
 

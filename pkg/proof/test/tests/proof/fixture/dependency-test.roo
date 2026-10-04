@@ -1,0 +1,78 @@
+(ns proof.fixture.dependency-test
+  (:require proof.core
+            [proof.fixture.dependency :as dependency]
+            [roo.string :as string]))
+
+
+
+;; proof.fixture.dependency/plan
+
+(deftest plan/shares-diamond-dependencies-by-alias
+  (let [registry {'seed {}
+                  'state {:dependencies [(dependency/request 'seed)]}
+                  'left {:dependencies [(dependency/request 'state)]
+                         :config {'state 7}}
+                  'right {:dependencies [(dependency/request 'state)]
+                          :config {'state 7}}
+                  'combined {:dependencies [(dependency/request 'left) (dependency/request 'right)]}}
+        plan (dependency/plan registry [(dependency/request 'combined)
+                                        (dependency/request 'state)]
+                              {'state 42})]
+    (is (= ['seed 'state 'left 'right 'combined]
+           (map (:requests plan) :binding)))
+    (is (= {'state 42} (:config plan)))))
+
+(deftest plan/keeps-different-aliases-independent
+  (let [registry {'resource {}
+                  'pair {:dependencies [(dependency/request ['first 'resource]) (dependency/request ['second 'resource])]
+                         :config {'first :one
+                                  'second :two}}}
+        plan (dependency/plan registry [(dependency/request 'pair)] {})]
+    (is (= ['first 'second 'pair] (map (:requests plan) :binding)))
+    (is (= {'first :one
+            'second :two}
+           (:config plan)))))
+
+(deftest plan/rejects-conflicting-providers-and-defaults
+  (doseq [[registry message] [[{'one {}
+                               'two {}
+                               'left {:dependencies [(dependency/request ['shared 'one])]}
+                               'right {:dependencies [(dependency/request ['shared 'two])]}}
+                              "Conflicting fixture providers for binding: shared"]
+                             [{'one {}
+                               'left {:dependencies [(dependency/request ['shared 'one])]
+                                      :config {'shared :left}}
+                               'right {:dependencies [(dependency/request ['shared 'one])]
+                                       :config {'shared :right}}}
+                              "Conflicting fixture configuration for binding: shared"]]]
+    (let [error (guard
+                  (([error] error))
+                  (dependency/plan registry [(dependency/request 'left)
+                                             (dependency/request 'right)] {}))]
+      (is (= :proof/fixture (:type error)))
+      (is (string/starts-with? (:message error) message)))))
+
+(deftest plan/test-configuration-resolves-conflicting-defaults
+  (let [registry {'shared {}
+                  'left {:dependencies [(dependency/request 'shared)]
+                         :config {'shared :left}}
+                  'right {:dependencies [(dependency/request 'shared)]
+                          :config {'shared :right}}}
+        plan (dependency/plan registry [(dependency/request 'left)
+                                        (dependency/request 'right)] {'shared nil})]
+    (is (= {'shared nil} (:config plan)))))
+
+
+(deftest plan/rejects-invalid-graphs
+  (doseq [[registry config message] [[{'first {:dependencies [(dependency/request 'second)]}
+                                      'second {:dependencies [(dependency/request 'first)]}}
+                                     {} "Fixture dependency cycle:"]
+                                    [{'first {:dependencies [(dependency/request 'missing)]}}
+                                     {} "Unknown fixture: missing"]
+                                    [{'first {}}
+                                     {'missing :config} "Unknown fixture configuration binding: missing"]]]
+    (let [error (guard
+                  (([error] error))
+                  (dependency/plan registry [(dependency/request 'first)] config))]
+      (is (= :proof/fixture (:type error)))
+      (is (string/starts-with? (:message error) message)))))

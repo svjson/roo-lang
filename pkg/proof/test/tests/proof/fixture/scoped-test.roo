@@ -24,6 +24,17 @@
          [(scoped/produce (fn [] nil) :ignored)
           (scoped/produce (fn [] false) :ignored)])))
 
+(deftest produce/passes-dependencies-after-configuration-without-copying
+  (let [shared []
+        result (scoped/produce (fn []
+                                 (fn [config first second]
+                                   (append! first config)
+                                   [first second]))
+                               :configured [shared shared])]
+    (is (= [[:configured] [:configured]] result))
+    (append! shared :changed)
+    (is (= [[:configured :changed] [:configured :changed]] result))))
+
 
 
 ;; proof.fixture.scoped/validate!
@@ -34,3 +45,39 @@
            (guard
              (([error] (:type error)))
              (scoped/validate! (assoc {:kind :scoped} key nil)))))))
+
+
+
+;; proof.fixture.scoped/declare
+
+(deftest declare/normalizes-and-invokes-producer-dependencies
+  (let [calls []
+        declared (scoped/declare 'state
+                                 (fn []
+                                   (append! calls :produced)
+                                   (fn [config first second] [config first second]))
+                                 {:dependencies [['source 'seed] ['source 'seed]]
+                                  :fixture {'source :default}})
+        binding (:binding declared)]
+    (is (= [] calls))
+    (is (= {:dependencies [{:binding 'source
+                            :name 'seed
+                            :options {}}
+                           {:binding 'source
+                            :name 'seed
+                            :options {}}]
+            :config {'source :default}}
+           (select-keys declared [:dependencies :config])))
+    (is (= [:configured :seed :seed] ((:produce binding) :configured [:seed :seed])))
+    (is (= [nil :another :another] ((:produce binding) nil [:another :another])))
+    (is (= [:produced :produced] calls))))
+
+(deftest declare/rejects-malformed-dependencies-and-defaults
+  (doseq [opts [{:dependencies :invalid}
+                {:dependencies [[:alias 'provider]]}
+                {:fixture :invalid}
+                {:fixture {:invalid :config}}]]
+    (let [error (guard
+                  (([error] error))
+                  (scoped/declare 'invalid (fn [] :unused) opts))]
+      (is (= :proof/fixture (:type error))))))

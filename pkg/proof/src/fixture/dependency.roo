@@ -1,0 +1,144 @@
+(ns proof.fixture.dependency)
+
+(defun request
+  "Normalize a declared dependency binding.
+
+   Args:
+   - `spec`: A provider symbol or `[alias provider opts]` binding.
+
+   Returns:
+   A request map with its binding, provider name, and option defaults."
+  [spec]
+  (let [parts (if (symbol? spec) [spec spec] spec)]
+    (unless (and (vector? parts)
+                 (contains? [2 3] (count parts))
+                 (symbol? (head parts))
+                 (symbol? (get parts 1))
+                 (or (nil? (get parts 2)) (map? (get parts 2))))
+      (raise :proof/fixture (str "Invalid fixture dependency: " spec)))
+    {:binding (head parts)
+     :name (get parts 1)
+     :options (or (get parts 2) {})}))
+
+(defun declare!
+  "Add a request to the execution's alias table.
+
+   Repeated aliases must identify the same provider and compatible option
+   defaults. Test binding overrides are evaluated later with their prerequisites.
+
+   Args:
+   - `registry`: Declared providers.
+   - `graph`: Execution-local planning state.
+   - `node`: Normalized fixture request.
+
+   Returns:
+   The request's binding."
+  [registry graph node]
+  (let [binding (:binding node)
+        previous (get (:requests graph) binding)
+        options (or (:options node) {})]
+    (cond
+      (not (contains-key? registry (:name node)))
+      (raise :proof/fixture (str "Unknown fixture: " (:name node)))
+
+      (and previous (not= (:name previous) (:name node)))
+      (raise :proof/fixture (str "Conflicting fixture providers for binding: " binding))
+
+      (any? (keys options)
+            (fn [key]
+              (and (contains-key? (:options previous) key)
+                   (not= (get (:options previous) key) (get options key)))))
+      (raise :proof/fixture (str "Conflicting fixture options for binding: " binding))
+
+      true
+      (do (assoc! (:requests graph) binding
+                  (assoc (merge previous node)
+                         :options (merge (:options previous) options)))
+          binding))))
+
+(defun expand!
+  "Discover the providers and configuration needed by one binding.
+
+   Args:
+   - `registry`: Declared providers.
+   - `graph`: Execution-local planning state.
+   - `binding`: Alias to expand.
+   - `config`: Test configuration keyed by alias.
+
+   Returns:
+   Nil."
+  [registry graph binding config]
+  (unless (contains? (:expanded graph) binding)
+    (append! (:expanded graph) binding)
+    (let [node (get (:requests graph) binding)
+          provider (get registry (:name node))
+          dependencies (:dependencies provider)]
+      (doseq [child dependencies]
+        (declare! registry graph child))
+      (assoc! (:requests graph) binding
+              (assoc (get (:requests graph) binding)
+                     :dependencies (map dependencies :binding)))
+      (doseq [alias (keys (:config provider))]
+        (unless (contains-key? config alias)
+          (let [configured (get (:config provider) alias)]
+            (when (and (contains-key? (:defaults graph) alias)
+                       (not= (get (:defaults graph) alias) configured))
+              (raise :proof/fixture (str "Conflicting fixture configuration for binding: " alias)))
+            (assoc! (:defaults graph) alias configured))))
+      (doseq [child dependencies]
+        (expand! registry graph (:binding child) config))))
+  nil)
+
+(defun order!
+  "Append a binding after its prerequisites, rejecting dependency cycles.
+
+   Args:
+   - `graph`: Execution-local planning state.
+   - `binding`: Alias to visit.
+   - `active`: Aliases on the current traversal path.
+
+   Returns:
+   Nil."
+  [graph binding active]
+  (when (contains? active binding)
+    (raise :proof/fixture (str "Fixture dependency cycle: " (append active binding))))
+  (unless (contains? (:order graph) binding)
+    (let [node (get (:requests graph) binding)
+          active (append active binding)]
+      (doseq [required (:context node)]
+        (order! graph required active))
+      (doseq [dependency (:dependencies node)]
+        (order! graph dependency active))
+      (append! (:order graph) binding)))
+  nil)
+
+(defun plan
+  "Resolve an execution's dependency graph before producing fixtures.
+
+   Test configuration overrides fixture-declared defaults by alias. Conflicting
+   providers, option defaults, configuration defaults, and cycles are errors.
+
+   Args:
+   - `registry`: Declared providers.
+   - `requests`: Root fixture requests in binding order.
+   - `config`: Test configuration keyed by alias.
+
+   Returns:
+   Dependency-ordered requests and their effective configuration."
+  [registry requests config]
+  (let [graph {:requests {}
+               :expanded []
+               :defaults {}
+               :order []}]
+    (doseq [node requests]
+      (declare! registry graph node))
+    (doseq [node requests]
+      (expand! registry graph (:binding node) config))
+    (let [config (merge (:defaults graph) config)]
+      (doseq [binding (keys config)]
+        (unless (contains-key? (:requests graph) binding)
+          (raise :proof/fixture (str "Unknown fixture configuration binding: " binding))))
+      (doseq [node requests]
+        (order! graph (:binding node) []))
+      {:requests (for [binding (:order graph)] (get (:requests graph) binding))
+       :config config})))

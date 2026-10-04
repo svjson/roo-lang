@@ -1,0 +1,61 @@
+(ns proof.fixture.value-test
+  (:require proof.core
+            proof.fixture
+            [proof.fixture.value :as value]
+            [proof.fixture.persistent :as persistent]
+            [roo.io :as io]))
+
+
+
+;; proof.fixture.value/declare
+
+(deftest declare/ignores-scoped-options-and-retains-function-values
+  (let [calls []
+        declared (value/declare 'value-test/function
+                                (fn []
+                                  (append! calls :produced)
+                                  (fn [input] input))
+                                {:dependencies :not-a-vector
+                                 :fixture :not-a-map})
+        binding (:binding declared)
+        first ((:produce binding) :ignored [:ignored])
+        second ((:produce binding) nil nil)]
+    (is (= [] (:dependencies declared)))
+    (is (= {} (:config declared)))
+    (is (= :first (first :first)))
+    (is (= :second (second :second)))
+    (is (= [:produced] calls))))
+
+(deftest declare/isolates-nested-stored-data-only-for-hooks
+  (let [cached {:account {:roles [:reader]}
+                :describe (fn [] :account)}
+        binding (:binding (value/declare 'value-test/isolation (fn [] cached)
+                                         {:test {:before (fn [value config] nil)}}))
+        first ((:isolate binding) ((:produce binding) nil nil))
+        second ((:isolate binding) ((:produce binding) nil nil))]
+    (append! (:roles (:account first)) :admin)
+    (dissoc! first :describe)
+    (is (= [:reader :admin] (:roles (:account first))))
+    (is (= [:reader] (:roles (:account second))))
+    (is (= [:reader] (:roles (:account cached))))
+    (is (= :account ((:describe second))))
+    (is (= :account ((:describe cached))))))
+
+
+
+;; proof.fixture.value/produce
+
+(deftest produce/selects-persistent-storage-and-projection
+  [tmp-dir]
+  (persistent/configure! {:fixture-root tmp-dir})
+  (let [calls []
+        opts {:storage :persistent
+              :path "kind.edn"
+              :paths [[:kept]]}
+        generate (fn []
+                   (append! calls :produced)
+                   {:kept 7 :discarded 9})]
+    (is (= {:kept 7} (value/produce 'value-test/persistent generate opts)))
+    (is (= {:kept 7} (value/produce 'value-test/persistent generate opts)))
+    (is (= [:produced] calls))
+    (is (= {:kept 7} (:value (io/slurp-edn! (io/join-path tmp-dir "kind.edn")))))))

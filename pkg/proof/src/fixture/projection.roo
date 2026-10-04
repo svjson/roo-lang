@@ -1,0 +1,15 @@
+(ns proof.fixture.projection)
+
+(defun apply
+  "Retain selected nested paths from a produced fixture.
+
+   Args:
+   - `value`: Produced fixture data.
+   - `paths`: Nested paths to retain, or nil to retain the complete value.
+
+   Returns:
+   The projected map, or the original value when paths are omitted."
+  [value paths]
+  (if paths
+    (reduce paths {} (fn [result path] (assoc-in result path (get-in value path))))
+    value))

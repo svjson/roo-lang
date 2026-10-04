@@ -1,5 +1,5 @@
 (ns proof.fixture.cache
-  (:require [proof.fixture.value :as value]))
+  (:require [proof.fixture.projection :as projection]))
 
 (def entries
   "In-process fixture values keyed by user-supplied fixture key."
@@ -20,8 +20,8 @@
    only when the key is absent. `opts` may contain `:paths` to retain only stable
    nested paths from the generated value."
   [key generate & opts &rest]
-  (if (contains? entries key)
+  (if (contains-key? entries key)
     (get entries key)
-    (let [generated (value/generated generate opts)]
+    (let [generated (projection/apply (generate) (:paths opts))]
       (set! [entries] (assoc entries key generated))
       generated)))

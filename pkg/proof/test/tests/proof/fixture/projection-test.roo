@@ -1,0 +1,23 @@
+(ns proof.fixture.projection-test
+  (:require proof.core
+            [proof.fixture.projection :as projection]))
+
+
+
+;; proof.fixture.projection/apply
+
+(deftest apply/retains-selected-nested-paths
+  (is (= {:account {:id 7}
+          :enabled false}
+         (projection/apply {:account {:id 7 :noise 42}
+                            :enabled false
+                            :discarded :data}
+                           [[:account :id] [:enabled]]))))
+
+(deftest apply/preserves-unprojected-values
+  (let [value []
+        result (projection/apply value nil)]
+    (append! result :shared)
+    (is (= [:shared] value))
+    (is (nil? (projection/apply nil nil)))
+    (is (= false (projection/apply false nil)))))

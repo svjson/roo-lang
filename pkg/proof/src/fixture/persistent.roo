@@ -1,5 +1,5 @@
 (ns proof.fixture.persistent
-  (:require [proof.fixture.value :as value]
+  (:require [proof.fixture.projection :as projection]
             [roo.io :as io]))
 
 (def fixture-root
@@ -28,7 +28,7 @@
 (defun generated-value!
   "Generates, projects, writes, and returns a persistent fixture value."
   [relative-path generate opts]
-  (let [fixture-value (value/generated generate opts)]
+  (let [fixture-value (projection/apply (generate) (:paths opts))]
     (io/spit-edn! (fixture-path relative-path)
                   {:format fixture-format
                    :fixture/path relative-path

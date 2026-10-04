@@ -1,10 +1,12 @@
 (ns proof.fixture
   (:require proof.syntax.fixture
             [proof.fixture.cache :as cache]
+            [proof.fixture.dependency :as dependency]
+            [proof.fixture.lifecycle :as lifecycle]
             [proof.fixture.persistent :as persistent]
             [proof.fixture.scoped :as scoped]
             [proof.fixture.tmp-dir :as tmp]
-            [proof.fixture.lifecycle :as lifecycle]))
+            [proof.fixture.value :as value]))
 
 (def fixtures
   "Declared fixtures keyed by fixture symbol."
@@ -26,7 +28,11 @@
    The options map is required. `:kind` defaults to `:value`, with `:storage`
    defaulting to `:cache` or explicitly set to `:persistent`. `:kind :scoped`
    evaluates the body per use and invokes a function result with configuration.
-   Optional `:test {:before ... :after ...}` hooks receive `[value config]`."
+   Optional `:test {:before ... :after ...}` hooks receive `[value config]`.
+   An inline scoped producer declares fixture bindings after configuration:
+   `(fn [config seed [directory tmp-dir]] ...)`. `:fixture {alias config}`
+   supplies defaults overridden by test configuration. Matching aliases share
+   one prepared instance throughout the test's fixture graph."
   proof.syntax.fixture/deffixture)
 
 (def using-fixtures
@@ -42,8 +48,9 @@
 
    Each fixture spec may be a fixture symbol, `[binding fixture]`, or
    `[binding fixture opts]`. An optional configuration map precedes the vector;
-   its symbol keys identify local bindings and its values evaluate before
-   fixture preparation. Returns a lifecycle envelope for test execution."
+   its symbol keys identify root or dependency aliases and its values evaluate
+   before fixture preparation. Dependencies prepare before consumers and clean
+   up after them. Returns a lifecycle envelope for test execution."
   proof.syntax.fixture/using-fixtures)
 
 (def using-cache-fixture
@@ -95,73 +102,85 @@
   "Returns the active persistent fixture path for a relative fixture path."
   persistent/fixture-path)
 
+(def implementations
+  "Fixture kind implementations, selected at the declaration boundary."
+  {:value (module 'proof.fixture.value)
+   :scoped (module 'proof.fixture.scoped)})
+
+(defun implementation
+  "Resolve the implementation for a fixture declaration.
+
+   Args:
+   - `opts`: Declaration options with an optional kind, defaulting to value.
+
+   Returns:
+   The selected implementation module."
+  [opts]
+  (or (get implementations (get opts :kind :value))
+      (raise :proof/fixture (str "Unknown fixture kind: " (:kind opts)))))
+
 (defun register-fixture!
-  "Registers a named fixture provider.
+  "Register a fixture through its selected kind implementation.
+
+   Per-use overrides are interpreted by the selected kind and must preserve
+   the dependencies and defaults used to plan the fixture scope.
 
    Args:
    - `name`: Fixture symbol.
    - `generate`: Zero-argument lazy declaration body.
-   - `opts`: Kind, storage, projection, and test-hook options.
+   - `opts`: Declaration options interpreted by the fixture kind.
 
    Returns:
    The fixture symbol."
   [name generate opts]
-  (case (get opts :kind :value)
-    :value nil
-    :scoped (scoped/validate! opts)
-    :default (raise :proof/fixture (str "Unknown fixture kind: " (:kind opts))))
-  (set! [fixtures]
-        (assoc fixtures
-               name
-               (assoc opts
-                      :name name
-                      :generate generate)))
+  (let [kind (implementation opts)
+        declared (@> kind (declare name generate opts))]
+    (assoc! fixtures name
+            {:dependencies (:dependencies declared)
+             :config (:config declared)
+             :bind (fn [overrides]
+                     (let [opts (merge opts overrides)
+                           kind (implementation opts)
+                           resolved (@> kind (declare name generate opts))]
+                       (unless (= (select-keys declared [:dependencies :config])
+                                  (select-keys resolved [:dependencies :config]))
+                         (raise :proof/fixture "Fixture overrides cannot change dependencies or their defaults."))
+                       (:binding resolved)))}))
   name)
 
 (defun fixture-value
-  "Returns the value for a declared fixture.
+  "Produce a fixture through its kind implementation.
 
-   Per-use options override declaration options. Value fixtures use their
-   configured store; scoped fixtures produce a value for each invocation.
+   Per-use options override declaration options. This returns the produced or
+   stored value; isolation for hooks belongs to lifecycle execution.
 
    Args:
    - `name`: Declared fixture symbol.
    - `opts`: Optional declaration-option overrides.
-   - `config`: Optional test-local configuration for a scoped producer.
+   - `config`: Optional test-local configuration.
+   - `dependencies`: Prepared values in producer parameter order.
 
    Returns:
    The produced or stored fixture."
-  [name & opts config]
-  (let [opts (merge (get fixtures name nil) opts)
-        generate (:generate opts)]
-    (when (nil? generate)
-      (raise :proof/fixture (str "Unknown fixture: " name)))
-    (case (get opts :kind :value)
-      :scoped (do
-                (scoped/validate! opts)
-                (scoped/produce generate config))
-      :value (case (get opts :storage :cache)
-               :persistent (persistent/value (or (:path opts) (str name ".edn")) generate opts)
-               :default (cache/value name generate opts))
-      :default (raise :proof/fixture (str "Unknown fixture kind: " (:kind opts))))))
+  [name & opts config dependencies]
+  (if-let [provider (get fixtures name)]
+    (let [binding ((:bind provider) opts)]
+      ((:produce binding) config dependencies))
+    (raise :proof/fixture (str "Unknown fixture: " name))))
 
 (defun run
-  "Execute a body with a declared fixture's lifecycle.
+  "Execute a set of fixture bindings and their shared dependencies.
 
    Args:
-   - `name`: Declared fixture symbol.
-   - `opts`: Declaration-option overrides, or nil.
-   - `config`: Test-local configuration, or nil.
-   - `binding`: Local binding used in diagnostics.
-   - `body`: Function receiving the prepared fixture.
+   - `requests`: Vector of root request maps with binding and provider names.
+   - `config`: Configuration keyed by root or dependency alias.
+   - `body`: Function receiving all prepared fixtures keyed by alias.
 
    Returns:
-   Proof's lifecycle result envelope."
-  [name opts config binding body]
-  (lifecycle/run binding
-                 (merge (get fixtures name nil) opts)
-                 (fn [] (fixture-value name opts config))
-                 config body))
+   Proof's lifecycle envelope, or the body result for an empty scope."
+  [requests config body]
+  (let [scope (dependency/plan fixtures requests config)]
+    (lifecycle/run-scope fixtures (:requests scope) (:config scope) body)))
 
 (deffixture tmp-dir
   {:kind :scoped

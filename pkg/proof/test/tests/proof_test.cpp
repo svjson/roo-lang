@@ -436,7 +436,6 @@ TEST(ProofPackage, deftest_rejects_invalid_fixture_configuration_bindings)
   )");
 
   for (const auto& form : {
-         "(deftest unknown {:fixture {other :config}} [resource] (is true))",
          "(deftest keyword {:fixture {:resource :config}} [resource] (is true))",
          "(deftest duplicate [resource resource] (is true))",
          "(deftest invalid-map {:fixture [:config]} [resource] (is true))",
@@ -444,8 +443,69 @@ TEST(ProofPackage, deftest_rejects_invalid_fixture_configuration_bindings)
   {
     EXPECT_THROW(runtime.eval(form), std::exception) << form;
   }
+  runtime.eval("(deftest unknown {:fixture {other :config}} [resource] (is true))");
+  EXPECT_EQ(runtime.eval("(:status (run-test (last tests)))")->to_string(), ":error");
   runtime.eval("(deftest valid [resource] (is (= :ready resource)))");
   EXPECT_EQ(runtime.eval("(:status (run-test (last tests)))")->to_string(), ":pass");
+}
+
+TEST(ProofPackage, deffixture_rejects_invalid_dependency_declarations)
+{
+  Roo::DirRootFileSystem fs(proof_load_paths());
+  Roo::Runtime runtime(Roo::Proof::make_native_namespaces(), &fs);
+  configure_proof_runtime(runtime);
+  runtime.eval("(ns proof.package-dependency-validation-test (:require proof.fixture))");
+
+  for (const auto& form : {
+         "(deffixture invalid {:kind :scoped} (fn [config [alias :other]] nil))",
+         "(deffixture invalid {:kind :scoped} (fn [config [[a b] other]] nil))",
+         "(deffixture invalid {:kind :scoped} (fn [config config] nil))",
+         "(deffixture invalid {:kind :scoped :fixture {:alias :config}} nil)",
+         "(deffixture invalid {:kind :scoped :depends-on [other]} nil)",
+       })
+  {
+    EXPECT_THROW(runtime.eval(form), std::exception) << form;
+  }
+}
+
+TEST(ProofPackage, deffixture_preserves_lazy_bodies_and_ordinary_function_values)
+{
+  Roo::DirRootFileSystem fs(proof_load_paths());
+  Roo::Runtime runtime(Roo::Proof::make_native_namespaces(), &fs);
+  configure_proof_runtime(runtime);
+  runtime.eval(R"(
+    (ns proof.package-producer-test
+      (:require proof.core
+                proof.fixture))
+    (def calls [])
+    (deffixture literal {:kind :scoped}
+      (append! calls :literal)
+      [:literal])
+    (deffixture computed {:kind :scoped}
+      (append! calls :computed)
+      (let [suffix :computed]
+        (fn [config] [config suffix])))
+    (deffixture optional {:kind :scoped}
+      (fn [config & optional] [config optional]))
+    (deffixture callable {}
+      (fn [first [second third]] [first second third]))
+    (deffixture ignored {:dependencies :not-a-vector
+                         :fixture :not-a-map}
+      :ready)
+    (deftest producers/ordinary
+      {:fixture {computed :configured}}
+      [literal computed optional callable ignored]
+      (is (= [:literal] literal))
+      (is (= [:configured :computed] computed))
+      (is (= [nil nil] optional))
+      (is (= :ready ignored))
+      (is (= [1 2 3] (callable 1 [2 3]))))
+  )");
+  EXPECT_EQ(runtime.eval("calls")->to_string(), "[]");
+  EXPECT_EQ(runtime.eval("(:status (run-test (last tests)))")->to_string(), ":pass");
+  EXPECT_EQ(runtime.eval("calls")->to_string(), "[:literal :computed]");
+  EXPECT_EQ(runtime.eval("(:status (run-test (last tests)))")->to_string(), ":pass");
+  EXPECT_EQ(runtime.eval("calls")->to_string(), "[:literal :computed :literal :computed]");
 }
 
 TEST(ProofPackage, simple_reporter_displays_every_cleanup_error_in_execution_order)

@@ -167,3 +167,27 @@
       (is (= [:authored :authored-get] [__proof-fixture-config get]))
       (is (= first second)))
     (is (= [:authored :authored-get] [__proof-fixture-config get]))))
+
+
+
+;; proof.fixture/fixture-value
+
+(deftest fixture-value/delegates-kind-overrides-without-changing-the-plan
+  (let [calls []]
+    (proof.fixture/register-fixture! 'kind-override
+                                     (fn [] (append! calls :produced) (count calls)) {})
+    (is (= 1 (proof.fixture/fixture-value 'kind-override)))
+    (is (= 1 (proof.fixture/fixture-value 'kind-override)))
+    (is (= 2 (proof.fixture/fixture-value 'kind-override {:kind :scoped})))
+    (is (= 3 (proof.fixture/fixture-value 'kind-override {:kind :scoped})))
+    (is (= 1 (proof.fixture/fixture-value 'kind-override)))))
+
+(deftest fixture-value/rejects-overrides-that-change-planned-dependencies
+  (proof.fixture/register-fixture! 'kind-dependency
+                                   (fn [] (fn [config seed] seed))
+                                   {:kind :scoped
+                                    :dependencies ['my-fixture]})
+  (let [error (guard
+                (([error] error))
+                (proof.fixture/fixture-value 'kind-dependency {:kind :value}))]
+    (is (= :proof/fixture (:type error)))))

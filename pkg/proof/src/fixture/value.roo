@@ -1,16 +1,38 @@
-(ns proof.fixture.value)
+(ns proof.fixture.value
+  (:require [proof.fixture.cache :as cache]
+            [proof.fixture.persistent :as persistent]))
 
-(defun generated
-  "Calls `generate` and applies optional fixture value projection.
+(defun produce
+  "Produce or retrieve a value fixture through its configured storage.
 
-   `opts` may contain `:paths`, a vector of nested paths to retain from the
-   generated value. When `:paths` is omitted, the full generated value is
-   returned."
-  [generate opts]
-  (let [generated-value (generate)]
-    (if-let [paths (:paths opts)]
-      (reduce paths
-              {}
-              (fn [result path]
-                (assoc-in result path (get-in generated-value path))))
-      generated-value)))
+   Args:
+   - `name`: Fixture name used as the default storage key.
+   - `generate`: Zero-argument lazy declaration body.
+   - `opts`: Value storage and projection options.
+
+   Returns:
+   The stored fixture value, including function values without invocation."
+  [name generate opts]
+  (case (get opts :storage :cache)
+    :persistent (persistent/value (or (:path opts) (str name ".edn")) generate opts)
+    :default (cache/value name generate opts)))
+
+(defun declare
+  "Interpret a value fixture declaration.
+
+   Value fixtures supply no dependencies or dependency configuration. Test hooks
+   receive an isolated copy; direct production retains the stored value.
+
+   Args:
+   - `name`: Fixture name.
+   - `generate`: Zero-argument lazy declaration body.
+   - `opts`: Value storage, projection, and test-hook options.
+
+   Returns:
+   A provider descriptor with planning metadata and executable binding."
+  [name generate {:keys [test] :as opts}]
+  {:dependencies []
+   :config {}
+   :binding {:hooks test
+             :produce (fn [config dependencies] (produce name generate opts))
+             :isolate (when (or (:before test) (:after test)) deep-copy)}})
