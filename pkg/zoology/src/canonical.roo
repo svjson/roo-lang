@@ -70,30 +70,52 @@
         (canonical-value item-schema item)))
     value))
 
+(defun canonical-map
+  "Canonicalizes dictionary keys and values without losing colliding entries.
+
+   A collision raises :zoology/key-collision with :key identifying the
+   canonical key and :keys identifying both conflicting original keys.
+   The input map is never mutated.
+
+   Args:
+     schema: Schema document supplying definitions for child schemas.
+     root: Resolved :map schema with optional :keys and :values schemas.
+     value: Dictionary to canonicalize; other input is left unchanged.
+
+   Returns:
+     A canonical map, or the unchanged non-map input."
+  [schema root value]
+  (if (map? value)
+    (let [keys-schema (schema/schema-document-with-root schema (:keys root))
+          values-schema (schema/schema-document-with-root schema (:values root))]
+      (-> (reduce-kv value
+                     {:keys {}
+                      :values {}}
+                     (fn [result key item]
+                       (let [canonical-key (canonical-value keys-schema key)]
+                         (when (contains? (:keys result) canonical-key)
+                           (raise :zoology/key-collision
+                                  "Map keys collide after canonicalization"
+                                  {:key canonical-key
+                                   :keys [(get (:keys result) canonical-key) key]}))
+                         (-> result
+                             (assoc-in [:keys canonical-key] key)
+                             (assoc-in [:values canonical-key] (canonical-value values-schema item))))))
+          :values))
+    value))
+
 (defun canonical-value [schema value]
   (let [root (schema/resolved-root-schema schema)]
     (case (:type root)
-      :object
-      (canonical-object schema value)
-
-      :union
-      (canonical-union schema root value)
-
-      :array
-      (canonical-array schema root value)
-
-      :keyword
-      (canonical-keyword value)
-
-      :number
-      (number value)
-
-      :integer
-      (when-let [num (number value)
-                 eq (= num (int value))]
-        num)
-
-      :default
-      (if (schema/root-field-map? root)
-        (canonical-fields schema root value)
-        value))))
+      :object (canonical-object schema value)
+      :union (canonical-union schema root value)
+      :array (canonical-array schema root value)
+      :map (canonical-map schema root value)
+      :keyword (canonical-keyword value)
+      :number (number value)
+      :integer (when-let [num (number value)
+                          eq (= num (int value))]
+                 num)
+      :default (if (schema/root-field-map? root)
+                 (canonical-fields schema root value)
+                 value))))

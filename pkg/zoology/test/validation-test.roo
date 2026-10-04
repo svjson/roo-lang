@@ -1,40 +1,47 @@
 (ns zoology.validation-test
   (:require proof.core
+            [proof.scenario :as s]
+            [zoology.schema :as schema]
             [zoology.validation :as validation]))
 
-(def person-schema
-  {:field/name {:type :text
-                :required true}
-   :field/age {:type :integer
-               :required true
-               :min 0
-               :max 130}
-   :field/city {:type :text
-                :path [:profile :city]}})
 
-(deftest validate-reports-required-and-range-errors
-  (let [result (validation/validate person-schema
-                                    {:field/name ""
-                                     :field/age -1
-                                     :profile {:city "London"}})]
-    (is (= false (:valid? result)))
-    (is (= [{:rule :required}]
-           (get-in result [:errors :field/name])))
-    (is (= [{:rule :min
-             :min 0
-             :actual -1}]
-           (get-in result [:errors :field/age])))
-    (is (nil? (get-in result [:errors :field/city])))))
+
+;; zoology.validation/validate
 
-(deftest validate-accepts-valid-values-and-field-paths
-  (let [result (validation/validate person-schema
-                                    {:field/name "Ada"
-                                     :field/age 36
-                                     :profile {:city "London"}})]
-    (is (= true (:valid? result)))
-    (is (= {} (:errors result)))))
+(deftest validate/reports-required-and-range-errors
+  (is (= {:valid? false
+          :errors {:field/name [{:rule :required}]
+                   :field/age [{:rule :min
+                                :min 0
+                                :actual -1}]}}
+         (validation/validate {:field/name {:type :text
+                                            :required true}
+                               :field/age {:type :integer
+                                           :required true
+                                           :min 0
+                                           :max 130}
+                               :field/city {:type :text
+                                            :path [:profile :city]}}
+                              {:field/name ""
+                               :field/age -1
+                               :profile {:city "London"}}))))
 
-(deftest validate-rejects-values-outside-fixed-valid-values
+(deftest validate/accepts-valid-values-and-field-paths
+  (is (= {:valid? true
+          :errors {}}
+         (validation/validate {:field/name {:type :text
+                                            :required true}
+                               :field/age {:type :integer
+                                           :required true
+                                           :min 0
+                                           :max 130}
+                               :field/city {:type :text
+                                            :path [:profile :city]}}
+                              {:field/name "Ada"
+                               :field/age 36
+                               :profile {:city "London"}}))))
+
+(deftest validate/rejects-values-outside-fixed-valid-values
   (let [role-schema {:field/role {:type :keyword
                                   :valid-values
                                   [:role/stable-lad
@@ -48,33 +55,7 @@
              :actual :role/smith}]
            (get-in result [:errors :field/role])))))
 
-(deftest validate-with-context-resolves-source-backed-valid-values
-  (let [schema {:field/place {:type :keyword
-                              :valid-values
-                              {:from [:vocabularies :places]
-                               :value-path [:id]}}}
-        context {:vocabularies
-                 {:places [{:id :place/dawnkeep-stables
-                            :name "Dawnkeep Stables"}
-                           {:id :place/dawnkeep-smithy
-                            :name "Dawnkeep Smithy"}]}}
-        valid-result (validation/validate-with-context
-                      schema
-                      {:field/place :place/dawnkeep-stables}
-                      context)
-        invalid-result (validation/validate-with-context
-                        schema
-                        {:field/place :place/dawnkeep-market}
-                        context)]
-    (is (= true (:valid? valid-result)))
-    (is (= false (:valid? invalid-result)))
-    (is (= [{:rule :valid-values
-             :allowed [:place/dawnkeep-stables
-                       :place/dawnkeep-smithy]
-             :actual :place/dawnkeep-market}]
-           (get-in invalid-result [:errors :field/place])))))
-
-(deftest validation-uses-active-discriminated-union-variant
+(deftest validate/uses-active-discriminated-union-variant
   (let [schema-doc {:definitions
                     {:rule-base
                      {:type :object
@@ -118,7 +99,7 @@
                      schema-doc
                      {:type :unknown}))))))
 
-(deftest validation-rejects-union-variants-outside-reference-use-site
+(deftest validate/rejects-union-variants-outside-reference-use-site
   (let [schema-doc {:definitions
                     {:rule-base
                      {:type :object
@@ -169,7 +150,7 @@
                                   :actual :distance-range}]}}}]}
            (:errors invalid-result)))))
 
-(deftest validate-resolves-field-definition-references
+(deftest validate/resolves-field-definition-references
   (let [schema-doc {:definitions
                     {:stable-role
                      {:type :keyword
@@ -186,7 +167,7 @@
              :actual :role/smith}]
            (get-in result [:errors :field/role])))))
 
-(deftest validate-validates-object-root-fields
+(deftest validate/validates-object-root-fields
   (let [schema-doc {:schema {:type :object
                              :fields {:relation
                                       {:type :keyword
@@ -205,7 +186,7 @@
              :actual 0}]
            (get-in result [:errors :priority])))))
 
-(deftest validate-validates-nested-object-fields
+(deftest validate/validates-nested-object-fields
   (let [schema-doc {:field/location
                     {:type :object
                      :fields {:place-id {:type :keyword
@@ -220,7 +201,7 @@
              :errors {:place-id [{:rule :required}]}}]
            (get-in result [:errors :field/location])))))
 
-(deftest validate-validates-root-array-items
+(deftest validate/validates-root-array-items
   (let [schema-doc {:schema {:type :array
                              :items {:type :object
                                      :fields {:relation
@@ -241,7 +222,7 @@
                                       :actual 0}]}}}]}
            (:errors result)))))
 
-(deftest validate-validates-nested-array-items
+(deftest validate/validates-nested-array-items
   (let [schema-doc {:field/relations
                     {:type :array
                      :items {:type :object
@@ -256,3 +237,237 @@
     (is (= [{:rule :array
              :errors {1 {:place-id [{:rule :required}]}}}]
            (get-in result [:errors :field/relations])))))
+
+(deftest validate/reports-map-key-and-value-errors-separately
+  (is (= {:valid? false
+          :errors {:value [{:rule :map
+                            :errors {"entry" {:key [{:rule :type
+                                                     :expected :keyword
+                                                     :actual "entry"}]
+                                              :value [{:rule :min
+                                                       :min 0
+                                                       :actual -1}]}}}]}}
+         (validation/validate {:type :map
+                               :keys {:type :keyword}
+                               :values {:type :integer
+                                        :min 0}}
+                              {"entry" -1}))))
+
+(deftest validate/accepts-unconstrained-map-entries
+  (is (= {:valid? true
+          :errors {}}
+         (validation/validate {:type :map} {"entry" [1 :two nil]}))))
+
+(deftest validate/accepts-empty-maps
+  (is (= {:valid? true
+          :errors {}}
+         (validation/validate {:type :map
+                               :required true
+                               :keys {:type :keyword
+                                      :required true}
+                               :values {:type :integer
+                                        :required true}}
+                              {}))))
+
+(deftest validate/accepts-optional-nil-maps
+  (is (= {:valid? true
+          :errors {}}
+         (validation/validate {:type :map} nil))))
+
+(deftest validate/rejects-required-nil-maps
+  (is (= {:valid? false
+          :errors {:value [{:rule :required}]}}
+         (validation/validate {:type :map
+                               :required true}
+                              nil))))
+
+(deftest validate/rejects-non-map-input
+  (is (= {:valid? false
+          :errors {:value [{:rule :type
+                            :expected :map
+                            :actual [:entry]}]}}
+         (validation/validate {:type :map} [:entry]))))
+
+(deftest validate/rejects-blank-text-as-a-map
+  (is (= {:valid? false
+          :errors {:value [{:rule :type
+                            :expected :map
+                            :actual ""}]}}
+         (validation/validate {:type :map} ""))))
+
+(deftest validate/validates-map-values-without-a-key-schema
+  (is (= {:valid? false
+          :errors {:value [{:rule :map
+                            :errors {"entry" {:value [{:rule :type
+                                                       :expected :integer
+                                                       :actual "12"}]}}}]}}
+         (validation/validate {:type :map
+                               :values {:type :integer}}
+                              {"entry" "12"}))))
+
+(deftest validate/validates-map-keys-without-a-value-schema
+  (is (= {:valid? false
+          :errors {:value [{:rule :map
+                            :errors {"entry" {:key [{:rule :type
+                                                     :expected :keyword
+                                                     :actual "entry"}]}}}]}}
+         (validation/validate {:type :map
+                               :keys {:type :keyword}}
+                              {"entry" "12"}))))
+
+(deftest validate/validates-required-map-entries
+  (is (= {:valid? false
+          :errors {:value [{:rule :map
+                            :errors {nil {:key [{:rule :required}]
+                                          :value [{:rule :required}]}}}]}}
+         (validation/validate {:type :map
+                               :keys {:type :keyword
+                                      :required true}
+                               :values {:type :integer
+                                        :required true}}
+                              {nil nil}))))
+
+(deftest validate/validates-prepared-map-references
+  (s/given (schema/prepare-schema {:definitions {:id {:type :keyword}
+                                                 :entry {:type :object
+                                                         :fields {:count {:type :integer
+                                                                          :min 1}}}}
+                                   :schema {:type :map
+                                            :keys {:ref :id}
+                                            :values {:ref :entry}}}))
+  (s/when [prepared]
+    (validation/validate prepared {:entry {:count 0}}))
+  (s/then [result]
+    (is (= {:valid? false
+            :errors {:value [{:rule :map
+                              :errors {:entry {:value [{:rule :object
+                                                        :errors {:count [{:rule :min
+                                                                          :min 1
+                                                                          :actual 0}]}}]}}}]}}
+           result))))
+
+(deftest validate/validates-maps-nested-in-object-fields
+  (is (= {:valid? false
+          :errors {:entries [{:rule :map
+                              :errors {:entry {:value [{:rule :type
+                                                        :expected :number
+                                                        :actual :invalid}]}}}]}}
+         (validation/validate {:type :object
+                               :fields {:entries {:type :map
+                                                  :values {:type :number}}}}
+                              {:entries {:entry :invalid}}))))
+
+(deftest validate/validates-maps-nested-in-array-items
+  (is (= {:valid? false
+          :errors {:value [{:rule :array
+                            :errors {0 {:value [{:rule :map
+                                                 :errors {:entry {:value [{:rule :type
+                                                                           :expected :number
+                                                                           :actual :invalid}]}}}]}}}]}}
+         (validation/validate {:type :array
+                               :items {:type :map
+                                       :values {:type :number}}}
+                              [{:entry :invalid}]))))
+
+(deftest validate/validates-scalar-roots
+  (is (= {:valid? false
+          :errors {:value [{:rule :type
+                            :expected :integer
+                            :actual 1.5}]}}
+         (validation/validate {:type :integer} 1.5))))
+
+(deftest validate/applies-scalar-root-constraints
+  (is (= {:valid? false
+          :errors {:value [{:rule :min
+                            :min 1
+                            :actual 0}]}}
+         (validation/validate {:type :number
+                               :min 1}
+                              0))))
+
+(deftest validate/validates-scalar-array-items
+  (is (= {:valid? false
+          :errors {:value [{:rule :array
+                            :errors {1 {:value [{:rule :type
+                                                 :expected :keyword
+                                                 :actual "entry"}]}}}]}}
+         (validation/validate {:type :array
+                               :items {:type :keyword}}
+                              [:entry "entry"]))))
+
+(deftest validate/rejects-non-array-input
+  (is (= {:valid? false
+          :errors {:value [{:rule :type
+                            :expected :array
+                            :actual :entry}]}}
+         (validation/validate {:type :array} :entry))))
+
+(deftest validate/rejects-non-object-input
+  (is (= {:valid? false
+          :errors {:value [{:rule :type
+                            :expected :object
+                            :actual :entry}]}}
+         (validation/validate {:type :object} :entry))))
+
+(deftest validate/accepts-typed-map-entries
+  (is (= {:valid? true
+          :errors {}}
+         (validation/validate {:type :map
+                               :keys {:type :keyword}
+                               :values {:type :integer
+                                        :min 0}}
+                              {:entry 12
+                               :optional nil}))))
+
+(deftest validate/validates-nested-dictionaries
+  (is (= {:valid? false
+          :errors {:value [{:rule :map
+                            :errors {:outer {:value [{:rule :map
+                                                      :errors {:inner {:value [{:rule :required}]}}}]}}}]}}
+         (validation/validate {:type :map
+                               :values {:type :map
+                                        :values {:type :integer
+                                                 :required true}}}
+                              {:outer {:inner nil}}))))
+
+
+
+;; zoology.validation/validate-with-context
+
+(deftest validate-with-context/resolves-source-backed-valid-values
+  (let [schema {:field/place {:type :keyword
+                              :valid-values
+                              {:from [:vocabularies :places]
+                               :value-path [:id]}}}
+        context {:vocabularies
+                 {:places [{:id :place/dawnkeep-stables
+                            :name "Dawnkeep Stables"}
+                           {:id :place/dawnkeep-smithy
+                            :name "Dawnkeep Smithy"}]}}
+        valid-result (validation/validate-with-context
+                      schema
+                      {:field/place :place/dawnkeep-stables}
+                      context)
+        invalid-result (validation/validate-with-context
+                        schema
+                        {:field/place :place/dawnkeep-market}
+                        context)]
+    (is (= true (:valid? valid-result)))
+    (is (= false (:valid? invalid-result)))
+    (is (= [{:rule :valid-values
+             :allowed [:place/dawnkeep-stables
+                       :place/dawnkeep-smithy]
+             :actual :place/dawnkeep-market}]
+           (get-in invalid-result [:errors :field/place])))))
+
+(deftest validate-with-context/resolves-map-entry-valid-values
+  (is (= {:valid? false
+          :errors {:value [{:rule :map
+                            :errors {:entry {:value [{:rule :valid-values
+                                                      :allowed [:one :two]
+                                                      :actual :three}]}}}]}}
+         (validation/validate-with-context {:type :map
+                                            :values {:type :keyword
+                                                     :valid-values {:from [:choices]}}}
+                                           {:entry :three}
+                                           {:choices [:one :two]}))))

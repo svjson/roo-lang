@@ -87,7 +87,7 @@
          (contains? selector :except))
     (filter (keys variants)
             (fn [variant-id]
-              (not (contains? (or (:except selector) []) variant-id))))
+              (not (contains? (:except selector) variant-id))))
 
     :default nil))
 
@@ -143,26 +143,32 @@
     union-schema))
 
 (defun resolve-nested-schema [schema resolved seen-refs]
-  (cond
-    (not (map? resolved))
-    resolved
+  (case (:type resolved)
+    :object (assoc resolved :fields (resolve-fields schema
+                                                    (:fields resolved)
+                                                    seen-refs))
 
-    (= (:type resolved) :object)
-    (assoc resolved
-           :fields
-           (resolve-fields schema (:fields resolved) seen-refs))
+    :array (assoc resolved :items (resolve-schema-node schema
+                                                       (:items resolved)
+                                                       seen-refs))
 
-    (= (:type resolved) :array)
-    (assoc resolved
-           :items
-           (resolve-schema-node schema (:items resolved) seen-refs))
+    :map (cond-> resolved
+           (contains-key? resolved :keys)
+           (assoc :keys (resolve-schema-node schema
+                                             (:keys resolved)
+                                             seen-refs))
 
-    (= (:type resolved) :union)
-    (assoc resolved
-           :base
-           (resolve-schema-node schema (:base resolved) seen-refs)
-           :variants
-           (resolve-variants schema (:variants resolved) seen-refs))
+           (contains-key? resolved :values)
+           (assoc :values (resolve-schema-node schema
+                                               (:values resolved)
+                                               seen-refs)))
+
+    :union (assoc resolved :base (resolve-schema-node schema
+                                                      (:base resolved)
+                                                      seen-refs)
+                           :variants (resolve-variants schema
+                                                       (:variants resolved)
+                                                       seen-refs))
 
     :default resolved))
 
@@ -193,12 +199,12 @@
                  ref-id))))
 
     (contains? schema-node :extends)
-    (resolve-nested-schema
-     schema
-     (merge-schema-nodes
-      (extension-base-schema schema schema-node seen-refs)
-      (dissoc schema-node :extends))
-     seen-refs)
+    (resolve-nested-schema schema
+                           (merge-schema-nodes (extension-base-schema schema
+                                                                      schema-node
+                                                                      seen-refs)
+                                               (dissoc schema-node :extends))
+                           seen-refs)
 
     :default
     (resolve-nested-schema schema schema-node seen-refs)))
@@ -247,7 +253,7 @@
       (union-fields schema root)
 
       :default
-      (or root {}))))
+      (if (root-field-map? root) root {}))))
 
 (defun resolved-field-schema [schema field-id]
   (let [field-schema (get (schema-fields schema) field-id)]

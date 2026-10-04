@@ -1,8 +1,14 @@
 (ns zoology.canonical-test
   (:require proof.core
+            [proof.scenario :as s]
+            [zoology.schema :as schema]
             [zoology.canonical :as canonical]))
 
-(deftest canonical-value-discards-invalid-number-text
+
+
+;; zoology.canonical/canonical-value
+
+(deftest canonical-value/discards-invalid-number-text
   (is (= {:count nil
           :weight nil
           :blank nil}
@@ -14,7 +20,7 @@
                                      :weight "--1"
                                      :blank ""}))))
 
-(deftest canonical-value-supports-shorthand-field-map-schemas
+(deftest canonical-value/supports-shorthand-field-map-schemas
   (is (= {:id :terrain/forest
           :count 12}
          (canonical/canonical-value {:id {:type :keyword}
@@ -22,12 +28,89 @@
                                     {:id "terrain/forest"
                                      :count "12"}))))
 
-(deftest canonical-value-keeps-keyword-values
+(deftest canonical-value/keeps-keyword-values
   (is (= {:id :terrain/forest}
          (canonical/canonical-value {:id {:type :keyword}}
                                     {:id :terrain/forest}))))
 
-(deftest canonical-value-accepts-leading-colon-keyword-text
+(deftest canonical-value/accepts-leading-colon-keyword-text
   (is (= {:id :terrain/forest}
          (canonical/canonical-value {:id {:type :keyword}}
                                     {:id ":terrain/forest"}))))
+
+(deftest canonical-value/canonicalizes-map-keys-and-nested-values
+  (is (= {:entry {:count 12}}
+         (canonical/canonical-value {:definitions {:id {:type :keyword}
+                                                   :entry {:type :object
+                                                           :fields {:count {:type :integer}}}}
+                                     :schema {:type :map
+                                              :keys {:ref :id}
+                                              :values {:ref :entry}}}
+                                    {"entry" {:count "12"}}))))
+
+(deftest canonical-value/preserves-unconstrained-map-entries
+  (is (= {"entry" [1 :two nil]}
+         (canonical/canonical-value {:type :map} {"entry" [1 :two nil]}))))
+
+(deftest canonical-value/canonicalizes-keys-without-a-value-schema
+  (is (= {:entry "12"}
+         (canonical/canonical-value {:type :map
+                                     :keys {:type :keyword}}
+                                    {"entry" "12"}))))
+
+(deftest canonical-value/canonicalizes-values-without-a-key-schema
+  (is (= {"entry" 12}
+         (canonical/canonical-value {:type :map
+                                     :values {:type :integer}}
+                                    {"entry" "12"}))))
+
+(deftest canonical-value/preserves-empty-maps
+  (is (= {}
+         (canonical/canonical-value {:type :map
+                                     :keys {:type :keyword}
+                                     :values {:type :integer}}
+                                    {}))))
+
+(deftest canonical-value/preserves-nil-map-input
+  (is (nil? (canonical/canonical-value {:type :map} nil))))
+
+(deftest canonical-value/leaves-invalid-map-input-for-validation
+  (is (= [:entry] (canonical/canonical-value {:type :map} [:entry]))))
+
+(deftest canonical-value/rejects-key-collisions-without-mutating-input
+  (s/given {"entry" "12"
+            :entry "15"})
+  (s/when [input]
+    (guard
+      (([error] error))
+      (canonical/canonical-value {:type :map
+                                  :keys {:type :keyword}
+                                  :values {:type :integer}}
+                                 input)))
+  (s/then [error input]
+    (is (= {:type :zoology/key-collision
+            :key :entry
+            :keys ["entry" :entry]}
+           (select-keys error [:type :key :keys])))
+    (is (= {"entry" "12"
+            :entry "15"}
+           input))))
+
+(deftest canonical-value/canonicalizes-maps-nested-in-arrays
+  (is (= [{:entry 12}]
+         (canonical/canonical-value {:type :array
+                                     :items {:type :map
+                                             :keys {:type :keyword}
+                                             :values {:type :integer}}}
+                                    [{"entry" "12"}]))))
+
+(deftest canonical-value/canonicalizes-prepared-map-references
+  (s/given (schema/prepare-schema {:definitions {:id {:type :keyword}
+                                                 :count {:type :integer}}
+                                   :schema {:type :map
+                                            :keys {:ref :id}
+                                            :values {:ref :count}}}))
+  (s/when [prepared]
+    (canonical/canonical-value prepared {"entry" "12"}))
+  (s/then [result]
+    (is (= {:entry 12} result))))

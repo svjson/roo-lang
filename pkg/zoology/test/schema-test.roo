@@ -1,8 +1,13 @@
 (ns zoology.schema-test
   (:require proof.core
+            [proof.scenario :as s]
             [zoology.schema :as schema]))
 
-(deftest field-path-resolves-field-storage-path
+
+
+;; zoology.schema/field-path
+
+(deftest field-path/resolves-field-storage-path
   (is (= [:field/name]
          (schema/field-path :field/name {})))
   (is (= [:profile :city]
@@ -10,13 +15,21 @@
   (is (= [:city]
          (schema/field-path :field/city {:path :city}))))
 
-(deftest field-value-uses-field-path
+
+
+;; zoology.schema/field-value
+
+(deftest field-value/uses-field-path
   (is (= "London"
          (schema/field-value {:profile {:city "London"}}
                              :field/city
                              {:path [:profile :city]}))))
 
-(deftest path-value-resolves-map-paths
+
+
+;; zoology.schema/path-value
+
+(deftest path-value/resolves-map-paths
   (is (= {:profile {:city "London"}}
          (schema/path-value {:profile {:city "London"}} nil)))
   (is (= "London"
@@ -25,7 +38,11 @@
   (is (= "London"
          (schema/path-value {:city "London"} :city))))
 
-(deftest path-present-distinguishes-present-nil-from-missing
+
+
+;; zoology.schema/path-present?
+
+(deftest path-present?/distinguishes-present-nil-from-missing
   (is (= true
          (schema/path-present? {:profile {:city nil}}
                                [:profile :city])))
@@ -33,7 +50,11 @@
          (schema/path-present? {:profile {}}
                                [:profile :city]))))
 
-(deftest schema-resolves-object-definition-extensions
+
+
+;; zoology.schema/schema-field-ids
+
+(deftest schema-field-ids/resolves-object-definition-extensions
   (let [schema-doc {:definitions
                     {:base-rule
                      {:type :object
@@ -46,7 +67,18 @@
     (is (= [:type :id :point]
            (schema/schema-field-ids schema-doc)))))
 
-(deftest schema-resolves-named-field-definition-references
+(deftest schema-field-ids/uses-object-root-fields
+  (let [schema-doc {:schema {:type :object
+                             :fields {:relation {:type :keyword}
+                                      :place-id {:type :keyword}}}}]
+    (is (= [:relation :place-id]
+           (schema/schema-field-ids schema-doc)))))
+
+
+
+;; zoology.schema/resolved-field-schema
+
+(deftest resolved-field-schema/resolves-named-field-definition-references
   (let [schema-doc {:definitions
                     {:stable-role
                      {:type :keyword
@@ -62,7 +94,11 @@
             :zoology/ref :stable-role}
            (schema/resolved-field-schema schema-doc :field/role)))))
 
-(deftest schema-resolves-nested-definition-references
+
+
+;; zoology.schema/resolved-root-schema
+
+(deftest resolved-root-schema/resolves-nested-definition-references
   (let [schema-doc {:definitions
                     {:place-relation
                      {:type :object
@@ -88,7 +124,7 @@
                     :zoology/ref :place-relation}}
            (schema/resolved-root-schema schema-doc)))))
 
-(deftest schema-narrows-union-variants-at-reference-use-site
+(deftest resolved-root-schema/narrows-union-variants-at-reference-use-site
   (let [schema-doc {:definitions
                     {:rule-base
                      {:type :object
@@ -156,7 +192,28 @@
            (get-in except-item-schema
                    [:base :fields :type :valid-values])))))
 
-(deftest prepared-schema-preserves-schema-behavior
+(deftest resolved-root-schema/resolves-map-key-and-value-references
+  (is (= {:type :map
+          :keys {:type :keyword
+                 :zoology/ref :id}
+          :values {:type :array
+                   :items {:type :integer
+                           :zoology/ref :count}}}
+         (schema/resolved-root-schema {:definitions {:id {:type :keyword}
+                                                     :count {:type :integer}}
+                                       :schema {:type :map
+                                                :keys {:ref :id}
+                                                :values {:type :array
+                                                         :items {:ref :count}}}}))))
+
+(deftest resolved-root-schema/preserves-unconstrained-map-schema
+  (is (= {:type :map} (schema/resolved-root-schema {:type :map}))))
+
+
+
+;; zoology.schema/prepare-schema
+
+(deftest prepare-schema/preserves-schema-behavior
   (let [schema-doc {:definitions
                     {:base {:type :object
                             :fields {:type {:type :keyword
@@ -184,7 +241,7 @@
            (schema/active-schema-field-ids prepared value)))
     (is (schema/field-visible? prepared :note value))))
 
-(deftest prepared-schema-leaves-reentrant-references-unresolved
+(deftest prepare-schema/leaves-reentrant-references-unresolved
   (let [schema-doc {:definitions
                     {:node {:type :object
                             :fields {:name {:type :text}
@@ -200,7 +257,7 @@
             :zoology/ref :node}
            (schema/resolved-root-schema prepared)))))
 
-(deftest prepared-schema-supports-shorthand-type-field
+(deftest prepare-schema/supports-shorthand-type-field
   (let [schema-doc {:definitions
                     {:rule-type {:type :keyword
                                  :valid-values
@@ -215,9 +272,34 @@
     (is (= [:type :name]
            (schema/schema-field-ids prepared)))))
 
-(deftest schema-field-ids-use-object-root-fields
-  (let [schema-doc {:schema {:type :object
-                             :fields {:relation {:type :keyword}
-                                      :place-id {:type :keyword}}}}]
-    (is (= [:relation :place-id]
-           (schema/schema-field-ids schema-doc)))))
+(deftest prepare-schema/preserves-resolved-map-children
+  (s/given {:definitions {:id {:type :keyword}
+                          :count {:type :integer}}
+            :schema {:type :map
+                     :keys {:ref :id}
+                     :values {:ref :count}}})
+  (s/when [document]
+    (schema/prepare-schema document))
+  (s/then [prepared]
+    (is (= {:type :map
+            :keys {:type :keyword
+                   :zoology/ref :id}
+            :values {:type :integer
+                     :zoology/ref :count}}
+           (schema/resolved-root-schema prepared)))
+    (is (= {:type :integer
+            :zoology/ref :count}
+           (schema/resolved-root-schema (schema/schema-document-with-root prepared (-> prepared :schema :values)))))))
+
+
+
+;; zoology.schema/schema-fields
+
+(deftest schema-fields/excludes-map-schema-properties
+  (is (= {} (schema/schema-fields {:type :map
+                                   :keys {:type :keyword}
+                                   :values {:type :number}}))))
+
+(deftest schema-fields/excludes-scalar-schema-properties
+  (is (= {} (schema/schema-fields {:type :integer
+                                   :min 1}))))
