@@ -8,25 +8,25 @@
 (defun on-event
   "Apply a portable terminal EVENT to PROMPT.
 
-  Args:
-  - `prompt`: Prompt widget returned by `make`.
-  - `event`: Portable terminal event to apply.
+   Args:
+   - `prompt`: Prompt widget returned by `make`.
+   - `event`: Portable terminal event to apply.
 
-  Returns:
-  A widget event result. Editing and history navigation events return
-  `{:widget prompt}`. Enter returns a generic submit action containing the
-  current value:
+   Returns:
+   A widget event result. Editing and history navigation events return
+   `{:widget prompt}`. Enter returns a generic submit action containing the
+   current value:
 
-  ```roo
-  {:actions
+   ```roo
+   {:actions
    [{:type :submit
      :value \"(+ 1 2)\"}]}
-  ```
+   ```
 
-  Control-C clears a nonempty current edit and returns a generic cancel action.
-  Control-C on an empty edit remains unhandled. Other unrecognized keystrokes
-  and events also return an empty result so another interaction layer may give
-  them meaning later."
+   Control-C clears a nonempty current edit and returns a generic cancel action.
+   Control-C on an empty edit remains unhandled. Other unrecognized keystrokes
+   and events also return an empty result so another interaction layer may give
+   them meaning later."
   [prompt event]
   (let [next-widget (fn [next-prompt next-buffer]
                       (let [next-value (buffer/text next-buffer)
@@ -76,24 +76,24 @@
 (defun make
   "Create a focusable prompt widget.
 
-  Args:
-  - `opts`: Widget option map. `:prompt` sets the displayed prefix, `:value`
+   Args:
+   - `opts`: Widget option map. `:prompt` sets the displayed prefix, `:value`
     sets the initial editable text, and `:history` supplies earlier values for
     Up and Down navigation. `:editor` supplies a `voodoo.editor` definition;
     when omitted, the prompt uses `voodoo.editor.text/default`. Other widget
     fields are preserved.
 
-  Returns:
-  A focusable prompt widget. Its history ends with the current editable value,
-  and its history position starts at that final entry. The prompt defaults to
-  `voodoo.widget/tty-only` degradation. Its rendered `:text` and cursor prefix
-  derive from the editor's composable decorations, styling, and optional
-  top-level `:paint` function; the buffer and submitted value remain plain.
+   Returns:
+   A focusable prompt widget. Its history ends with the current editable value,
+   and its history position starts at that final entry. The prompt defaults to
+   `voodoo.widget/tty-only` degradation. Its rendered `:text` and cursor prefix
+   derive from the editor's composable decorations, styling, and optional
+   top-level `:paint` function; the buffer and submitted value remain plain.
 
-  ```roo
-  (prompt/make {:prompt \"roo> \"
+   ```roo
+   (prompt/make {:prompt \"roo> \"
                 :value \"(+ 1 2)\"})
-  ```"
+   ```"
   [opts]
   (let [prompt-text (get opts :prompt "")
         initial-value (get opts :value "")

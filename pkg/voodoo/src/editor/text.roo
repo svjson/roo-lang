@@ -4,10 +4,10 @@
 (def default
   "Default plain-text editor.
 
-  The editor inserts keystroke text and pasted text; supports scalar movement,
-  deletion, Home/End, Control-A/E, whitespace-delimited word movement with
-  Control-Left/Right, and deletion through the end with Control-K. Its value is
-  shaped as `{:layers [{:keymap {...} :on-text fn :on-paste fn}]}`."
+   The editor inserts keystroke text and pasted text; supports scalar movement,
+   deletion, Home/End, Control-A/E, whitespace-delimited word movement with
+   Control-Left/Right, and deletion through the end with Control-K. Its value is
+   shaped as `{:layers [{:keymap {...} :on-text fn :on-paste fn}]}`."
   {:layers
    [{:keymap
      {:key/left buffer/move-left

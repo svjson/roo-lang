@@ -4,15 +4,15 @@
 (defun decorations
   "Collect semantic decorations contributed by EDITOR for BUFFER.
 
-  Args:
-  - `editor`: Composed editor whose layers may contain `:decorations`
+   Args:
+   - `editor`: Composed editor whose layers may contain `:decorations`
     functions.
-  - `buffer`: Current editable text buffer.
+   - `buffer`: Current editable text buffer.
 
-  Returns:
-  A vector of typed range maps in base-to-overlay editor-layer order. A layer's
-  `:decorations` function receives BUFFER and may return zero or more maps such
-  as `{:range {:start 0 :end 5} :role :application/selection}`."
+   Returns:
+   A vector of typed range maps in base-to-overlay editor-layer order. A layer's
+   `:decorations` function receives BUFFER and may return zero or more maps such
+   as `{:range {:start 0 :end 5} :role :application/selection}`."
   [editor buffer]
   (flat-map (:layers editor)
             (fn [layer]
@@ -23,15 +23,15 @@
 (defun styled-ranges
   "Collect concrete styled ranges contributed by EDITOR for CONTEXT.
 
-  Args:
-  - `editor`: Composed editor whose layers may contain `:styling` functions.
-  - `context`: Presentation context containing `:value`, `:cursor-position`,
+   Args:
+   - `editor`: Composed editor whose layers may contain `:styling` functions.
+   - `context`: Presentation context containing `:value`, `:cursor-position`,
     and ordered semantic `:decorations`.
 
-  Returns:
-  A vector of maps shaped as `{:range {:start n :end n} :styles [...]}` in
-  base-to-overlay layer order. Styling functions receive CONTEXT and may map
-  one semantic decoration to zero, one, or several concrete ranges."
+   Returns:
+   A vector of maps shaped as `{:range {:start n :end n} :styles [...]}` in
+   base-to-overlay layer order. Styling functions receive CONTEXT and may map
+   one semantic decoration to zero, one, or several concrete ranges."
   [editor context]
   (flat-map (:layers editor)
             (fn [layer]
@@ -42,13 +42,13 @@
 (defun styles-at
   "Return the ordered visual styles applying at scalar POSITION.
 
-  Args:
-  - `ranges`: Concrete styled range maps returned by `styled-ranges`.
-  - `position`: Unicode-scalar offset within the logical value.
+   Args:
+   - `ranges`: Concrete styled range maps returned by `styled-ranges`.
+   - `position`: Unicode-scalar offset within the logical value.
 
-  Returns:
-  A vector containing every style from ranges covering POSITION. Range and
-  style order are preserved so later styling layers remain visually later."
+   Returns:
+   A vector containing every style from ranges covering POSITION. Range and
+   style order are preserved so later styling layers remain visually later."
   [ranges position]
   (flat-map (filter ranges
                     (fn [styled-range]
@@ -59,15 +59,15 @@
 (defun render-through
   "Render SCALARS from the beginning through exclusive END.
 
-  Args:
-  - `scalars`: Complete logical value split into Unicode scalar strings.
-  - `end`: Exclusive scalar position to render through.
-  - `ranges`: Concrete styled ranges returned by `styled-ranges`.
-  - `paint`: Optional function receiving an ordered style vector and text run.
+   Args:
+   - `scalars`: Complete logical value split into Unicode scalar strings.
+   - `end`: Exclusive scalar position to render through.
+   - `ranges`: Concrete styled ranges returned by `styled-ranges`.
+   - `paint`: Optional function receiving an ordered style vector and text run.
 
-  Returns:
-  Rendered text through END. Adjacent scalars with identical styles are painted
-  together, and plain runs remain unchanged when PAINT is nil."
+   Returns:
+   Rendered text through END. Adjacent scalars with identical styles are painted
+   together, and plain runs remain unchanged when PAINT is nil."
   [scalars end ranges paint]
   (let [state
         (reduce (if (<= end 0) [] (range 0 (dec end)))
@@ -97,16 +97,16 @@
 (defun render
   "Render BUFFER's logical value through EDITOR's presentation layers.
 
-  Args:
-  - `editor`: Composed editor. Layers may contribute semantic decorations and
+   Args:
+   - `editor`: Composed editor. Layers may contribute semantic decorations and
     styling, while optional top-level `:paint` converts styles and text to a
     rendered string.
-  - `buffer`: Current editable text buffer.
+   - `buffer`: Current editable text buffer.
 
-  Returns:
-  `{:text rendered-value :text-before rendered-prefix}`. Both strings derive
-  from the same semantic decorations and concrete styled ranges, while all
-  positions remain Unicode-scalar offsets into the undecorated buffer value."
+   Returns:
+   `{:text rendered-value :text-before rendered-prefix}`. Both strings derive
+   from the same semantic decorations and concrete styled ranges, while all
+   positions remain Unicode-scalar offsets into the undecorated buffer value."
   [editor buffer]
   (let [value (buffer/text buffer)
         position (buffer/position buffer)

@@ -13,13 +13,13 @@
 (defun move-up
   "Return the ANSI sequence to move the cursor up n rows.
 
-  Args:
-  - `n`: Number of rows to move up.
+   Args:
+   - `n`: Number of rows to move up.
 
-  Returns:
-  The escape sequence, or \"\" when n is not positive - an ANSI parameter
-  of 0 is clamped to 1 row by the terminal, not treated as a no-op, so a
-  non-positive n must be filtered out here instead."
+   Returns:
+   The escape sequence, or \"\" when n is not positive - an ANSI parameter
+   of 0 is clamped to 1 row by the terminal, not treated as a no-op, so a
+   non-positive n must be filtered out here instead."
   [n]
   (if (> n 0)
     (str ESC "[" n "A")
@@ -28,7 +28,7 @@
 (defun move-down
   "Return the ANSI sequence to move the cursor down N rows.
 
-  Returns the empty string when N is not positive."
+   Returns the empty string when N is not positive."
   [n]
   (if (> n 0)
     (str ESC "[" n "B")
@@ -39,9 +39,9 @@
 
 (defun clear-line
   "Return the ANSI sequence that erases the entire current row without
-  moving the cursor.
+   moving the cursor.
 
-  Returns:
-  The escape sequence."
+   Returns:
+   The escape sequence."
   []
   (str ESC "[2K"))
