@@ -80,6 +80,24 @@ namespace Roo
     return args[0]->type == Value::Type::MAP ? Constant::BOOL_TRUE : Constant::BOOL_FALSE;
   }
 
+  /** VectorPFunction - roo/vector? */
+  FUNC_IMPL(VectorPFunction,
+            SIG((FN_ARGS((&Type::ANY)), EXEC_DISPATCH(&VectorPFunction::exec_vector))))
+
+  EXEC_BODY(VectorPFunction, exec_vector)
+  {
+    return args[0]->type == Value::Type::VECTOR ? Constant::BOOL_TRUE : Constant::BOOL_FALSE;
+  }
+
+  /** SymbolPFunction - roo/symbol? */
+  FUNC_IMPL(SymbolPFunction,
+            SIG((FN_ARGS((&Type::ANY)), EXEC_DISPATCH(&SymbolPFunction::exec_symbol))))
+
+  EXEC_BODY(SymbolPFunction, exec_symbol)
+  {
+    return args[0]->type == Value::Type::SYMBOL ? Constant::BOOL_TRUE : Constant::BOOL_FALSE;
+  }
+
   /** SeqPFunction - roo/seq? */
   FUNC_IMPL(SeqPFunction,
             SIG((FN_ARGS((&Type::ANY)), EXEC_DISPATCH(&SeqPFunction::exec_seq))))

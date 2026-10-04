@@ -160,6 +160,48 @@ namespace Roo
   FUNC(MapPFunction, map)
 
   /*!
+   * @brief Query if a value is a vector.
+   *
+   * Empty and populated Roo vectors match. Other types, including nil, lists,
+   * and host sequences, do not match.
+   *
+   * @code
+   * (vector? [1 2])
+   * => true
+   * (vector? '(1 2))
+   * => false
+   * @endcode
+   *
+   * | Arg   | Description                    |
+   * | ----- | ------------------------------ |
+   * | value | The evaluated value to query.  |
+   *
+   * @return A boolean indicating whether the value is a vector.
+   */
+  FUNC(VectorPFunction, vector)
+
+  /*!
+   * @brief Query if a value is a symbol.
+   *
+   * Quoted symbols, including qualified symbols, match. Other types,
+   * including nil, keywords, and strings, do not match.
+   *
+   * @code
+   * (symbol? 'example/name)
+   * => true
+   * (symbol? :name)
+   * => false
+   * @endcode
+   *
+   * | Arg   | Description                    |
+   * | ----- | ------------------------------ |
+   * | value | The evaluated value to query.  |
+   *
+   * @return A boolean indicating whether the value is a symbol.
+   */
+  FUNC(SymbolPFunction, symbol)
+
+  /*!
    * @brief Query if a value is a Roo sequence.
    *
    * Lists, vectors, maps, and host sequences are sequences. Strings are not

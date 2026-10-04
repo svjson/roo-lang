@@ -216,6 +216,7 @@ namespace Roo
     lang_symbols.emplace("str", StrFunction::make());
     lang_symbols.emplace("string?", StringPFunction::make());
     lang_symbols.emplace("substr", SubstrFunction::make());
+    lang_symbols.emplace("symbol?", SymbolPFunction::make());
     lang_symbols.emplace("tail", TailFunction::make());
     lang_symbols.emplace("take", TakeFunction::make());
     lang_symbols.emplace("trim", TrimFunction::make());
@@ -229,6 +230,7 @@ namespace Roo
     lang_symbols.emplace("upper-case", UpperCaseFunction::make());
     lang_symbols.emplace("vals", ValsFunction::make());
     lang_symbols.emplace("vector", VectorFunction::make());
+    lang_symbols.emplace("vector?", VectorPFunction::make());
     lang_symbols.emplace("when", WhenForm::make());
     lang_symbols.emplace("when-let", WhenLetForm::make());
     lang_symbols.emplace("while", WhileForm::make());
