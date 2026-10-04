@@ -91,8 +91,8 @@
 (defun paint
   "Apply one style, a vector of styles, or custom style maps to a value.
 
-  Options:
-  - `:enabled? false` returns the value converted with `str` and no ANSI codes."
+   Options:
+   - `:enabled? false` returns the value converted with `str` and no ANSI codes."
   [styles value & options &rest]
   (let [text (str value)
         opts (or options {})]
