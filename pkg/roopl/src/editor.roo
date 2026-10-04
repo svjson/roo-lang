@@ -9,12 +9,12 @@
 (defun source-decorations
   "Describe Roo syntax and the matched delimiter pair for BUFFER.
 
-  Args:
-  - `buffer`: Voodoo text buffer containing Roo source and a logical cursor.
+   Args:
+   - `buffer`: Voodoo text buffer containing Roo source and a logical cursor.
 
-  Returns:
-  Wraparoo's neutral syntax ranges followed by one
-  `:roopl/matching-delimiters` range when a complete pair touches the cursor."
+   Returns:
+   Wraparoo's neutral syntax ranges followed by one
+   `:roopl/matching-delimiters` range when a complete pair touches the cursor."
   [buffer]
   (let [analysis (wraparoo/analyze (buffer/text buffer))
         pair (delimiter/pair-at analysis (buffer/position buffer))]
@@ -28,13 +28,13 @@
 (defun syntax-styling
   "Map neutral Roo syntax decorations to Roopl's terminal palette.
 
-  Args:
-  - `context`: Voodoo presentation context containing ordered
+   Args:
+   - `context`: Voodoo presentation context containing ordered
     `:decorations` over an editable Roo value.
 
-  Returns:
-  Concrete styled ranges for recognized `:roo.syntax/*` roles. Unknown roles
-  are omitted so other application layers can style them independently."
+   Returns:
+   Concrete styled ranges for recognized `:roo.syntax/*` roles. Unknown roles
+   are omitted so other application layers can style them independently."
   [context]
   (keep (:decorations context)
         (fn [decoration]
@@ -57,14 +57,14 @@
 (defun matching-delimiter-styling
   "Style the boundaries of matching-delimiter decorations.
 
-  Args:
-  - `context`: Voodoo presentation context containing ordered
+   Args:
+   - `context`: Voodoo presentation context containing ordered
     `:decorations` over an editable Roo value.
 
-  Returns:
-  Concrete one-scalar ranges for both boundaries of every
-  `:roopl/matching-delimiters` decoration. Each range carries Soot's
-  `:bold` style."
+   Returns:
+   Concrete one-scalar ranges for both boundaries of every
+   `:roopl/matching-delimiters` decoration. Each range carries Soot's
+   `:bold` style."
   [context]
   (flat-map (filter (:decorations context)
                     (fn [decoration]
@@ -82,10 +82,10 @@
 (def default
   "Default Roopl editor with syntax presentation and matched delimiters.
 
-  The value is a composed Voodoo editor. One presentation layer contributes a
-  neutral syntax and matching-delimiter ranges from Wraparoo. Separate styling
-  layers map syntax roles to Roopl's terminal palette and matched boundaries to
-  bold. The top-level `:paint` function is `soot/paint`."
+   The value is a composed Voodoo editor. One presentation layer contributes a
+   neutral syntax and matching-delimiter ranges from Wraparoo. Separate styling
+   layers map syntax roles to Roopl's terminal palette and matched boundaries to
+   bold. The top-level `:paint` function is `soot/paint`."
   (assoc (editor/compose
            text-editor/default
            {:layers [{:decorations source-decorations}]}

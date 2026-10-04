@@ -12,13 +12,13 @@
 (defun main
   "Run the interactive roopl terminal frontend.
 
-  Args:
-  - `args`: Command-line argument vector. No arguments are currently accepted.
+   Args:
+   - `args`: Command-line argument vector. No arguments are currently accepted.
 
-  Returns:
-  `nil` after the frontend exits on stream EOF or an unhandled terminal
-  interrupt/EOF keystroke. Submitted source is evaluated by a dedicated local
-  Roo runtime."
+   Returns:
+   `nil` after the frontend exits on stream EOF or an unhandled terminal
+   interrupt/EOF keystroke. Submitted source is evaluated by a dedicated local
+   Roo runtime."
   [args]
   (prn! "roopl 0.1.0")
   (prn! "-----------")
