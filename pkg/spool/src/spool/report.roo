@@ -7,12 +7,12 @@
 (defun project-context
   "Apply report selection and collapsing options to one context.
 
-  Args:
-  - `context`: Context node to project.
-  - `options`: Report rendering options.
+   Args:
+   - `context`: Context node to project.
+   - `options`: Report rendering options.
 
-  Returns:
-  The projected context, or `nil` when it is not selected."
+   Returns:
+   The projected context, or `nil` when it is not selected."
   [context options]
   (let [only-keys (or (:only-keys options)
                       (:include-keys options)
@@ -40,12 +40,12 @@
 (defun project-contexts
   "Apply report selection and collapsing options to context nodes.
 
-  Args:
-  - `contexts`: Context nodes to project.
-  - `options`: Report rendering options.
+   Args:
+   - `contexts`: Context nodes to project.
+   - `options`: Report rendering options.
 
-  Returns:
-  Selected and projected context nodes."
+   Returns:
+   Selected and projected context nodes."
   [contexts options]
   (keep contexts
         (fn [context]
@@ -58,13 +58,13 @@
 (defun append-context-lines!
   "Append rendered context lines depth-first.
 
-  Args:
-  - `lines`: Mutable output line vector.
-  - `contexts`: Context nodes at the current tree level.
-  - `prefix`: Tree indentation inherited from parent contexts.
+   Args:
+   - `lines`: Mutable output line vector.
+   - `contexts`: Context nodes at the current tree level.
+   - `prefix`: Tree indentation inherited from parent contexts.
 
-  Returns:
-  `nil` after appending the context lines."
+   Returns:
+   `nil` after appending the context lines."
   [lines contexts prefix]
   (let [index 0
         contexts (or contexts [])]
@@ -90,12 +90,12 @@
 (defun lines
   "Render a report tree as text lines.
 
-  Args:
-  - `tree`: Report tree containing `:contexts`.
-  - `options`: Optional selection and collapsing options.
+   Args:
+   - `tree`: Report tree containing `:contexts`.
+   - `options`: Optional selection and collapsing options.
 
-  Returns:
-  Rendered lines beginning with the `spool` heading."
+   Returns:
+   Rendered lines beginning with the `spool` heading."
   [tree & options]
   (let [tree (update tree
                      :contexts

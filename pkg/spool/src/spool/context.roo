@@ -7,9 +7,9 @@
 (def state
   "Mutable context collection state.
 
-  `:roots` contains recorded root contexts.
-  `:stack` contains paths to open contexts, with the current context first.
-  `:metadata` contains metadata recorded since the last `reset!`"
+   `:roots` contains recorded root contexts.
+   `:stack` contains paths to open contexts, with the current context first.
+   `:metadata` contains metadata recorded since the last `reset!`"
   {:metadata {}
    :roots []
    :stack []})
@@ -21,12 +21,12 @@
 (defun metadata-map
   "Merge optional context metadata maps.
 
-  Args:
-  - `metadata`: The first optional metadata map.
-  - `rest`: Additional metadata maps.
+   Args:
+   - `metadata`: The first optional metadata map.
+   - `rest`: Additional metadata maps.
 
-  Returns:
-  One map containing every non-nil metadata map."
+   Returns:
+   One map containing every non-nil metadata map."
   [metadata rest]
   (apply merge
          (concat [{}]
@@ -36,13 +36,13 @@
 (defun add-child-at-path
   "Append a context below a path in a context tree.
 
-  Args:
-  - `nodes`: Context nodes at the current tree level.
-  - `path`: Child indexes leading to the parent context.
-  - `child`: Context node to append.
+   Args:
+   - `nodes`: Context nodes at the current tree level.
+   - `path`: Child indexes leading to the parent context.
+   - `child`: Context node to append.
 
-  Returns:
-  A context tree containing the appended child."
+   Returns:
+   A context tree containing the appended child."
   [nodes path child]
   (if (empty? path)
     (append nodes child)
@@ -57,13 +57,13 @@
 (defun update-node-at-path
   "Update a context node at a path.
 
-  Args:
-  - `nodes`: Context nodes at the current tree level.
-  - `path`: Child indexes leading to the context.
-  - `update-fn`: Function receiving and returning the selected context.
+   Args:
+   - `nodes`: Context nodes at the current tree level.
+   - `path`: Child indexes leading to the context.
+   - `update-fn`: Function receiving and returning the selected context.
 
-  Returns:
-  A context tree containing the updated context."
+   Returns:
+   A context tree containing the updated context."
   [nodes path update-fn]
   (let [index (head path)
         node (nth nodes index)]
@@ -82,12 +82,12 @@
 (defun node-at-path
   "Return the context node at a path.
 
-  Args:
-  - `nodes`: Context nodes at the current tree level.
-  - `path`: Child indexes leading to the context.
+   Args:
+   - `nodes`: Context nodes at the current tree level.
+   - `path`: Child indexes leading to the context.
 
-  Returns:
-  The selected context node."
+   Returns:
+   The selected context node."
   [nodes path]
   (let [node (nth nodes (head path))]
     (if (empty? (tail path))
@@ -97,12 +97,12 @@
 (defun child-count-at-path
   "Return the number of children below a context path.
 
-  Args:
-  - `nodes`: Context nodes at the current tree level.
-  - `path`: Child indexes leading to the parent context.
+   Args:
+   - `nodes`: Context nodes at the current tree level.
+   - `path`: Child indexes leading to the parent context.
 
-  Returns:
-  The number of direct children below the path."
+   Returns:
+   The number of direct children below the path."
   [nodes path]
   (if (empty? path)
     (count nodes)
@@ -112,7 +112,7 @@
 (defun snapshot
   "Return the collected context tree.
 
-  Returns:
-  A map containing all root contexts."
+   Returns:
+   A map containing all root contexts."
   []
   {:contexts (:roots state)})
