@@ -10,11 +10,11 @@
 (defun make
   "Create a footsteps work value from a work specification.
 
-  Args:
-  - `spec`: Work specification containing `:id`, `:data`, `:steps`, and `:start`. Optional `:progress-max` controls the progress scale.
+   Args:
+   - `spec`: Work specification containing `:id`, `:data`, `:steps`, and `:start`. Optional `:progress-max` controls the progress scale.
 
-  Returns:
-  A runnable work map with queued step instances and progress state."
+   Returns:
+   A runnable work map with queued step instances and progress state."
   [spec]
   (let [progress-max (or (:progress-max spec) scope/default-progress-max)
         root-scope (scope/make (:id spec) 0 progress-max)
@@ -33,11 +33,11 @@
 (defun complete?
   "Return whether a work value has completed.
 
-  Args:
-  - `work`: Work value returned by `make`, `advance`, `slice`, or `run`.
+   Args:
+   - `work`: Work value returned by `make`, `advance`, `slice`, or `run`.
 
-  Returns:
-  `true` when the work status is complete; otherwise `false`."
+   Returns:
+   `true` when the work status is complete; otherwise `false`."
   [work]
   (= :footsteps.status/complete (:status work)))
 
@@ -144,12 +144,12 @@
 (defun advance
   "Advance a work value by one observable step.
 
-  Args:
-  - `work`: Work value returned by `make` or a previous `advance`/`slice`/`run`.
+   Args:
+   - `work`: Work value returned by `make` or a previous `advance`/`slice`/`run`.
 
-  Returns:
-  A result map containing `:work`, `:complete?`, `:result`, `:progress`, and
-  optional `:metadata` from the step."
+   Returns:
+   A result map containing `:work`, `:complete?`, `:result`, `:progress`, and
+   optional `:metadata` from the step."
   [work]
   (let [work (start-current work)]
     (if (complete? work)
@@ -181,12 +181,12 @@
 (defun slice
   "Advance work for one cooperative time slice.
 
-  Args:
-  - `work`: Work value returned by `make` or a previous `advance`/`slice`/`run`.
-  - `opts`: Options map. Supports `:clock`, `:target-duration-ms`, legacy `:min-duration-ms`, `:max-duration-ms`, and `:max-steps`.
+   Args:
+   - `work`: Work value returned by `make` or a previous `advance`/`slice`/`run`.
+   - `opts`: Options map. Supports `:clock`, `:target-duration-ms`, legacy `:min-duration-ms`, `:max-duration-ms`, and `:max-steps`.
 
-  Returns:
-  A result map like `advance`, plus `:steps-run`, `:elapsed-ms`, and `:stop-reason`."
+   Returns:
+   A result map like `advance`, plus `:steps-run`, `:elapsed-ms`, and `:stop-reason`."
   [work opts]
   (let [clock (or (:clock opts)
                   (fn []
@@ -233,11 +233,11 @@
 (defun run
   "Advance work repeatedly inside a time and step budget.
 
-  Args:
-  - `work`: Work value returned by `make` or a previous `advance`/`slice`/`run`.
-  - `opts`: Options map. Supports `:clock`, `:min-duration-ms`, `:target-duration-ms`, `:max-duration-ms`, and `:max-steps`.
+   Args:
+   - `work`: Work value returned by `make` or a previous `advance`/`slice`/`run`.
+   - `opts`: Options map. Supports `:clock`, `:min-duration-ms`, `:target-duration-ms`, `:max-duration-ms`, and `:max-steps`.
 
-  Returns:
-  A result map like `slice`, including `:steps-run`, `:elapsed-ms`, and `:stop-reason`."
+   Returns:
+   A result map like `slice`, including `:steps-run`, `:elapsed-ms`, and `:stop-reason`."
   [work opts]
   (slice work opts))

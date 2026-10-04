@@ -7,11 +7,11 @@
 (defun report
   "Normalize a progress report candidate.
 
-  Args:
-  - `candidate`: Existing progress report or work value.
+   Args:
+   - `candidate`: Existing progress report or work value.
 
-  Returns:
-  A progress report map with progress values, labels, ids, and scope fields."
+   Returns:
+   A progress report map with progress values, labels, ids, and scope fields."
   [candidate]
   (if (and (:progress-value candidate)
            (:progress-max candidate))
@@ -27,11 +27,11 @@
 (defun ratio
   "Return a clamped progress ratio for a report.
 
-  Args:
-  - `progress-report`: Progress report or work value.
+   Args:
+   - `progress-report`: Progress report or work value.
 
-  Returns:
-  A number from `0` to `1`."
+   Returns:
+   A number from `0` to `1`."
   [progress-report]
   (let [progress-report (report progress-report)]
     (clamp 0 1 (/ (or (:progress-value progress-report) 0)
@@ -40,12 +40,12 @@
 (defun project
   "Project child progress into a parent progress scope.
 
-  Args:
-  - `scope-spec`: Target scope with `:start`, `:end`, and optional `:progress-max`, label, and id fields.
-  - `progress-report`: Child progress report or work value.
+   Args:
+   - `scope-spec`: Target scope with `:start`, `:end`, and optional `:progress-max`, label, and id fields.
+   - `progress-report`: Child progress report or work value.
 
-  Returns:
-  A progress report in the parent progress coordinate space."
+   Returns:
+   A progress report in the parent progress coordinate space."
   [scope-spec progress-report]
   (let [progress-report (report progress-report)
         progress-scope (scope/make
@@ -78,11 +78,11 @@
 (defun projected-value
   "Return the global progress value represented by a step.
 
-  Args:
-  - `step`: Step instance with a `:scope` and optional nested `:progress`.
+   Args:
+   - `step`: Step instance with a `:scope` and optional nested `:progress`.
 
-  Returns:
-  The step scope start, or nested progress projected through the step scope."
+   Returns:
+   The step scope start, or nested progress projected through the step scope."
   [step]
   (if-let [progress-report (:progress step)]
     (+ (-> step :scope :start)
@@ -100,11 +100,11 @@
 (defun value
   "Return the current progress report for a work value.
 
-  Args:
-  - `work`: Work value from `footsteps.work`.
+   Args:
+   - `work`: Work value from `footsteps.work`.
 
-  Returns:
-  A monotonic progress report for the current step or queued step."
+   Returns:
+   A monotonic progress report for the current step or queued step."
   [work]
   (let [raw (raw-value work)
         highest (or (:highest-progress work) 0)

@@ -5,9 +5,9 @@
 (def append-strategy
   "Append strategy keywords accepted by step results.
 
-  Returns:
-  A map with `:within-current-scope`, `:after-current`, and `:hidden`
-  strategy keywords."
+   Returns:
+   A map with `:within-current-scope`, `:after-current`, and `:hidden`
+   strategy keywords."
   {:within-current-scope :footsteps.append/within-current-scope
    :after-current :footsteps.append/after-current
    :hidden :footsteps.append/hidden})
@@ -15,13 +15,13 @@
 (defun step-weight
   "Return the progress weight for a queued step entry.
 
-  Args:
-  - `work`: Parent work value.
-  - `entry`: Start or append entry being allocated.
-  - `step`: Step configuration from `:steps`.
+   Args:
+   - `work`: Parent work value.
+   - `entry`: Start or append entry being allocated.
+   - `step`: Step configuration from `:steps`.
 
-  Returns:
-  A numeric weight. `:weight :inherit` resolves the step estimate."
+   Returns:
+   A numeric weight. `:weight :inherit` resolves the step estimate."
   [work entry step]
   (let [weight (:weight step)]
     (cond
@@ -56,13 +56,13 @@
 (defun allocate-instances
   "Allocate queued step instances across a parent progress scope.
 
-  Args:
-  - `work`: Parent work value.
-  - `entries`: Step entries to allocate.
-  - `parent-scope`: Scope whose width is divided by entry weights.
+   Args:
+   - `work`: Parent work value.
+   - `entries`: Step entries to allocate.
+   - `parent-scope`: Scope whose width is divided by entry weights.
 
-  Returns:
-  A vector of step instances with concrete progress scopes."
+   Returns:
+   A vector of step instances with concrete progress scopes."
   [work entries parent-scope]
   (let [entries (or entries [])
         entry-count (count entries)
@@ -121,13 +121,13 @@
 (defun append-work
   "Append dynamic work returned by a completed step.
 
-  Args:
-  - `work`: Parent work value after the current step has completed.
-  - `step`: Completed step instance.
-  - `result`: Step result map that may contain `:append` and `:append-strategy`.
+   Args:
+   - `work`: Parent work value after the current step has completed.
+   - `step`: Completed step instance.
+   - `result`: Step result map that may contain `:append` and `:append-strategy`.
 
-  Returns:
-  Updated work with appended entries inserted according to the chosen strategy."
+   Returns:
+   Updated work with appended entries inserted according to the chosen strategy."
   [work step result]
   (let [append (:append result)
         entries (cond

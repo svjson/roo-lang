@@ -7,13 +7,13 @@
 (defun make
   "Create a progress scope.
 
-  Args:
-  - `id`: Scope identifier.
-  - `start`: Inclusive start value in parent progress space.
-  - `end`: End value in parent progress space.
+   Args:
+   - `id`: Scope identifier.
+   - `start`: Inclusive start value in parent progress space.
+   - `end`: End value in parent progress space.
 
-  Returns:
-  A scope map with `:id`, `:start`, and `:end`."
+   Returns:
+   A scope map with `:id`, `:start`, and `:end`."
   [id start end]
   {:id id
    :start start
@@ -22,10 +22,10 @@
 (defun size
   "Return the non-negative size of a progress scope.
 
-  Args:
-  - `scope`: Scope map with `:start` and `:end`.
+   Args:
+   - `scope`: Scope map with `:start` and `:end`.
 
-  Returns:
-  `:end - :start`, clamped to zero."
+   Returns:
+   `:end - :start`, clamped to zero."
   [scope]
   (max 0 (- (:end scope) (:start scope))))
