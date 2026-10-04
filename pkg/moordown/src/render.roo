@@ -5,12 +5,12 @@
 (defun backtick-run-length
   "Return the backtick run length at INDEX in TEXT.
 
-  Args:
-  - `text`: Source text.
-  - `index`: Start index.
+   Args:
+   - `text`: Source text.
+   - `index`: Start index.
 
-  Returns:
-  Number of consecutive backticks starting at INDEX."
+   Returns:
+   Number of consecutive backticks starting at INDEX."
   [text index]
   (let [run 0]
     (while (and (< (+ index run) (count text))
@@ -21,11 +21,11 @@
 (defun longest-backtick-run
   "Return the longest backtick run in TEXT.
 
-  Args:
-  - `text`: Source text.
+   Args:
+   - `text`: Source text.
 
-  Returns:
-  Length of the longest consecutive backtick run."
+   Returns:
+   Length of the longest consecutive backtick run."
   [text]
   (let [index 0
         longest 0]
@@ -39,11 +39,11 @@
 (defun code-span
   "Render TEXT as Markdown inline code.
 
-  Args:
-  - `text`: Inline code text.
+   Args:
+   - `text`: Inline code text.
 
-  Returns:
-  Markdown code span using a fence longer than any backtick run in TEXT."
+   Returns:
+   Markdown code span using a fence longer than any backtick run in TEXT."
   [text]
   (let [fence (apply str (repeat (+ (longest-backtick-run text) 1) "`"))]
     (str fence text fence)))
@@ -51,11 +51,11 @@
 (defun render-inline
   "Render inline Markdown content.
 
-  Args:
-  - `content`: Plain text, nil, or a Moordown inline node.
+   Args:
+   - `content`: Plain text, nil, or a Moordown inline node.
 
-  Returns:
-  Markdown text."
+   Returns:
+   Markdown text."
   [content]
   (case (:kind content)
     :code (code-span (:content content))
@@ -65,11 +65,11 @@
 (defun escaped-table-cell
   "Render a table cell value with table-breaking characters escaped.
 
-  Args:
-  - `value`: Cell content.
+   Args:
+   - `value`: Cell content.
 
-  Returns:
-  Cell text where `|` is escaped and newlines become `<br>`."
+   Returns:
+   Cell text where `|` is escaped and newlines become `<br>`."
   [value]
   (string/replace (string/replace (render-inline value) "|" "\\|")
                   "\n"
@@ -78,12 +78,12 @@
 (defun table-cell
   "Return the normalized table cell at INDEX.
 
-  Args:
-  - `cells`: Row cell values.
-  - `index`: Zero-based column index.
+   Args:
+   - `cells`: Row cell values.
+   - `index`: Zero-based column index.
 
-  Returns:
-  Escaped cell text, or an empty string when the row has no value there."
+   Returns:
+   Escaped cell text, or an empty string when the row has no value there."
   [cells index]
   (if (< index (count cells))
     (escaped-table-cell (nth cells index))
@@ -92,12 +92,12 @@
 (defun normalized-row
   "Normalize a table row to COLUMN-COUNT escaped cells.
 
-  Args:
-  - `row`: Source row values.
-  - `column-count`: Number of cells expected by the table headers.
+   Args:
+   - `row`: Source row values.
+   - `column-count`: Number of cells expected by the table headers.
 
-  Returns:
-  A vector of rendered cell strings."
+   Returns:
+   A vector of rendered cell strings."
   [row column-count]
   (let [cells []
         index 0]
@@ -109,12 +109,12 @@
 (defun normalized-rows
   "Normalize table rows to match COLUMN-COUNT.
 
-  Args:
-  - `rows`: Source table rows.
-  - `column-count`: Number of cells expected by the table headers.
+   Args:
+   - `rows`: Source table rows.
+   - `column-count`: Number of cells expected by the table headers.
 
-  Returns:
-  A sequence of normalized row vectors."
+   Returns:
+   A sequence of normalized row vectors."
   [rows column-count]
   (map rows
        (fn [row]
@@ -123,11 +123,11 @@
 (defun initial-widths
   "Return minimum table column widths for HEADERS.
 
-  Args:
-  - `headers`: Rendered header cell strings.
+   Args:
+   - `headers`: Rendered header cell strings.
 
-  Returns:
-  Widths with a minimum of three characters for Markdown separators."
+   Returns:
+   Widths with a minimum of three characters for Markdown separators."
   [headers]
   (map headers
        (fn [header]
@@ -136,25 +136,25 @@
 (defun widen-column
   "Return WIDTHS with one column widened to fit CELL.
 
-  Args:
-  - `widths`: Current column widths.
-  - `index`: Column index.
-  - `cell`: Rendered cell text.
+   Args:
+   - `widths`: Current column widths.
+   - `index`: Column index.
+   - `cell`: Rendered cell text.
 
-  Returns:
-  Updated width vector."
+   Returns:
+   Updated width vector."
   [widths index cell]
   (assoc widths index (max (nth widths index) (count cell))))
 
 (defun widen-row
   "Return WIDTHS widened to fit ROW.
 
-  Args:
-  - `widths`: Current column widths.
-  - `row`: Rendered row cells.
+   Args:
+   - `widths`: Current column widths.
+   - `row`: Rendered row cells.
 
-  Returns:
-  Updated width vector."
+   Returns:
+   Updated width vector."
   [widths row]
   (let [index 0]
     (while (< index (count row))
@@ -165,12 +165,12 @@
 (defun table-widths
   "Return padded Markdown table widths.
 
-  Args:
-  - `headers`: Rendered header cells.
-  - `rows`: Rendered table rows.
+   Args:
+   - `headers`: Rendered header cells.
+   - `rows`: Rendered table rows.
 
-  Returns:
-  Width vector for aligned Markdown table rendering."
+   Returns:
+   Width vector for aligned Markdown table rendering."
   [headers rows]
   (let [widths (initial-widths headers)]
     (doseq [row rows]
@@ -180,12 +180,12 @@
 (defun padded-cells
   "Pad CELLS to WIDTHS.
 
-  Args:
-  - `cells`: Rendered cell strings.
-  - `widths`: Column widths.
+   Args:
+   - `cells`: Rendered cell strings.
+   - `widths`: Column widths.
 
-  Returns:
-  Padded cell strings."
+   Returns:
+   Padded cell strings."
   [cells widths]
   (let [result []
         index 0]
@@ -201,23 +201,23 @@
 (defun render-table-row
   "Render a single Markdown table row.
 
-  Args:
-  - `cells`: Rendered cell strings.
-  - `widths`: Column widths.
+   Args:
+   - `cells`: Rendered cell strings.
+   - `widths`: Column widths.
 
-  Returns:
-  A Markdown table row."
+   Returns:
+   A Markdown table row."
   [cells widths]
   (str "| " (apply join (concat [" | "] (padded-cells cells widths))) " |"))
 
 (defun separator-cells
   "Return Markdown separator cells for WIDTHS.
 
-  Args:
-  - `widths`: Column widths.
+   Args:
+   - `widths`: Column widths.
 
-  Returns:
-  A sequence of `-` strings."
+   Returns:
+   A sequence of `-` strings."
   [widths]
   (map widths
        (fn [width]
@@ -226,11 +226,11 @@
 (defun render-table
   "Render a Markdown table block.
 
-  Args:
-  - `block`: A `:table` node.
+   Args:
+   - `block`: A `:table` node.
 
-  Returns:
-  Markdown table text without a trailing newline."
+   Returns:
+   Markdown table text without a trailing newline."
   [block]
   (let [headers (map (:headers block) escaped-table-cell)
         rows (normalized-rows (:rows block) (count headers))
@@ -244,11 +244,11 @@
 (defun render-block
   "Render a Markdown block.
 
-  Args:
-  - `block`: A Moordown block node, nil, or plain value.
+   Args:
+   - `block`: A Moordown block node, nil, or plain value.
 
-  Returns:
-  Markdown text for the block."
+   Returns:
+   Markdown text for the block."
   [block]
   (case (:kind block)
     :document (render-document (:blocks block))
@@ -263,11 +263,11 @@
 (defun render-document
   "Render Markdown blocks as a complete document.
 
-  Args:
-  - `blocks`: Markdown block nodes.
+   Args:
+   - `blocks`: Markdown block nodes.
 
-  Returns:
-  Markdown text with blank lines between blocks and one trailing newline."
+   Returns:
+   Markdown text with blank lines between blocks and one trailing newline."
   [blocks]
   (if (empty? blocks)
     ""
