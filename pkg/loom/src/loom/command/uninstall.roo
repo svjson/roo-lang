@@ -8,8 +8,6 @@
     (if (io/exists? target-dir)
       (do
         (io/remove-tree! target-dir)
-        (prn (str "Uninstalled " package-id " from " target-dir))
+        (prn! (str "Uninstalled " package-id " from " target-dir))
         target-dir)
-      (do
-        (prn (str "loom: package is not installed: " package-id))
-        nil))))
+      (prn! (str "loom: package is not installed: " package-id)))))

@@ -1,15 +1,18 @@
 (ns loom.command.list-test
   (:require proof.core
-            [proof.syntax :as s]
+            proof.fixture
+            [proof.scenario :as s]
+            [roo.io :as io]
             [loom.command.install :as install]
             [loom.command.list :as list]
             [loom.test-support :as support]))
 
 (deftest lists-installed-packages-as-package-at-version
+  [tmp-dir]
   (s/given
-    (let [repo-root (support/fresh-repo! "loom-proof-list")]
-      (install/install! (support/loom-package-dir) repo-root true)
-      (install/install! (support/proof-package-dir) repo-root true)
+    (let [repo-root (io/join-path tmp-dir "repo")]
+      (install/install! (support/loom-package! tmp-dir) repo-root true)
+      (install/install! (support/proof-package! tmp-dir) repo-root true)
       repo-root))
 
   (s/when [repo-root]
@@ -19,8 +22,9 @@
     (is (= ["loom@0.1.0" "proof@0.1.0"] installed-packages))))
 
 (deftest empty-repository-lists-no-packages
+  [tmp-dir]
   (s/given
-    (support/fresh-repo! "loom-proof-list-empty"))
+    (io/join-path tmp-dir "repo"))
 
   (s/when [repo-root]
     (list/installed-package-ids repo-root))

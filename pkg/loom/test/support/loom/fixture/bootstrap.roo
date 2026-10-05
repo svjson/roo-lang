@@ -7,12 +7,11 @@
 
 ;; Fixtures
 
-(deffixture package-with-missing-dependency {:storage :cache}
-  (let [source-root (support/build-path "loom-proof-bootstrap-missing-sources")]
-    (when (io/exists? source-root)
-      (io/remove-tree! source-root))
-    {:source-root source-root
+(deffixture package-with-missing-dependency
+  {:kind :scoped}
+  (fn [_config tmp-dir]
+    {:source-root tmp-dir
      :package-dir
-     (support/fresh-package-at!
-       (io/join-path source-root "app")
+     (support/package-at!
+       (io/join-path tmp-dir "app")
        "{:name app :version \"1.0.0\" :dependencies {missing \"2.0.0\"} :load-roots [\"src\"]}")}))

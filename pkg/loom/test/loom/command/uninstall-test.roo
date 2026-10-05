@@ -1,7 +1,7 @@
 (ns loom.command.uninstall-test
   (:require proof.core
             proof.fixture
-            [proof.syntax :as s]
+            [proof.scenario :as s]
             [roo.io :as io]
             [loom.command.install :as install]
             [loom.command.link :as link]
@@ -13,25 +13,29 @@
 
 ;; Fixtures
 
-(deffixture linked-package {:storage :cache}
-  (let [repo-root (support/fresh-repo! "loom-proof-link-uninstall")
+(deffixture linked-package
+  {:kind :scoped}
+  (fn [_config tmp-dir]
+    (let [repo-root (io/join-path tmp-dir "repo")
         package-dir
-        (support/fresh-package! "loom-proof-link-uninstall-package"
-                                "{:name linked :version \"0.1.0\" :dependencies [] :load-roots [\"src\"]}")
+        (support/package! tmp-dir
+                          "package"
+                          "{:name linked :version \"0.1.0\" :dependencies [] :load-roots [\"src\"]}")
         target-dir (repository/package-target-dir repo-root "linked" "0.1.0")]
-    (link/link! package-dir repo-root)
-    {:repo-root repo-root
-     :package-dir package-dir
-     :target-dir target-dir}))
+      (link/link! package-dir repo-root)
+      {:repo-root repo-root
+       :package-dir package-dir
+       :target-dir target-dir})))
 
 
 
 ;;; loom.command.uninstall/uninstall!
 
 (deftest uninstall!/removes-installed-package-version
+  [tmp-dir]
   (s/given
-    (let [repo-root (support/fresh-repo! "loom-proof-uninstall")]
-      (install/install! (support/loom-package-dir) repo-root true)
+    (let [repo-root (io/join-path tmp-dir "repo")]
+      (install/install! (support/loom-package! tmp-dir) repo-root true)
       {:repo-root repo-root
        :target-dir (repository/package-target-dir repo-root "loom" "0.1.0")}))
 
@@ -53,8 +57,9 @@
     (is (io/exists? (io/join-path (:package-dir linked-package) "package.edn")))))
 
 (deftest uninstall!/returns-nil-for-missing-package
+  [tmp-dir]
   (s/given
-    (support/fresh-repo! "loom-proof-uninstall-missing"))
+    (io/join-path tmp-dir "repo"))
 
   (s/when [repo-root]
     (uninstall/uninstall! repo-root "missing" "0.1.0"))

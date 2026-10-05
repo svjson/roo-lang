@@ -224,6 +224,19 @@ Flat output is also available:
 loom deps /path/to/package --flat
 ```
 
+Dependency scope defaults to the package's main dependencies. Select only the
+root package's development dependencies, or both main and development
+dependencies, with `--scope`:
+
+```sh
+loom deps /path/to/package --scope dev
+loom deps /path/to/package --scope all
+```
+
+Scope applies only to the root package. Dependencies always contribute their
+main transitive dependency closure. When `all` selects the same normalized
+package name from both scopes, the development declaration wins.
+
 ## Package Manifests
 
 Loom expects each package directory to contain `package.edn`.

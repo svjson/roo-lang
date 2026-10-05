@@ -1,6 +1,6 @@
 (ns loom.common.package-spec-test
   (:require proof.core
-            [proof.syntax :as s]
+            [proof.scenario :as s]
             [loom.common.package-spec :as package-spec]))
 
 (deftest parses-package-at-version-specs

@@ -1,7 +1,7 @@
 (ns loom.core-test
   (:require proof.core
             proof.fixture
-            [proof.syntax :as s]
+            [proof.scenario :as s]
             [roo.io :as io]
             [loom.core :as core]
             [loom.command.install :as install]
@@ -14,8 +14,9 @@
 ;;; loom.core/main
 
 (deftest main/dispatches-list-command
+  [tmp-dir]
   (s/given
-    ["list" "-R" (support/fresh-repo! "loom-proof-core-list")])
+    ["list" "-R" (io/join-path tmp-dir "repo")])
 
   (s/when [list-argv]
     (core/main list-argv))
@@ -24,11 +25,9 @@
     (is (= [] list-result))))
 
 (deftest main/dispatches-init-command
+  [tmp-dir]
   (s/given
-    (let [package-dir (support/build-path "loom-proof-core-init")]
-      (when (io/exists? package-dir)
-        (io/remove-tree! package-dir))
-      ["init" package-dir "--name" "core-sample"]))
+    ["init" (io/join-path tmp-dir "package") "--name" "core-sample"])
 
   (s/when [init-argv]
     (core/main init-argv))
@@ -54,12 +53,33 @@
 
 
 
+;;; loom.core/deps-scope
+
+(deftest deps-scope/defaults-to-main
+  (is (= :main (core/deps-scope ["deps" "."]))))
+
+(deftest deps-scope/parses-development-and-all-scopes
+  (is (= :dev (core/deps-scope ["deps" "." "--scope" "dev"])))
+  (is (= :all (core/deps-scope ["deps" "." "--scope" "all"]))))
+
+(deftest deps-scope/rejects-an-unsupported-scope
+  (is (nil? (core/deps-scope ["deps" "." "--scope" "other"]))))
+
+
+
+;;; loom.core/deps-command
+
+(deftest deps-command/returns-failure-for-an-unsupported-scope
+  (is (= 1 (core/deps-command ["deps" "." "--scope" "other"]))))
+
+
+
 ;;; loom.core/bootstrap-command
 
 (deftest bootstrap-command/returns-failure-exit-code-for-rejected-bootstrap
-  [package-with-missing-dependency]
+  [package-with-missing-dependency tmp-dir]
   (s/given
-    (support/fresh-repo! "loom-proof-bootstrap-command-repo"))
+    (io/join-path tmp-dir "repo"))
 
   (s/when [repo-root]
     (core/bootstrap-command ["bootstrap"
@@ -77,9 +97,10 @@
 ;;; loom.core/uninstall-command
 
 (deftest uninstall-command/accepts-package-at-version
+  [tmp-dir]
   (s/given
-    (let [repo-root (support/fresh-repo! "loom-proof-uninstall-package-id")]
-      (install/install! (support/loom-package-dir) repo-root true)
+    (let [repo-root (io/join-path tmp-dir "repo")]
+      (install/install! (support/loom-package! tmp-dir) repo-root true)
       {:repo-root repo-root
        :target-dir (repository/package-target-dir repo-root "loom" "0.1.0")}))
 

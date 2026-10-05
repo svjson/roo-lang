@@ -1,5 +1,6 @@
 (ns loom.package.preflight-test
   (:require proof.core
+            proof.fixture
             [proof.scenario :as s]
             [roo.io :as io]
             [loom.package.preflight :as preflight]
@@ -9,8 +10,10 @@
 ;;; loom.package.prefight/check
 
 (deftest accepts-complete-package-artifacts
+  [tmp-dir]
   (s/given
-    (let [package-dir (support/fresh-package!
+    (let [package-dir (support/package!
+                       tmp-dir
                        "loom-proof-preflight-complete"
                        "{:name sample\n :version \"1.0.0\"\n :load-roots [\"src\"]\n :native-libraries [{:name \"sample-native\" :path \"native\"}]}")]
       (io/spit! (io/join-path package-dir "src/sample.roo")
@@ -29,8 +32,10 @@
 
 
 (deftest accepts-package-artifacts-with-namespace-root-only-sources
+  [tmp-dir]
   (s/given
-    (let [package-dir (support/fresh-package!
+    (let [package-dir (support/package!
+                        tmp-dir
                         "loom-proof-preflight-inferred-root"
                         "{:name sample\n :version \"1.0.0\"\n :namespace-roots {sample \"lib\"}}")]
       (io/spit! (io/join-path package-dir "lib/sample.roo")
@@ -47,8 +52,10 @@
 
 
 (deftest check/accepts-a-prepared-symbol-index-without-native-sources
+  [tmp-dir]
   (s/given
-    (let [package-dir (support/fresh-package!
+    (let [package-dir (support/package!
+                        tmp-dir
                         "loom-proof-preflight-prepared-index"
                         "{:name sample\n :version \"1.0.0\"\n :load-roots [\"src\"]\n :native-libraries [{:name \"sample-native\" :path \"native\" :source [\"include\"]}]}")
           symbol-index {:format :roo/symbol-index
@@ -75,8 +82,10 @@
 
 
 (deftest check/rejects-a-prepared-index-for-another-package
+  [tmp-dir]
   (s/given
-    (let [package-dir (support/fresh-package!
+    (let [package-dir (support/package!
+                        tmp-dir
                         "loom-proof-preflight-wrong-index"
                         "{:name sample\n :version \"1.0.0\"\n :load-roots [\"src\"]}")]
       (io/spit! (io/join-path package-dir "src/sample.roo")
@@ -102,10 +111,12 @@
 
 
 (deftest reports-every-missing-declared-payload
+  [tmp-dir]
   (s/given
-    (support/fresh-package!
-     "loom-proof-preflight-missing"
-     "{:name incomplete\n :version \"1.0.0\"\n :load-roots [\"src\"]\n :native-libraries [{:name \"incomplete-native\" :path \"native\"}]}"))
+    (support/package!
+      tmp-dir
+      "loom-proof-preflight-missing"
+      "{:name incomplete\n :version \"1.0.0\"\n :load-roots [\"src\"]\n :native-libraries [{:name \"incomplete-native\" :path \"native\"}]}"))
 
   (s/when [package-dir]
     (preflight/check package-dir))
@@ -118,8 +129,10 @@
 
 
 (deftest rejects-paths-that-escape-the-package
+  [tmp-dir]
   (s/given
-    (support/fresh-package!
+    (support/package!
+      tmp-dir
       "loom-proof-preflight-unsafe"
       "{:name unsafe\n :version \"1.0.0\"\n :load-roots [\"../src\"]}"))
 
@@ -132,8 +145,10 @@
 
 
 (deftest accepts-a-native-library-with-a-declared-source-root
+  [tmp-dir]
   (s/given
-    (let [package-dir (support/fresh-package!
+    (let [package-dir (support/package!
+                       tmp-dir
                        "loom-proof-preflight-native-source"
                        "{:name sample\n :version \"1.0.0\"\n :load-roots [\"src\"]\n :native-libraries [{:name \"sample-native\" :path \"native\" :source [\"include\"]}]}")]
       (io/spit! (io/join-path package-dir "src/sample.roo")
@@ -151,8 +166,10 @@
 
 
 (deftest reports-a-missing-declared-source-root
+  [tmp-dir]
   (s/given
-    (let [package-dir (support/fresh-package!
+    (let [package-dir (support/package!
+                       tmp-dir
                        "loom-proof-preflight-native-source-missing"
                        "{:name sample\n :version \"1.0.0\"\n :load-roots [\"src\"]\n :native-libraries [{:name \"sample-native\" :path \"native\" :source [\"include\"]}]}")]
       (io/spit! (io/join-path package-dir "src/sample.roo")

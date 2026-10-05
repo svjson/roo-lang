@@ -1,6 +1,6 @@
 (ns loom.common.manifest-test
   (:require proof.core
-            [proof.syntax :as s]
+            [proof.scenario :as s]
             [loom.common.manifest :as manifest]))
 
 (deftest accepts-minimal-valid-manifest

@@ -20,7 +20,7 @@
   (prn "       loom uninstall <package@version> [-R|--package-repository <dir>]")
   (prn "       loom list [-R|--package-repository <dir>]")
   (prn "       loom info <package@version> [-R|--package-repository <dir>]")
-  (prn "       loom deps <package-dir> [-R|--package-repository <dir>] [--flat] [--show-repeated]"))
+  (prn "       loom deps <package-dir> [-R|--package-repository <dir>] [--scope main|dev|all] [--flat] [--show-repeated]"))
 
 (defun option? [arg]
   (cond
@@ -104,12 +104,33 @@
                 (:version spec))
     (usage)))
 
+(defun deps-scope
+  "Parse the dependency scope selected by a deps command.
+
+   Args:
+   - `argv`: Command-line arguments beginning with `deps`.
+
+   Returns:
+   `:main`, `:dev`, or `:all`; nil for an unsupported scope."
+  [argv]
+  (case (args/option-from argv 1 "--scope" "main")
+    "main" :main
+    "dev" :dev
+    "all" :all
+    :default nil))
+
 (defun deps-command [argv]
   (if-let [package-dir (nth argv 1)]
-    (deps/deps! package-dir
-                (package-repository-from argv 1)
-                (args/flag-from? argv 1 "--show-repeated")
-                (args/flag-from? argv 1 "--flat"))
+    (if-let [scope (deps-scope argv)]
+      (deps/deps! package-dir
+                  (package-repository-from argv 1)
+                  {:scope scope
+                   :show-repeated? (args/flag-from? argv 1 "--show-repeated")
+                   :flat? (args/flag-from? argv 1 "--flat")})
+      (do
+        (prn (str "loom: unsupported dependency scope: "
+                  (args/option-from argv 1 "--scope" "")))
+        1))
     (usage)))
 
 (defun main [args]

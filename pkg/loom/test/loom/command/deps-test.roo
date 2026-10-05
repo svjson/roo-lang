@@ -1,7 +1,10 @@
 (ns loom.command.deps-test
   (:require proof.core
-            [proof.syntax :as s]
-            [loom.command.deps :as deps]))
+            proof.fixture
+            [proof.scenario :as s]
+            [roo.io :as io]
+            [loom.command.deps :as deps]
+            [loom.test-support :as support]))
 
 (deftest renders-dependency-graph-as-tree
   (s/given
@@ -79,3 +82,24 @@
   (s/then [flat-lines]
     (is (= ["alpha@1.0.0" "beta@1.0.0" "common@1.0.0"]
            flat-lines))))
+
+
+
+;;; loom.command.deps/deps!
+
+(deftest deps!/accepts-an-optional-options-map
+  [tmp-dir]
+  (let [package-dir (support/package!
+                      tmp-dir
+                      "package"
+                      "{:name app :version \"0.1.0\" :dependencies {main-dep \"1.0.0\"} :load-roots [\"src\"] :dev {:dependencies {dev-dep \"2.0.0\"}}}")
+        repo-root (io/join-path tmp-dir "repo")]
+    (is (= ["app@0.1.0"
+            "└── main-dep@1.0.0 (! missing)"]
+           (deps/deps! package-dir repo-root)))
+    (is (= ["dev-dep@2.0.0"]
+           (deps/deps! package-dir
+                       repo-root
+                       {:scope :dev
+                        :show-repeated? false
+                        :flat? true})))))

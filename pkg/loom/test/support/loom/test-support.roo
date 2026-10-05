@@ -2,36 +2,34 @@
   (:require [roo.io :as io]
             [loom.common.repository :as repository]))
 
-(defun project-root []
-  (io/join-path (io/current-directory!) "../../.."))
-
-(defun build-path [name]
-  (io/join-path (project-root) (io/join-path "build" name)))
-
-(defun fresh-repo! [name]
-  (let [path (build-path name)]
-    (when (io/exists? path)
-      (io/remove-tree! path))
-    path))
-
-(defun fresh-package! [name manifest-source]
-  (let [path (build-path name)]
-    (when (io/exists? path)
-      (io/remove-tree! path))
-    (io/spit! (io/join-path path "package.edn") manifest-source)
-    path))
-
-(defun fresh-package-at! [path manifest-source]
-  (when (io/exists? path)
-    (io/remove-tree! path))
+(defun package-at! [path manifest-source]
   (io/spit! (io/join-path path "package.edn") manifest-source)
   path)
 
-(defun loom-package-dir []
-  (io/join-path (io/current-directory!) ".."))
+(defun package! [root name manifest-source]
+  (package-at! (io/join-path root name) manifest-source))
 
-(defun proof-package-dir []
-  (io/join-path (io/current-directory!) "../../proof"))
+(defun loom-package! [root]
+  (let [package-dir
+        (package! root
+                  "loom-package"
+                  "{:name loom\n :version \"0.1.0\"\n :description \"Roo package manager.\"\n :dependencies []\n :load-roots [\"src\"]}")]
+    (io/spit! (io/join-path package-dir "src/loom/core.roo")
+              "(ns loom.core)\n")
+    (io/spit! (io/join-path package-dir "src/loom/command/install.roo")
+              "(ns loom.command.install)\n")
+    package-dir))
+
+(defun proof-package! [root]
+  (let [package-dir
+        (package! root
+                  "proof-package"
+                  "{:name proof\n :version \"0.1.0\"\n :dependencies []\n :load-roots [\"src\"]\n :native-libraries [{:name \"proof-native\"\n                     :path \"native\"}]}")]
+    (io/spit! (io/join-path package-dir "src/proof/core.roo")
+              "(ns proof.core)\n")
+    (io/spit! (io/join-path package-dir "native/libproof-native.so")
+              "native")
+    package-dir))
 
 (defun installed-path [repo-root package-name version relative-path]
   (io/join-path (repository/package-target-dir repo-root package-name version)

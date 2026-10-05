@@ -1,24 +1,24 @@
 (ns loom.command.info
   (:require [roo.io :as io]
-            [loom.common.manifest :as manifest]
+            [loom.common.manifest :as mf]
             [loom.common.repository :as repository]))
 
 (defun info! [repo-root name version]
   (let [target-dir (repository/package-target-dir repo-root name version)
         manifest-path (repository/package-manifest-path repo-root name version)]
     (if (io/exists? manifest-path)
-      (let [package-manifest (manifest/validate! (io/slurp-edn! manifest-path)
-                                                 manifest-path)
+      (let [package-manifest (mf/validate! (io/slurp-edn! manifest-path)
+                                           manifest-path)
             package-id (repository/package-id name version)]
         (unless (nil? package-manifest)
           (prn package-id)
           (prn (str "path: " target-dir))
-          (prn (str "description: " (manifest/field-text (:description package-manifest))))
-          (prn (str "load-roots: " (manifest/field-text (manifest/load-roots package-manifest))))
+          (prn (str "description: " (mf/field-text (:description package-manifest))))
+          (prn (str "load-roots: " (mf/field-text (mf/load-roots package-manifest))))
           (prn (str "dependencies: "
-                    (manifest/field-text (:dependencies package-manifest))))
+                    (mf/field-text (:dependencies package-manifest))))
           (prn (str "native-libraries: "
-                    (manifest/field-text (:native-libraries package-manifest))))
+                    (mf/field-text (:native-libraries package-manifest))))
           package-manifest))
       (do
         (prn (str "loom: package is not installed: "

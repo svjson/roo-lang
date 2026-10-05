@@ -1,6 +1,6 @@
 (ns loom.common.args-test
   (:require proof.core
-            [proof.syntax :as s]
+            [proof.scenario :as s]
             [loom.common.args :as args]))
 
 (deftest finds-options-and-flags-from-offset

@@ -1,19 +1,14 @@
 (ns loom.command.init-test
   (:require proof.core
-            [proof.syntax :as s]
+            proof.fixture
+            [proof.scenario :as s]
             [roo.io :as io]
-            [loom.command.init :as init]
-            [loom.test-support :as support]))
-
-(defun fresh-init-dir! [name]
-  (let [path (support/build-path name)]
-    (when (io/exists? path)
-      (io/remove-tree! path))
-    path))
+            [loom.command.init :as init]))
 
 (deftest initializes-package-manifest-using-directory-name
+  [tmp-dir]
   (s/given
-    (fresh-init-dir! "loom-proof-init-sample-package"))
+    (io/join-path tmp-dir "loom-proof-init-sample-package"))
 
   (s/when [package-dir]
     (init/init! package-dir nil nil))
@@ -24,8 +19,9 @@
            (io/slurp! manifest-path)))))
 
 (deftest initializes-package-manifest-with-explicit-name-and-version
+  [tmp-dir]
   (s/given
-    (fresh-init-dir! "loom-proof-init-explicit"))
+    (io/join-path tmp-dir "loom-proof-init-explicit"))
 
   (s/when [package-dir]
     (init/init! package-dir "sample-app" "1.2.3"))
@@ -35,8 +31,9 @@
            (io/slurp! manifest-path)))))
 
 (deftest init-refuses-to-overwrite-existing-manifest
+  [tmp-dir]
   (s/given
-    (let [package-dir (fresh-init-dir! "loom-proof-init-existing")
+    (let [package-dir (io/join-path tmp-dir "loom-proof-init-existing")
           manifest-path (io/join-path package-dir "package.edn")]
       (io/spit! manifest-path "{:name existing}\n")
       manifest-path))

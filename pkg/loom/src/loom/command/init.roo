@@ -1,6 +1,6 @@
 (ns loom.command.init
   (:require [roo.io :as io]
-            [loom.common.manifest :as manifest]))
+            [loom.common.manifest :as mf]))
 
 (defun package-name-from-dir [package-dir]
   (let [basename (io/basename (io/absolute-path! package-dir))]
@@ -26,7 +26,7 @@
   (let [target-dir (if (nil? package-dir) "." package-dir)
         package-name (package-name target-dir name)
         package-version (if (nil? version) "0.1.0" version)
-        manifest-path (manifest/manifest-path target-dir)]
+        manifest-path (mf/manifest-path target-dir)]
     (if (io/exists? manifest-path)
       (do
         (prn (str "loom: package manifest already exists: " manifest-path))

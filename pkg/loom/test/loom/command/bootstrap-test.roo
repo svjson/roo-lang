@@ -1,7 +1,7 @@
 (ns loom.command.bootstrap-test
   (:require proof.core
             proof.fixture
-            [proof.syntax :as s]
+            [proof.scenario :as s]
             [roo.io :as io]
             [loom.command.bootstrap :as bootstrap]
             loom.fixture.bootstrap
@@ -11,35 +11,33 @@
 
 ;; Fixtures
 
-(deffixture source-dependency-closure {:storage :cache}
-  (let [source-root (support/build-path "loom-proof-bootstrap-sources")]
-    (when (io/exists? source-root)
-      (io/remove-tree! source-root))
-    (support/fresh-package-at!
-      (io/join-path source-root "leaf")
+(deffixture source-dependency-closure
+  {:kind :scoped}
+  (fn [_config tmp-dir]
+    (support/package-at!
+      (io/join-path tmp-dir "leaf")
       "{:name leaf :version \"1.0.0\" :dependencies [] :load-roots [\"src\"]}")
-    (support/fresh-package-at!
-      (io/join-path source-root "middle")
+    (support/package-at!
+      (io/join-path tmp-dir "middle")
       "{:name middle :version \"2.0.0\" :dependencies {leaf \"1.0.0\"} :load-roots [\"src\"]}")
-    (io/spit! (io/join-path source-root "leaf/src/leaf.roo") "(ns leaf)\n")
-    (io/spit! (io/join-path source-root "middle/src/middle.roo") "(ns middle)\n")
-    {:source-root source-root
+    (io/spit! (io/join-path tmp-dir "leaf/src/leaf.roo") "(ns leaf)\n")
+    (io/spit! (io/join-path tmp-dir "middle/src/middle.roo") "(ns middle)\n")
+    {:source-root tmp-dir
      :package-dir
-     (support/fresh-package-at!
-       (io/join-path source-root "app")
+     (support/package-at!
+       (io/join-path tmp-dir "app")
        "{:name app :version \"3.0.0\" :dependencies {middle \"2.0.0\"} :load-roots [\"src\"]}")}))
 
-(deffixture cyclic-package-dependencies {:storage :cache}
-  (let [source-root (support/build-path "loom-proof-bootstrap-cycle-sources")]
-    (when (io/exists? source-root)
-      (io/remove-tree! source-root))
-    (support/fresh-package-at!
-      (io/join-path source-root "middle")
+(deffixture cyclic-package-dependencies
+  {:kind :scoped}
+  (fn [_config tmp-dir]
+    (support/package-at!
+      (io/join-path tmp-dir "middle")
       "{:name middle :version \"1.0.0\" :dependencies {app \"1.0.0\"} :load-roots [\"src\"]}")
-    {:source-root source-root
+    {:source-root tmp-dir
      :package-dir
-     (support/fresh-package-at!
-       (io/join-path source-root "app")
+     (support/package-at!
+       (io/join-path tmp-dir "app")
        "{:name app :version \"1.0.0\" :dependencies {middle \"1.0.0\"} :load-roots [\"src\"]}")}))
 
 
@@ -47,9 +45,9 @@
 ;;; loom.command.bootstrap/bootstrap!
 
 (deftest bootstrap!/installs-source-dependency-closure-in-versioned-layout
-  [source-dependency-closure]
+  [source-dependency-closure tmp-dir]
   (s/given
-    (support/fresh-repo! "loom-proof-bootstrap-repo"))
+    (io/join-path tmp-dir "repo"))
 
   (s/when [repo-root]
     (bootstrap/bootstrap! (:package-dir source-dependency-closure)
@@ -64,9 +62,9 @@
            (io/exists? (support/installed-path repo-root "app" "3.0.0" "package.edn"))))))
 
 (deftest bootstrap!/rejects-missing-dependency
-  [package-with-missing-dependency]
+  [package-with-missing-dependency tmp-dir]
   (s/given
-    (support/fresh-repo! "loom-proof-bootstrap-missing-repo"))
+    (io/join-path tmp-dir "repo"))
 
   (s/when [repo-root]
     (bootstrap/bootstrap! (:package-dir package-with-missing-dependency)
@@ -78,9 +76,9 @@
     (is (= false (io/exists? (io/join-path repo-root "missing"))))))
 
 (deftest bootstrap!/rejects-cyclic-dependency
-  [cyclic-package-dependencies]
+  [cyclic-package-dependencies tmp-dir]
   (s/given
-    (support/fresh-repo! "loom-proof-bootstrap-cycle-repo"))
+    (io/join-path tmp-dir "repo"))
 
   (s/when [repo-root]
     (bootstrap/bootstrap! (:package-dir cyclic-package-dependencies)

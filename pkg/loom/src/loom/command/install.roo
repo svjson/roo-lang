@@ -2,7 +2,7 @@
   (:require [roo.io :as io]
             [loom.command.uninstall :as uninstall]
             [loom.common.files :as files]
-            [loom.common.manifest :as manifest]
+            [loom.common.manifest :as mf]
             [loom.common.repository :as repository]
             [loom.package.preflight :as preflight]))
 
@@ -29,18 +29,18 @@
   (let [result (preflight/check package-dir)]
     (if (:ok? result)
       (let [package-manifest (:manifest result)
-            manifest-path (manifest/manifest-path package-dir)
-            name (manifest/package-name package-manifest)
-            version (manifest/package-version package-manifest)
-            package-id (manifest/package-id package-manifest)
+            manifest-path (mf/manifest-path package-dir)
+            name (mf/package-name package-manifest)
+            version (mf/package-version package-manifest)
+            package-id (mf/package-id package-manifest)
             target-dir (repository/package-target-dir repo-root name version)]
         (when (io/exists? target-dir)
           (uninstall/uninstall! repo-root name version))
         (io/copy-file! manifest-path (io/join-path target-dir "package.edn"))
-        (copy-load-roots! package-dir target-dir (manifest/load-roots package-manifest))
+        (copy-load-roots! package-dir target-dir (mf/load-roots package-manifest))
         (copy-native-libraries! package-dir
                                 target-dir
-                                (manifest/native-libraries package-manifest))
+                                (mf/native-libraries package-manifest))
         (io/spit! (io/join-path target-dir "symbols.edn") (:symbols result))
         (prn! (str "Installed " package-id " to " target-dir))
         target-dir)

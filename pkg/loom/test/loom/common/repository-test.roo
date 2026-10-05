@@ -1,6 +1,6 @@
 (ns loom.common.repository-test
   (:require proof.core
-            [proof.syntax :as s]
+            [proof.scenario :as s]
             [loom.common.repository :as repository]))
 
 (deftest package-id-uses-at-version

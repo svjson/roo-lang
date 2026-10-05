@@ -120,6 +120,23 @@ if ! DEPS_OUTPUT=$("$ROO" "$LOOM_PACKAGE" deps "$LOOM_PACKAGE" --package-reposit
   fail "loom deps --flat command failed"
 fi
 assert_eq "loom deps --flat output" "lookup@0.1.0" "$DEPS_OUTPUT"
+if ! DEPS_DEV_OUTPUT=$("$ROO" "$LOOM_PACKAGE" deps "$LOOM_PACKAGE" --package-repository "$LOOM_REPO" --scope dev --flat); then
+  fail "loom deps --scope dev --flat command failed"
+fi
+assert_eq "loom deps --scope dev --flat output" "proof@0.1.0" "$DEPS_DEV_OUTPUT"
+if ! DEPS_ALL_OUTPUT=$("$ROO" "$LOOM_PACKAGE" deps "$LOOM_PACKAGE" --package-repository "$LOOM_REPO" --scope all --flat); then
+  fail "loom deps --scope all --flat command failed"
+fi
+assert_eq "loom deps --scope all --flat output" \
+  "lookup@0.1.0
+proof@0.1.0" \
+  "$DEPS_ALL_OUTPUT"
+if DEPS_INVALID_OUTPUT=$("$ROO" "$LOOM_PACKAGE" deps "$LOOM_PACKAGE" --scope other 2>&1); then
+  fail "loom deps accepted unsupported scope"
+fi
+assert_eq "loom deps unsupported scope output" \
+  "loom: unsupported dependency scope: other" \
+  "$DEPS_INVALID_OUTPUT"
 
 printf '%s\n' "==> Testing loom init"
 cmake -E rm -rf "$LOOM_INIT_DIR"

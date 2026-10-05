@@ -1,14 +1,14 @@
 (ns loom.command.link
   (:require [roo.io :as io]
             [loom.command.uninstall :as uninstall]
-            [loom.common.manifest :as manifest]
+            [loom.common.manifest :as mf]
             [loom.common.repository :as repository]))
 
 (defun link! [package-dir repo-root]
-  (when-let [package-manifest (manifest/read! package-dir)]
-    (let [name (manifest/package-name package-manifest)
-          version (manifest/package-version package-manifest)
-          package-id (manifest/package-id package-manifest)
+  (when-let [package-manifest (mf/read! package-dir)]
+    (let [name (mf/package-name package-manifest)
+          version (mf/package-version package-manifest)
+          package-id (mf/package-id package-manifest)
           target-dir (repository/package-target-dir repo-root name version)
           source-dir (io/absolute-path! package-dir)]
       (when (io/exists? target-dir)
