@@ -41,6 +41,11 @@ TEST_F(SinFunction, preserves_large_integer_angles)
   EXPECT_NEAR(runtime.eval("(roo.math/sin 4294967296)")->f64(), -0.4619865795138349, 1e-15);
 }
 
+TEST_F(SinFunction, rejects_nil_with_a_roo_type_error)
+{
+  EXPECT_THROW(runtime.eval("(roo.math/sin nil)"), Roo::TypeError);
+}
+
 TEST_F(CosFunction, accepts_integer_and_floating_point_angles_in_radians)
 {
   EXPECT_DOUBLE_EQ(runtime.eval("(roo.math/cos 0)")->f64(), 1.0);
@@ -60,6 +65,11 @@ TEST_F(CosFunction, preserves_large_integer_angles)
 {
   EXPECT_NEAR(runtime.eval("(roo.math/cos 16777217)")->f64(), 0.9943839639136522, 1e-15);
   EXPECT_NEAR(runtime.eval("(roo.math/cos 4294967296)")->f64(), -0.886886915197821, 1e-15);
+}
+
+TEST_F(CosFunction, rejects_nil_with_a_roo_type_error)
+{
+  EXPECT_THROW(runtime.eval("(roo.math/cos nil)"), Roo::TypeError);
 }
 
 TEST_F(AtanFunction, returns_principal_angles_in_radians)

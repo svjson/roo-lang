@@ -47,8 +47,7 @@ namespace Roo
 
   EXEC_BODY(CosFunction, exec_cos)
   {
-    return Value::number(
-      std::cos(std::get<const Value::Number>(args[0]->value).get_double()));
+    return Value::number(std::cos(args[0]->f64()));
   }
 
   /** CoshFunction - roo.math/cosh */
@@ -66,8 +65,7 @@ namespace Roo
 
   EXEC_BODY(SinFunction, exec_sin)
   {
-    return Value::number(
-      std::sin(std::get<const Value::Number>(args[0]->value).get_double()));
+    return Value::number(std::sin(args[0]->f64()));
   }
 
   /** SinhFunction - roo.math/sinh */
