@@ -23,7 +23,7 @@ Generic schema resolution, canonicalization, and validation for Roo data.
 
 | Namespace                                                    | Symbols |
 | ------------------------------------------------------------ | ------- |
-| [zoology.canonical](namespaces/zoology.canonical.html)       | 11      |
+| [zoology.canonical](namespaces/zoology.canonical.html)       | 12      |
 | [zoology.schema](namespaces/zoology.schema.html)             | 34      |
 | [zoology.valid-values](namespaces/zoology.valid-values.html) | 4       |
-| [zoology.validation](namespaces/zoology.validation.html)     | 14      |
+| [zoology.validation](namespaces/zoology.validation.html)     | 15      |

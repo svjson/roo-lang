@@ -11,6 +11,7 @@ title: zoology.canonical/keyword-input-text
 <li><a href="canonical-field.html">canonical-field</a></li>
 <li><a href="canonical-fields.html">canonical-fields</a></li>
 <li><a href="canonical-keyword.html">canonical-keyword</a></li>
+<li><a href="canonical-map.html">canonical-map</a></li>
 <li><a href="canonical-object.html">canonical-object</a></li>
 <li><a href="canonical-union.html">canonical-union</a></li>
 <li><a href="canonical-value.html">canonical-value</a></li>

@@ -7,7 +7,6 @@ title: footsteps.progress
 <nav class="reference-sidebar">
 <a class="namespace-link active" href="footsteps.progress.html">footsteps.progress</a>
 <ol>
-<li><a href="footsteps.progress/clamp.html">clamp</a></li>
 <li><a href="footsteps.progress/project.html">project</a></li>
 <li><a href="footsteps.progress/projected-value.html">projected-value</a></li>
 <li><a href="footsteps.progress/ratio.html">ratio</a></li>
@@ -38,7 +37,6 @@ title: footsteps.progress
 
 | Symbol                                                       | Summary                                                 |
 | ------------------------------------------------------------ | ------------------------------------------------------- |
-| [`clamp`](footsteps.progress/clamp.html)                     |                                                         |
 | [`project`](footsteps.progress/project.html)                 | Project child progress into a parent progress scope.    |
 | [`projected-value`](footsteps.progress/projected-value.html) | Return the global progress value represented by a step. |
 | [`ratio`](footsteps.progress/ratio.html)                     | Return a clamped progress ratio for a report.           |

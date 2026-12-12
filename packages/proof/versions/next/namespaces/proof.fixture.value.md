@@ -7,7 +7,8 @@ title: proof.fixture.value
 <nav class="reference-sidebar">
 <a class="namespace-link active" href="proof.fixture.value.html">proof.fixture.value</a>
 <ol>
-<li><a href="proof.fixture.value/generated.html">generated</a></li>
+<li><a href="proof.fixture.value/declare.html">declare</a></li>
+<li><a href="proof.fixture.value/produce.html">produce</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">
@@ -30,9 +31,10 @@ title: proof.fixture.value
 </div>
 # proof.fixture.value
 
-| Symbol                                            | Summary                                                         |
-| ------------------------------------------------- | --------------------------------------------------------------- |
-| [`generated`](proof.fixture.value/generated.html) | Calls `generate` and applies optional fixture value projection. |
+| Symbol                                        | Summary                                                             |
+| --------------------------------------------- | ------------------------------------------------------------------- |
+| [`declare`](proof.fixture.value/declare.html) | Interpret a value fixture declaration.                              |
+| [`produce`](proof.fixture.value/produce.html) | Produce or retrieve a value fixture through its configured storage. |
 
 </main>
 </div>

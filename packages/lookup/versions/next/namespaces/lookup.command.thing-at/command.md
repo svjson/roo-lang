@@ -9,8 +9,8 @@ title: lookup.command.thing-at/command
 <ol>
 <li><a class="active" href="command.html">command</a></li>
 <li><a href="execute-bang.html">execute!</a></li>
-<li><a href="resolve-namespace.html">resolve-namespace</a></li>
-<li><a href="with-namespace-fallback.html">with-namespace-fallback</a></li>
+<li><a href="resolve-ns.html">resolve-ns</a></li>
+<li><a href="with-ns-fallback.html">with-ns-fallback</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">

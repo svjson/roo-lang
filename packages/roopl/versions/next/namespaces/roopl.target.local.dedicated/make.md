@@ -57,9 +57,9 @@ Create a target backed by a dedicated Roo runtime in this process.
 
 ### Returns:
 
-A target accepted by `roopl.target/eval!` and `roopl.target/close!`. Its Roo
-namespaces and definitions are separate from the runtime hosting roopl. This
-is process-local separation, not a security sandbox.
+A map containing callable `:eval!` and `:close!` entries. Its Roo namespaces
+and definitions are separate from the runtime hosting roopl. This is
+process-local separation, not a security sandbox.
 
 </main>
 </div>

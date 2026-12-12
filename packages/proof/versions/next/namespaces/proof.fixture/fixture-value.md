@@ -14,8 +14,11 @@ title: proof.fixture/fixture-value
 <li><a href="fixture-path.html">fixture-path</a></li>
 <li><a class="active" href="fixture-value.html">fixture-value</a></li>
 <li><a href="fixtures.html">fixtures</a></li>
+<li><a href="implementation.html">implementation</a></li>
+<li><a href="implementations.html">implementations</a></li>
 <li><a href="persistent-fixture-value.html">persistent-fixture-value</a></li>
 <li><a href="register-fixture-bang.html">register-fixture!</a></li>
+<li><a href="run.html">run</a></li>
 <li><a href="using-cache-fixture.html">using-cache-fixture</a></li>
 <li><a href="using-fixtures.html">using-fixtures</a></li>
 <li><a href="using-persistent-fixture.html">using-persistent-fixture</a></li>
@@ -46,33 +49,37 @@ title: proof.fixture/fixture-value
 <h1><code>fixture-value</code></h1>
 </header>
 
-Returns the value for a declared fixture.
+Produce a fixture through its kind implementation.
 
 <hr class="signature-divider">
 
 ```roo
-(fixture-value name & opts &rest)
+(fixture-value name & opts config dependencies)
 ```
 
 <hr class="signature-divider">
 
-Per-use `opts` override declaration options. A fixture with `:storage
-:persistent` is backed by the persistent fixture store; other fixtures use the
-in-process cache fixture store.
+Per-use options override declaration options. This returns the produced or
+stored value; isolation for hooks belongs to lifecycle execution.
 
 <hr class="signature-divider">
 
 ## Signature:
 
 ```roo
-(fixture-value name & opts &rest)
+(fixture-value name & opts config dependencies)
 ```
 
-| Arg   | Description |
-| ----- | ----------- |
-| name  |             |
-| opts  |             |
-| &rest |             |
+| Arg          | Description                                  |
+| ------------ | -------------------------------------------- |
+| name         | Declared fixture symbol.                     |
+| opts         | Optional declaration-option overrides.       |
+| config       | Optional test-local configuration.           |
+| dependencies | Prepared values in producer parameter order. |
+
+### Returns:
+
+The produced or stored fixture.
 
 </main>
 </div>

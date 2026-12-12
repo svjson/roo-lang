@@ -61,7 +61,7 @@ Report redundant empty collection defaults.
 
 ### Returns:
 
-A diagnostic map when `node` contains an empty default ignored by its
+A diagnostic map with edits for every empty default ignored by `node`'s
 collection consumer, otherwise `nil`.
 
 </main>

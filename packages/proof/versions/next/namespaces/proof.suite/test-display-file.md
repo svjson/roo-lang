@@ -13,6 +13,7 @@ title: proof.suite/test-display-file
 <li><a href="test-name-matches-p.html">test-name-matches?</a></li>
 <li><a href="test-namespace-matches-p.html">test-namespace-matches?</a></li>
 <li><a href="test-selected-p.html">test-selected?</a></li>
+<li><a href="test-tags-match-p.html">test-tags-match?</a></li>
 <li><a href="tests-by-file.html">tests-by-file</a></li>
 <li><a href="wildcard-match-from-p.html">wildcard-match-from?</a></li>
 <li><a href="wildcard-match-p.html">wildcard-match?</a></li>

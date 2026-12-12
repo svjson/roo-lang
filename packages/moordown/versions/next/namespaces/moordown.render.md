@@ -10,7 +10,6 @@ title: moordown.render
 <li><a href="moordown.render/backtick-run-length.html">backtick-run-length</a></li>
 <li><a href="moordown.render/code-span.html">code-span</a></li>
 <li><a href="moordown.render/escaped-table-cell.html">escaped-table-cell</a></li>
-<li><a href="moordown.render/initial-widths.html">initial-widths</a></li>
 <li><a href="moordown.render/longest-backtick-run.html">longest-backtick-run</a></li>
 <li><a href="moordown.render/normalized-row.html">normalized-row</a></li>
 <li><a href="moordown.render/normalized-rows.html">normalized-rows</a></li>
@@ -20,7 +19,6 @@ title: moordown.render
 <li><a href="moordown.render/render-inline.html">render-inline</a></li>
 <li><a href="moordown.render/render-table.html">render-table</a></li>
 <li><a href="moordown.render/render-table-row.html">render-table-row</a></li>
-<li><a href="moordown.render/separator-cells.html">separator-cells</a></li>
 <li><a href="moordown.render/table-cell.html">table-cell</a></li>
 <li><a href="moordown.render/table-widths.html">table-widths</a></li>
 <li><a href="moordown.render/widen-column.html">widen-column</a></li>
@@ -52,7 +50,6 @@ title: moordown.render
 | [`backtick-run-length`](moordown.render/backtick-run-length.html)   | Return the backtick run length at INDEX in TEXT.                  |
 | [`code-span`](moordown.render/code-span.html)                       | Render TEXT as Markdown inline code.                              |
 | [`escaped-table-cell`](moordown.render/escaped-table-cell.html)     | Render a table cell value with table-breaking characters escaped. |
-| [`initial-widths`](moordown.render/initial-widths.html)             | Return minimum table column widths for HEADERS.                   |
 | [`longest-backtick-run`](moordown.render/longest-backtick-run.html) | Return the longest backtick run in TEXT.                          |
 | [`normalized-row`](moordown.render/normalized-row.html)             | Normalize a table row to COLUMN-COUNT escaped cells.              |
 | [`normalized-rows`](moordown.render/normalized-rows.html)           | Normalize table rows to match COLUMN-COUNT.                       |
@@ -62,7 +59,6 @@ title: moordown.render
 | [`render-inline`](moordown.render/render-inline.html)               | Render inline Markdown content.                                   |
 | [`render-table`](moordown.render/render-table.html)                 | Render a Markdown table block.                                    |
 | [`render-table-row`](moordown.render/render-table-row.html)         | Render a single Markdown table row.                               |
-| [`separator-cells`](moordown.render/separator-cells.html)           | Return Markdown separator cells for WIDTHS.                       |
 | [`table-cell`](moordown.render/table-cell.html)                     | Return the normalized table cell at INDEX.                        |
 | [`table-widths`](moordown.render/table-widths.html)                 | Return padded Markdown table widths.                              |
 | [`widen-column`](moordown.render/widen-column.html)                 | Return WIDTHS with one column widened to fit CELL.                |

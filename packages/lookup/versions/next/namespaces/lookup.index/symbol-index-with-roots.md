@@ -14,6 +14,7 @@ title: lookup.index/symbol-index-with-roots
 <li><a href="source-form-index.html">source-form-index</a></li>
 <li><a href="symbol-index.html">symbol-index</a></li>
 <li><a class="active" href="symbol-index-with-roots.html">symbol-index-with-roots</a></li>
+<li><a href="validate.html">validate</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">
@@ -46,7 +47,7 @@ Build a package symbol index, optionally enriched with generic roots.
 <hr class="signature-divider">
 
 ```roo
-(symbol-index-with-roots package-dir roots excludes)
+(symbol-index-with-roots package-dir roots excludes scope)
 ```
 
 <hr class="signature-divider">
@@ -54,7 +55,7 @@ Build a package symbol index, optionally enriched with generic roots.
 ## Signature:
 
 ```roo
-(symbol-index-with-roots package-dir roots excludes)
+(symbol-index-with-roots package-dir roots excludes scope)
 ```
 
 | Arg         | Description |
@@ -62,6 +63,7 @@ Build a package symbol index, optionally enriched with generic roots.
 | package-dir |             |
 | roots       |             |
 | excludes    |             |
+| scope       |             |
 
 </main>
 </div>

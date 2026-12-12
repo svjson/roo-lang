@@ -10,7 +10,6 @@ title: moordown.render/normalized-rows
 <li><a href="backtick-run-length.html">backtick-run-length</a></li>
 <li><a href="code-span.html">code-span</a></li>
 <li><a href="escaped-table-cell.html">escaped-table-cell</a></li>
-<li><a href="initial-widths.html">initial-widths</a></li>
 <li><a href="longest-backtick-run.html">longest-backtick-run</a></li>
 <li><a href="normalized-row.html">normalized-row</a></li>
 <li><a class="active" href="normalized-rows.html">normalized-rows</a></li>
@@ -20,7 +19,6 @@ title: moordown.render/normalized-rows
 <li><a href="render-inline.html">render-inline</a></li>
 <li><a href="render-table.html">render-table</a></li>
 <li><a href="render-table-row.html">render-table-row</a></li>
-<li><a href="separator-cells.html">separator-cells</a></li>
 <li><a href="table-cell.html">table-cell</a></li>
 <li><a href="table-widths.html">table-widths</a></li>
 <li><a href="widen-column.html">widen-column</a></li>

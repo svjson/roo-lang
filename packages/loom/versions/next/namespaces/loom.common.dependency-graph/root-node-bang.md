@@ -25,6 +25,7 @@ title: loom.common.dependency-graph/root-node!
 <li><a href="package-id.html">package-id</a></li>
 <li><a href="package-node.html">package-node</a></li>
 <li><a href="path-separator-p.html">path-separator?</a></li>
+<li><a href="root-dependency-specs.html">root-dependency-specs</a></li>
 <li><a class="active" href="root-node-bang.html">root-node!</a></li>
 <li><a href="source-dependency-node-bang.html">source-dependency-node!</a></li>
 <li><a href="source-dependency-nodes-bang.html">source-dependency-nodes!</a></li>
@@ -59,24 +60,36 @@ title: loom.common.dependency-graph/root-node!
 <h1><code>root-node!</code></h1>
 </header>
 
+Build an installed dependency graph for a root package scope.
+
 <hr class="signature-divider">
 
 ```roo
-(root-node! package-dir repo-root)
+(root-node! package-dir repo-root scope)
 ```
+
+<hr class="signature-divider">
+
+Only the root package uses SCOPE. Every dependency contributes its main
+transitive dependency closure.
 
 <hr class="signature-divider">
 
 ## Signature:
 
 ```roo
-(root-node! package-dir repo-root)
+(root-node! package-dir repo-root scope)
 ```
 
-| Arg         | Description |
-| ----------- | ----------- |
-| package-dir |             |
-| repo-root   |             |
+| Arg         | Description                                  |
+| ----------- | -------------------------------------------- |
+| package-dir | Root package directory.                      |
+| repo-root   | Installed package repository root.           |
+| scope       | `:main`, `:dev`, or `:all` dependency scope. |
+
+### Returns:
+
+The root dependency-graph node, or nil when the manifest is invalid.
 
 </main>
 </div>

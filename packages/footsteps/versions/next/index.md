@@ -25,7 +25,7 @@ Cooperative resumable work and progress accounting for Roo programs.
 | -------------------------------------------------------- | ------- |
 | [footsteps](namespaces/footsteps.html)                   | 10      |
 | [footsteps.estimate](namespaces/footsteps.estimate.html) | 2       |
-| [footsteps.progress](namespaces/footsteps.progress.html) | 7       |
+| [footsteps.progress](namespaces/footsteps.progress.html) | 6       |
 | [footsteps.queue](namespaces/footsteps.queue.html)       | 9       |
 | [footsteps.scope](namespaces/footsteps.scope.html)       | 3       |
 | [footsteps.work](namespaces/footsteps.work.html)         | 14      |

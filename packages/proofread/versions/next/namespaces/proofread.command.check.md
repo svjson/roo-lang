@@ -7,14 +7,9 @@ title: proofread.command.check
 <nav class="reference-sidebar">
 <a class="namespace-link active" href="proofread.command.check.html">proofread.command.check</a>
 <ol>
-<li><a href="proofread.command.check/await-execution-bang.html">await-execution!</a></li>
-<li><a href="proofread.command.check/collect-files-bang.html">collect-files!</a></li>
 <li><a href="proofread.command.check/command.html">command</a></li>
-<li><a href="proofread.command.check/diagnostic-count.html">diagnostic-count</a></li>
 <li><a href="proofread.command.check/execute-bang.html">execute!</a></li>
 <li><a href="proofread.command.check/inspect-file-bang.html">inspect-file!</a></li>
-<li><a href="proofread.command.check/record-file-result-bang.html">record-file-result!</a></li>
-<li><a href="proofread.command.check/validation-errors.html">validation-errors</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">
@@ -37,16 +32,11 @@ title: proofread.command.check
 </div>
 # proofread.command.check
 
-| Symbol                                                                        | Summary                                                            |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [`await-execution!`](proofread.command.check/await-execution-bang.html)       | Animate a status widget until a worker execution becomes terminal. |
-| [`collect-files!`](proofread.command.check/collect-files-bang.html)           | Discover Proofread inputs on the application worker.               |
-| [`command`](proofread.command.check/command.html)                             | cli-trooper declaration for Proofread's `check` command.           |
-| [`diagnostic-count`](proofread.command.check/diagnostic-count.html)           | Count diagnostics with a given severity.                           |
-| [`execute!`](proofread.command.check/execute-bang.html)                       | Run proofread checks with parsed command options.                  |
-| [`inspect-file!`](proofread.command.check/inspect-file-bang.html)             | Inspect one file on the application worker.                        |
-| [`record-file-result!`](proofread.command.check/record-file-result-bang.html) | Add a completed file result to a running summary and reporter.     |
-| [`validation-errors`](proofread.command.check/validation-errors.html)         | Return semantic diagnostics for parsed check options.              |
+| Symbol                                                            | Summary                                                  |
+| ----------------------------------------------------------------- | -------------------------------------------------------- |
+| [`command`](proofread.command.check/command.html)                 | cli-trooper declaration for Proofread's `check` command. |
+| [`execute!`](proofread.command.check/execute-bang.html)           | Run proofread checks with parsed command options.        |
+| [`inspect-file!`](proofread.command.check/inspect-file-bang.html) | Inspect one file on the application worker.              |
 
 </main>
 </div>

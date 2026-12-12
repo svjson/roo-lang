@@ -25,6 +25,7 @@ title: loom.common.dependency-graph/complete?
 <li><a href="package-id.html">package-id</a></li>
 <li><a href="package-node.html">package-node</a></li>
 <li><a href="path-separator-p.html">path-separator?</a></li>
+<li><a href="root-dependency-specs.html">root-dependency-specs</a></li>
 <li><a href="root-node-bang.html">root-node!</a></li>
 <li><a href="source-dependency-node-bang.html">source-dependency-node!</a></li>
 <li><a href="source-dependency-nodes-bang.html">source-dependency-nodes!</a></li>

@@ -9,6 +9,7 @@ title: loom.core/option?
 <ol>
 <li><a href="bootstrap-command.html">bootstrap-command</a></li>
 <li><a href="deps-command.html">deps-command</a></li>
+<li><a href="deps-scope.html">deps-scope</a></li>
 <li><a href="info-command.html">info-command</a></li>
 <li><a href="init-command.html">init-command</a></li>
 <li><a href="init-package-dir.html">init-package-dir</a></li>

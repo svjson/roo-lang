@@ -39,18 +39,18 @@ title: loom.command.deps
 </div>
 # loom.command.deps
 
-| Symbol                                                                  | Summary |
-| ----------------------------------------------------------------------- | ------- |
-| [`append-child-lines!`](loom.command.deps/append-child-lines-bang.html) |         |
-| [`append-flat-ids!`](loom.command.deps/append-flat-ids-bang.html)       |         |
-| [`child-branch`](loom.command.deps/child-branch.html)                   |         |
-| [`child-prefix`](loom.command.deps/child-prefix.html)                   |         |
-| [`deps!`](loom.command.deps/deps-bang.html)                             |         |
-| [`flat-lines`](loom.command.deps/flat-lines.html)                       |         |
-| [`node-label`](loom.command.deps/node-label.html)                       |         |
-| [`print-lines!`](loom.command.deps/print-lines-bang.html)               |         |
-| [`repeated-label`](loom.command.deps/repeated-label.html)               |         |
-| [`tree-lines`](loom.command.deps/tree-lines.html)                       |         |
+| Symbol                                                                  | Summary                                                       |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [`append-child-lines!`](loom.command.deps/append-child-lines-bang.html) |                                                               |
+| [`append-flat-ids!`](loom.command.deps/append-flat-ids-bang.html)       |                                                               |
+| [`child-branch`](loom.command.deps/child-branch.html)                   |                                                               |
+| [`child-prefix`](loom.command.deps/child-prefix.html)                   |                                                               |
+| [`deps!`](loom.command.deps/deps-bang.html)                             | Print a package dependency graph for the selected root scope. |
+| [`flat-lines`](loom.command.deps/flat-lines.html)                       |                                                               |
+| [`node-label`](loom.command.deps/node-label.html)                       |                                                               |
+| [`print-lines!`](loom.command.deps/print-lines-bang.html)               |                                                               |
+| [`repeated-label`](loom.command.deps/repeated-label.html)               |                                                               |
+| [`tree-lines`](loom.command.deps/tree-lines.html)                       |                                                               |
 
 </main>
 </div>

@@ -7,14 +7,9 @@ title: proofread.command.check/command
 <nav class="reference-sidebar">
 <a class="namespace-link" href="../proofread.command.check.html">proofread.command.check</a>
 <ol>
-<li><a href="await-execution-bang.html">await-execution!</a></li>
-<li><a href="collect-files-bang.html">collect-files!</a></li>
 <li><a class="active" href="command.html">command</a></li>
-<li><a href="diagnostic-count.html">diagnostic-count</a></li>
 <li><a href="execute-bang.html">execute!</a></li>
 <li><a href="inspect-file-bang.html">inspect-file!</a></li>
-<li><a href="record-file-result-bang.html">record-file-result!</a></li>
-<li><a href="validation-errors.html">validation-errors</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">

@@ -8,7 +8,6 @@ title: roopl.repl/make
 <a class="namespace-link" href="../roopl.repl.html">roopl.repl</a>
 <ol>
 <li><a href="close-bang.html">close!</a></li>
-<li><a href="current-namespace.html">current-namespace</a></li>
 <li><a class="active" href="make.html">make</a></li>
 <li><a href="submit-bang.html">submit!</a></li>
 </ol>
@@ -54,9 +53,9 @@ Create REPL state for TARGET.
 (make target)
 ```
 
-| Arg    | Description                                         |
-| ------ | --------------------------------------------------- |
-| target | Evaluation target accepted by `roopl.target/eval!`. |
+| Arg    | Description                                             |
+| ------ | ------------------------------------------------------- |
+| target | Map containing callable `:eval!` and `:close!` entries. |
 
 ### Returns:
 

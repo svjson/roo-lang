@@ -7,6 +7,7 @@ title: lookup.source/package-contributions
 <nav class="reference-sidebar">
 <a class="namespace-link" href="../lookup.source.html">lookup.source</a>
 <ol>
+<li><a href="declared-load-roots.html">declared-load-roots</a></li>
 <li><a href="extract-pkg-symbols.html">extract-pkg-symbols</a></li>
 <li><a href="native-contributions.html">native-contributions</a></li>
 <li><a class="active" href="package-contributions.html">package-contributions</a></li>
@@ -55,7 +56,7 @@ Build independently replaceable Roo and native package contributions.
 <hr class="signature-divider">
 
 ```roo
-(package-contributions package-dir package)
+(package-contributions package-dir package scope)
 ```
 
 <hr class="signature-divider">
@@ -63,13 +64,14 @@ Build independently replaceable Roo and native package contributions.
 ## Signature:
 
 ```roo
-(package-contributions package-dir package)
+(package-contributions package-dir package scope)
 ```
 
 | Arg         | Description                                     |
 | ----------- | ----------------------------------------------- |
 | package-dir | Package root containing the indexed sources.    |
 | package     | Package metadata attached to extracted entries. |
+| scope       | Package source scope.                           |
 
 ### Returns:
 

@@ -14,6 +14,7 @@ title: lookup.index/source-form-index
 <li><a class="active" href="source-form-index.html">source-form-index</a></li>
 <li><a href="symbol-index.html">symbol-index</a></li>
 <li><a href="symbol-index-with-roots.html">symbol-index-with-roots</a></li>
+<li><a href="validate.html">validate</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">
@@ -46,7 +47,7 @@ Build a source-form index for a package.
 <hr class="signature-divider">
 
 ```roo
-(source-form-index package-dir)
+(source-form-index package-dir scope)
 ```
 
 <hr class="signature-divider">
@@ -54,12 +55,13 @@ Build a source-form index for a package.
 ## Signature:
 
 ```roo
-(source-form-index package-dir)
+(source-form-index package-dir scope)
 ```
 
 | Arg         | Description                            |
 | ----------- | -------------------------------------- |
 | package-dir | Package root containing `package.edn`. |
+| scope       | Package source scope.                  |
 
 ### Returns:
 

@@ -57,7 +57,7 @@ Record one assertion failure for the test currently executing.
 <hr class="signature-divider">
 
 ```roo
-(record-failure! message)
+(record-failure! failure)
 ```
 
 <hr class="signature-divider">
@@ -65,12 +65,12 @@ Record one assertion failure for the test currently executing.
 ## Signature:
 
 ```roo
-(record-failure! message)
+(record-failure! failure)
 ```
 
-| Arg     | Description                          |
-| ------- | ------------------------------------ |
-| message | Human-readable assertion diagnostic. |
+| Arg     | Description                                                                                    |
+| ------- | ---------------------------------------------------------------------------------------------- |
+| failure | Failure map containing `:message` and any structured<br>diagnostics supplied by the assertion. |
 
 ### Returns:
 

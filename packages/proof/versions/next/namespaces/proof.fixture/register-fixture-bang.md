@@ -14,8 +14,11 @@ title: proof.fixture/register-fixture!
 <li><a href="fixture-path.html">fixture-path</a></li>
 <li><a href="fixture-value.html">fixture-value</a></li>
 <li><a href="fixtures.html">fixtures</a></li>
+<li><a href="implementation.html">implementation</a></li>
+<li><a href="implementations.html">implementations</a></li>
 <li><a href="persistent-fixture-value.html">persistent-fixture-value</a></li>
 <li><a class="active" href="register-fixture-bang.html">register-fixture!</a></li>
+<li><a href="run.html">run</a></li>
 <li><a href="using-cache-fixture.html">using-cache-fixture</a></li>
 <li><a href="using-fixtures.html">using-fixtures</a></li>
 <li><a href="using-persistent-fixture.html">using-persistent-fixture</a></li>
@@ -46,7 +49,7 @@ title: proof.fixture/register-fixture!
 <h1><code>register-fixture!</code></h1>
 </header>
 
-Registers a named fixture provider.
+Register a fixture through its selected kind implementation.
 
 <hr class="signature-divider">
 
@@ -56,8 +59,8 @@ Registers a named fixture provider.
 
 <hr class="signature-divider">
 
-`name` is the fixture symbol. `generate` is a zero-argument function.
-`opts` controls storage and projection behavior. Returns `name`.
+Per-use overrides are interpreted by the selected kind and must preserve
+the dependencies and defaults used to plan the fixture scope.
 
 <hr class="signature-divider">
 
@@ -67,11 +70,15 @@ Registers a named fixture provider.
 (register-fixture! name generate opts)
 ```
 
-| Arg      | Description |
-| -------- | ----------- |
-| name     |             |
-| generate |             |
-| opts     |             |
+| Arg      | Description                                          |
+| -------- | ---------------------------------------------------- |
+| name     | Fixture symbol.                                      |
+| generate | Zero-argument lazy declaration body.                 |
+| opts     | Declaration options interpreted by the fixture kind. |
+
+### Returns:
+
+The fixture symbol.
 
 </main>
 </div>

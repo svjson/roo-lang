@@ -8,7 +8,6 @@ title: roopl.repl/submit!
 <a class="namespace-link" href="../roopl.repl.html">roopl.repl</a>
 <ol>
 <li><a href="close-bang.html">close!</a></li>
-<li><a href="current-namespace.html">current-namespace</a></li>
 <li><a href="make.html">make</a></li>
 <li><a class="active" href="submit-bang.html">submit!</a></li>
 </ol>

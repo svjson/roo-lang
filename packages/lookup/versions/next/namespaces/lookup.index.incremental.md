@@ -19,6 +19,7 @@ title: lookup.index.incremental
 <li><a href="lookup.index.incremental/persist-contributions-bang.html">persist-contributions!</a></li>
 <li><a href="lookup.index.incremental/published-contribution.html">published-contribution</a></li>
 <li><a href="lookup.index.incremental/reconcile-bang.html">reconcile!</a></li>
+<li><a href="lookup.index.incremental/scoped-updates.html">scoped-updates</a></li>
 <li><a href="lookup.index.incremental/shard-relative-path.html">shard-relative-path</a></li>
 <li><a href="lookup.index.incremental/snapshot.html">snapshot</a></li>
 <li><a href="lookup.index.incremental/source-kind.html">source-kind</a></li>
@@ -61,6 +62,7 @@ title: lookup.index.incremental
 | [`persist-contributions!`](lookup.index.incremental/persist-contributions-bang.html)    | Persist CONTRIBUTIONS as revisioned shards and return their manifest entries. |
 | [`published-contribution`](lookup.index.incremental/published-contribution.html)        | Remove incremental path bookkeeping from a source contribution.               |
 | [`reconcile!`](lookup.index.incremental/reconcile-bang.html)                            | Reconcile persisted state against all current package inputs by mtime.        |
+| [`scoped-updates`](lookup.index.incremental/scoped-updates.html)                        | Select explicit updates belonging to the current package scope.               |
 | [`shard-relative-path`](lookup.index.incremental/shard-relative-path.html)              | Return the state-relative shard path for source ID at REVISION.               |
 | [`snapshot`](lookup.index.incremental/snapshot.html)                                    | Assemble a complete symbol-index snapshot from source CONTRIBUTIONS.          |
 | [`source-kind`](lookup.index.incremental/source-kind.html)                              | Classify PATH as a Roo or native index source.                                |

@@ -57,7 +57,6 @@ title: roo/float?
 <li><a href="contains-any-p.html">contains-any?</a></li>
 <li><a href="contains-key-p.html">contains-key?</a></li>
 <li><a href="contains-p.html">contains?</a></li>
-<li><a href="cos.html">cos</a></li>
 <li><a href="count.html">count</a></li>
 <li><a href="dec.html">dec</a></li>
 <li><a href="deep-copy.html">deep-copy</a></li>
@@ -91,6 +90,8 @@ title: roo/float?
 <li><a href="for-indexed.html">for-indexed</a></li>
 <li><a href="get.html">get</a></li>
 <li><a href="get-in.html">get-in</a></li>
+<li><a href="get-in-or.html">get-in-or</a></li>
+<li><a href="get-or.html">get-or</a></li>
 <li><a href="guard.html">guard</a></li>
 <li><a href="head.html">head</a></li>
 <li><a href="identity.html">identity</a></li>
@@ -169,7 +170,6 @@ title: roo/float?
 <li><a href="seqable-p.html">seqable?</a></li>
 <li><a href="sequential-p.html">sequential?</a></li>
 <li><a href="set-bang.html">set!</a></li>
-<li><a href="sin.html">sin</a></li>
 <li><a href="sleep-bang.html">sleep!</a></li>
 <li><a href="slice.html">slice</a></li>
 <li><a href="some-p.html">some?</a></li>
@@ -179,6 +179,7 @@ title: roo/float?
 <li><a href="str.html">str</a></li>
 <li><a href="string-p.html">string?</a></li>
 <li><a href="substr.html">substr</a></li>
+<li><a href="symbol-p.html">symbol?</a></li>
 <li><a href="tail.html">tail</a></li>
 <li><a href="take.html">take</a></li>
 <li><a href="trim.html">trim</a></li>
@@ -191,11 +192,13 @@ title: roo/float?
 <li><a href="upper-case.html">upper-case</a></li>
 <li><a href="vals.html">vals</a></li>
 <li><a href="vector.html">vector</a></li>
+<li><a href="vector-p.html">vector?</a></li>
 <li><a href="when.html">when</a></li>
 <li><a href="when-let.html">when-let</a></li>
 <li><a href="while.html">while</a></li>
 <li><a href="with-random-seed.html">with-random-seed</a></li>
 <li><a href="zero-p.html">zero?</a></li>
+<li><a href="equals.html">~=</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">
@@ -224,7 +227,7 @@ title: roo/float?
 <div class="symbol-metadata"><span>Since <code>0.1.0</code></span> <span class="symbol-metadata-separator" aria-hidden="true">·</span> <span>See also: <code>roo/int?</code>, <code>roo/number?</code></span></div>
 </header>
 
-Test whether one or more values are floating point numbers.
+Test whether one or more values are single-precision numbers.
 
 <hr class="signature-divider">
 
@@ -235,13 +238,13 @@ Test whether one or more values are floating point numbers.
 <hr class="signature-divider">
 
 The predicate returns `true` only when every argument is represented as a
-floating point number. Integer numbers and values that could be converted
-to floats are not floating point numbers.
+single-precision FLOAT. DOUBLE values, integer numbers, and values that
+could be converted to floats do not satisfy this predicate.
 
 ### Usage:
 
 ```roo
-(float? 1.0 2.5)
+(float? (float 1.0) (float 2.5))
 => true
 
 (float? 1 2.0)
@@ -262,7 +265,7 @@ to floats are not floating point numbers.
 
 ### Returns:
 
-`true` when every argument is a floating point number; otherwise `false`.
+`true` when every argument is a FLOAT; otherwise `false`.
 
 </main>
 </div>

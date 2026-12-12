@@ -7,8 +7,12 @@ title: proof.reporter.common
 <nav class="reference-sidebar">
 <a class="namespace-link active" href="proof.reporter.common.html">proof.reporter.common</a>
 <ol>
+<li><a href="proof.reporter.common/cleanup-text.html">cleanup-text</a></li>
 <li><a href="proof.reporter.common/dark-red.html">dark-red</a></li>
+<li><a href="proof.reporter.common/diff-line-text.html">diff-line-text</a></li>
+<li><a href="proof.reporter.common/diff-text.html">diff-text</a></li>
 <li><a href="proof.reporter.common/duration-args.html">duration-args</a></li>
+<li><a href="proof.reporter.common/failure-text.html">failure-text</a></li>
 <li><a href="proof.reporter.common/highlight-test-name.html">highlight-test-name</a></li>
 <li><a href="proof.reporter.common/pad-status-word.html">pad-status-word</a></li>
 <li><a href="proof.reporter.common/padded-status-label.html">padded-status-label</a></li>
@@ -38,8 +42,12 @@ title: proof.reporter.common
 
 | Symbol                                                                  | Summary                                                                                                                                                                                                                                          |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`cleanup-text`](proof.reporter.common/cleanup-text.html)               | Render one attributed cleanup error.                                                                                                                                                                                                             |
 | [`dark-red`](proof.reporter.common/dark-red.html)                       |                                                                                                                                                                                                                                                  |
+| [`diff-line-text`](proof.reporter.common/diff-line-text.html)           |                                                                                                                                                                                                                                                  |
+| [`diff-text`](proof.reporter.common/diff-text.html)                     |                                                                                                                                                                                                                                                  |
 | [`duration-args`](proof.reporter.common/duration-args.html)             |                                                                                                                                                                                                                                                  |
+| [`failure-text`](proof.reporter.common/failure-text.html)               |                                                                                                                                                                                                                                                  |
 | [`highlight-test-name`](proof.reporter.common/highlight-test-name.html) |                                                                                                                                                                                                                                                  |
 | [`pad-status-word`](proof.reporter.common/pad-status-word.html)         | Right-justify WORD to `status-column-width` with leading spaces.                                                                                                                                                                                 |
 | [`padded-status-label`](proof.reporter.common/padded-status-label.html) |                                                                                                                                                                                                                                                  |

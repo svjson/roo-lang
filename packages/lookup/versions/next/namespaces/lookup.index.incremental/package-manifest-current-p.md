@@ -19,6 +19,7 @@ title: lookup.index.incremental/package-manifest-current?
 <li><a href="persist-contributions-bang.html">persist-contributions!</a></li>
 <li><a href="published-contribution.html">published-contribution</a></li>
 <li><a href="reconcile-bang.html">reconcile!</a></li>
+<li><a href="scoped-updates.html">scoped-updates</a></li>
 <li><a href="shard-relative-path.html">shard-relative-path</a></li>
 <li><a href="snapshot.html">snapshot</a></li>
 <li><a href="source-kind.html">source-kind</a></li>

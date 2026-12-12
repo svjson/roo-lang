@@ -9,11 +9,12 @@ title: zoology.validation/validate
 <ol>
 <li><a href="append-error.html">append-error</a></li>
 <li><a href="array-item-errors.html">array-item-errors</a></li>
-<li><a href="array-value-error.html">array-value-error</a></li>
+<li><a href="map-entry-errors.html">map-entry-errors</a></li>
 <li><a href="max-error.html">max-error</a></li>
 <li><a href="min-error.html">min-error</a></li>
-<li><a href="object-field-error.html">object-field-error</a></li>
+<li><a href="node-errors.html">node-errors</a></li>
 <li><a href="required-error.html">required-error</a></li>
+<li><a href="type-error.html">type-error</a></li>
 <li><a href="valid-value-error.html">valid-value-error</a></li>
 <li><a class="active" href="validate.html">validate</a></li>
 <li><a href="validate-field.html">validate-field</a></li>

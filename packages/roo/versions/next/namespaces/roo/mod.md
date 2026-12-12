@@ -57,7 +57,6 @@ title: roo/mod
 <li><a href="contains-any-p.html">contains-any?</a></li>
 <li><a href="contains-key-p.html">contains-key?</a></li>
 <li><a href="contains-p.html">contains?</a></li>
-<li><a href="cos.html">cos</a></li>
 <li><a href="count.html">count</a></li>
 <li><a href="dec.html">dec</a></li>
 <li><a href="deep-copy.html">deep-copy</a></li>
@@ -91,6 +90,8 @@ title: roo/mod
 <li><a href="for-indexed.html">for-indexed</a></li>
 <li><a href="get.html">get</a></li>
 <li><a href="get-in.html">get-in</a></li>
+<li><a href="get-in-or.html">get-in-or</a></li>
+<li><a href="get-or.html">get-or</a></li>
 <li><a href="guard.html">guard</a></li>
 <li><a href="head.html">head</a></li>
 <li><a href="identity.html">identity</a></li>
@@ -169,7 +170,6 @@ title: roo/mod
 <li><a href="seqable-p.html">seqable?</a></li>
 <li><a href="sequential-p.html">sequential?</a></li>
 <li><a href="set-bang.html">set!</a></li>
-<li><a href="sin.html">sin</a></li>
 <li><a href="sleep-bang.html">sleep!</a></li>
 <li><a href="slice.html">slice</a></li>
 <li><a href="some-p.html">some?</a></li>
@@ -179,6 +179,7 @@ title: roo/mod
 <li><a href="str.html">str</a></li>
 <li><a href="string-p.html">string?</a></li>
 <li><a href="substr.html">substr</a></li>
+<li><a href="symbol-p.html">symbol?</a></li>
 <li><a href="tail.html">tail</a></li>
 <li><a href="take.html">take</a></li>
 <li><a href="trim.html">trim</a></li>
@@ -191,11 +192,13 @@ title: roo/mod
 <li><a href="upper-case.html">upper-case</a></li>
 <li><a href="vals.html">vals</a></li>
 <li><a href="vector.html">vector</a></li>
+<li><a href="vector-p.html">vector?</a></li>
 <li><a href="when.html">when</a></li>
 <li><a href="when-let.html">when-let</a></li>
 <li><a href="while.html">while</a></li>
 <li><a href="with-random-seed.html">with-random-seed</a></li>
 <li><a href="zero-p.html">zero?</a></li>
+<li><a href="equals.html">~=</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">
@@ -223,22 +226,32 @@ title: roo/mod
 <h1><code>mod</code></h1>
 </header>
 
-Divides the first numeric argument by the second, and then divides the
-result by each subsequent argument, returning the quotient.
+Returns the floor-division modulo of a dividend and divisor.
 
 <hr class="signature-divider">
 
 ```roo
-(mod numbers...)
+(mod dividend divisor)
 ```
 
 <hr class="signature-divider">
 
+Accepts finite integers and floating-point numbers. A nonzero result has
+the divisor's sign and a magnitude smaller than the divisor's. The result
+is an integer when both arguments are integers, and a float otherwise.
+A zero divisor raises a catchable `:roo/arithmetic-error`.
+
 ### Usage:
 
 ```roo
-(* 80 2 10)
-=> 4
+(mod -5 3)
+=> 1
+
+(mod 5 -3)
+=> -1
+
+(mod -5.5 2)
+=> 0.5
 ```
 
 <hr class="signature-divider">
@@ -246,12 +259,13 @@ result by each subsequent argument, returning the quotient.
 ## Signature:
 
 ```roo
-(mod numbers...)
+(mod dividend divisor)
 ```
 
-| Arg        | Description                                           |
-| ---------- | ----------------------------------------------------- |
-| numbers... | The numbers to divide. Must be at least one argument. |
+| Arg      | Description                                 |
+| -------- | ------------------------------------------- |
+| dividend | Finite numeric value to divide.             |
+| divisor  | Finite, nonzero numeric value to divide by. |
 
 </main>
 </div>

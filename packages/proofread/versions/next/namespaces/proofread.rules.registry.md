@@ -11,7 +11,7 @@ title: proofread.rules.registry
 <li><a href="proofread.rules.registry/check-node.html">check-node</a></li>
 <li><a href="proofread.rules.registry/descriptors.html">descriptors</a></li>
 <li><a href="proofread.rules.registry/known-rule-p.html">known-rule?</a></li>
-<li><a href="proofread.rules.registry/node-diagnostic.html">node-diagnostic</a></li>
+<li><a href="proofread.rules.registry/node-diagnostics.html">node-diagnostics</a></li>
 <li><a href="proofread.rules.registry/rule-ids.html">rule-ids</a></li>
 <li><a href="proofread.rules.registry/scoped.html">scoped</a></li>
 </ol>
@@ -36,15 +36,15 @@ title: proofread.rules.registry
 </div>
 # proofread.rules.registry
 
-| Symbol                                                             | Summary                                                     |
-| ------------------------------------------------------------------ | ----------------------------------------------------------- |
-| [`check`](proofread.rules.registry/check.html)                     | Find diagnostics for a parsed AST root.                     |
-| [`check-node`](proofread.rules.registry/check-node.html)           | Find diagnostics beneath one AST node.                      |
-| [`descriptors`](proofread.rules.registry/descriptors.html)         | Build proofread rule descriptors for a category.            |
-| [`known-rule?`](proofread.rules.registry/known-rule-p.html)        | Test whether a rule ID is registered.                       |
-| [`node-diagnostic`](proofread.rules.registry/node-diagnostic.html) | Return the first diagnostic from matching rule descriptors. |
-| [`rule-ids`](proofread.rules.registry/rule-ids.html)               | Return rule IDs from descriptors.                           |
-| [`scoped`](proofread.rules.registry/scoped.html)                   | Return rule descriptors for one scope.                      |
+| Symbol                                                               | Summary                                            |
+| -------------------------------------------------------------------- | -------------------------------------------------- |
+| [`check`](proofread.rules.registry/check.html)                       | Find diagnostics for a parsed AST root.            |
+| [`check-node`](proofread.rules.registry/check-node.html)             | Find diagnostics beneath one AST node.             |
+| [`descriptors`](proofread.rules.registry/descriptors.html)           | Build proofread rule descriptors for a category.   |
+| [`known-rule?`](proofread.rules.registry/known-rule-p.html)          | Test whether a rule ID is registered.              |
+| [`node-diagnostics`](proofread.rules.registry/node-diagnostics.html) | Return diagnostics from matching rule descriptors. |
+| [`rule-ids`](proofread.rules.registry/rule-ids.html)                 | Return rule IDs from descriptors.                  |
+| [`scoped`](proofread.rules.registry/scoped.html)                     | Return rule descriptors for one scope.             |
 
 </main>
 </div>

@@ -44,10 +44,12 @@ title: loom.command.deps/deps!
 <h1><code>deps!</code></h1>
 </header>
 
+Print a package dependency graph for the selected root scope.
+
 <hr class="signature-divider">
 
 ```roo
-(deps! package-dir repo-root show-repeated? flat?)
+(deps! package-dir repo-root & opts)
 ```
 
 <hr class="signature-divider">
@@ -55,15 +57,18 @@ title: loom.command.deps/deps!
 ## Signature:
 
 ```roo
-(deps! package-dir repo-root show-repeated? flat?)
+(deps! package-dir repo-root & opts)
 ```
 
-| Arg            | Description |
-| -------------- | ----------- |
-| package-dir    |             |
-| repo-root      |             |
-| show-repeated? |             |
-| flat?          |             |
+| Arg         | Description                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| package-dir | Root package directory.                                                                                                               |
+| repo-root   | Installed package repository root.                                                                                                    |
+| opts        | Optional map containing `:scope`, `:show-repeated?`, and<br>`:flat?`. Scope defaults to `:main`; presentation flags default to false. |
+
+### Returns:
+
+The printed dependency lines, or nil when the package manifest is invalid.
 
 </main>
 </div>

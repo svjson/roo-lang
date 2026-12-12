@@ -41,13 +41,18 @@ title: loom.package.preflight/check
 <h1><code>check</code></h1>
 </header>
 
-Check whether a package directory contains a complete installable artifact.
+Check whether a package directory contains a complete installable package.
 
 <hr class="signature-divider">
 
 ```roo
 (check package-dir)
 ```
+
+<hr class="signature-divider">
+
+A package-root `symbols.edn` is an authoritative prepared index. When absent,
+Lookup generates the index from the supplied package source.
 
 <hr class="signature-divider">
 
@@ -63,11 +68,10 @@ Check whether a package directory contains a complete installable artifact.
 
 ### Returns:
 
-A result map containing `:ok?` and `:diagnostics`. Missing or invalid manifests
-return `:ok? false` with manifest diagnostics. Invalid or missing payloads also
-return the validated `:manifest`. A successful result returns `:ok? true`, the
-validated `:manifest`, a serialized symbol index in `:symbols`, and an empty
-diagnostic vector.
+A result map containing `:ok?` and `:diagnostics`. Missing or invalid manifests,
+payloads, or prepared indexes return `:ok? false`. A successful result returns
+`:ok? true`, the validated `:manifest`, a serialized symbol index in `:symbols`,
+and an empty diagnostic vector.
 
 </main>
 </div>

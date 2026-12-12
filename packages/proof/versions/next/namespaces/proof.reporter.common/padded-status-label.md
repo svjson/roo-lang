@@ -7,8 +7,12 @@ title: proof.reporter.common/padded-status-label
 <nav class="reference-sidebar">
 <a class="namespace-link" href="../proof.reporter.common.html">proof.reporter.common</a>
 <ol>
+<li><a href="cleanup-text.html">cleanup-text</a></li>
 <li><a href="dark-red.html">dark-red</a></li>
+<li><a href="diff-line-text.html">diff-line-text</a></li>
+<li><a href="diff-text.html">diff-text</a></li>
 <li><a href="duration-args.html">duration-args</a></li>
+<li><a href="failure-text.html">failure-text</a></li>
 <li><a href="highlight-test-name.html">highlight-test-name</a></li>
 <li><a href="pad-status-word.html">pad-status-word</a></li>
 <li><a class="active" href="padded-status-label.html">padded-status-label</a></li>

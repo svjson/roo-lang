@@ -7,6 +7,7 @@ title: lookup.source/package-load-roots
 <nav class="reference-sidebar">
 <a class="namespace-link" href="../lookup.source.html">lookup.source</a>
 <ol>
+<li><a href="declared-load-roots.html">declared-load-roots</a></li>
 <li><a href="extract-pkg-symbols.html">extract-pkg-symbols</a></li>
 <li><a href="native-contributions.html">native-contributions</a></li>
 <li><a href="package-contributions.html">package-contributions</a></li>
@@ -50,12 +51,12 @@ title: lookup.source/package-load-roots
 <h1><code>package-load-roots</code></h1>
 </header>
 
-Return the effective production source roots declared by a manifest.
+Return the package source roots selected by SCOPE.
 
 <hr class="signature-divider">
 
 ```roo
-(package-load-roots manifest)
+(package-load-roots manifest scope)
 ```
 
 <hr class="signature-divider">
@@ -63,16 +64,17 @@ Return the effective production source roots declared by a manifest.
 ## Signature:
 
 ```roo
-(package-load-roots manifest)
+(package-load-roots manifest scope)
 ```
 
-| Arg      | Description                  |
-| -------- | ---------------------------- |
-| manifest | Parsed package manifest map. |
+| Arg      | Description                                 |
+| -------- | ------------------------------------------- |
+| manifest | Parsed package manifest map.                |
+| scope    | `:main`, `:dev`, or `:all` source selector. |
 
 ### Returns:
 
-An ordered vector containing explicit load roots and uncovered namespace-root paths.
+An ordered vector of selected, normalized source roots.
 
 </main>
 </div>

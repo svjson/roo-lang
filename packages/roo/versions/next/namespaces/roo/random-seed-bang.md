@@ -57,7 +57,6 @@ title: roo/random-seed!
 <li><a href="contains-any-p.html">contains-any?</a></li>
 <li><a href="contains-key-p.html">contains-key?</a></li>
 <li><a href="contains-p.html">contains?</a></li>
-<li><a href="cos.html">cos</a></li>
 <li><a href="count.html">count</a></li>
 <li><a href="dec.html">dec</a></li>
 <li><a href="deep-copy.html">deep-copy</a></li>
@@ -91,6 +90,8 @@ title: roo/random-seed!
 <li><a href="for-indexed.html">for-indexed</a></li>
 <li><a href="get.html">get</a></li>
 <li><a href="get-in.html">get-in</a></li>
+<li><a href="get-in-or.html">get-in-or</a></li>
+<li><a href="get-or.html">get-or</a></li>
 <li><a href="guard.html">guard</a></li>
 <li><a href="head.html">head</a></li>
 <li><a href="identity.html">identity</a></li>
@@ -169,7 +170,6 @@ title: roo/random-seed!
 <li><a href="seqable-p.html">seqable?</a></li>
 <li><a href="sequential-p.html">sequential?</a></li>
 <li><a href="set-bang.html">set!</a></li>
-<li><a href="sin.html">sin</a></li>
 <li><a href="sleep-bang.html">sleep!</a></li>
 <li><a href="slice.html">slice</a></li>
 <li><a href="some-p.html">some?</a></li>
@@ -179,6 +179,7 @@ title: roo/random-seed!
 <li><a href="str.html">str</a></li>
 <li><a href="string-p.html">string?</a></li>
 <li><a href="substr.html">substr</a></li>
+<li><a href="symbol-p.html">symbol?</a></li>
 <li><a href="tail.html">tail</a></li>
 <li><a href="take.html">take</a></li>
 <li><a href="trim.html">trim</a></li>
@@ -191,11 +192,13 @@ title: roo/random-seed!
 <li><a href="upper-case.html">upper-case</a></li>
 <li><a href="vals.html">vals</a></li>
 <li><a href="vector.html">vector</a></li>
+<li><a href="vector-p.html">vector?</a></li>
 <li><a href="when.html">when</a></li>
 <li><a href="when-let.html">when-let</a></li>
 <li><a href="while.html">while</a></li>
 <li><a href="with-random-seed.html">with-random-seed</a></li>
 <li><a href="zero-p.html">zero?</a></li>
+<li><a href="equals.html">~=</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">
@@ -221,6 +224,7 @@ title: roo/random-seed!
 <header class="symbol-heading">
 <div class="symbol-namespace"><a href="../roo.html">roo</a>/</div>
 <h1><code>random-seed!</code></h1>
+<div class="symbol-metadata"><span>Since <code>0.1.0</code></span></div>
 </header>
 
 Reseed the runtime-local random generator.
@@ -232,6 +236,11 @@ Reseed the runtime-local random generator.
 ```
 
 <hr class="signature-divider">
+
+The complete integer seed determines the random sequence. Fractional
+seeds are truncated toward zero. The integer part must be between
+-9223372036854775808 and 9223372036854775807, inclusive; nonfinite numbers
+and seeds outside that range raise an error. Timestamp seeds are supported.
 
 ### Usage:
 
@@ -247,9 +256,13 @@ Reseed the runtime-local random generator.
 (random-seed! seed)
 ```
 
-| Arg  | Description         |
-| ---- | ------------------- |
-| seed | Integer seed value. |
+| Arg  | Description                                    |
+| ---- | ---------------------------------------------- |
+| seed | Number used to initialize the random sequence. |
+
+### Returns:
+
+The integer seed used.
 
 </main>
 </div>

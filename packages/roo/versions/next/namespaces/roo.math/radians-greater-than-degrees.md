@@ -1,0 +1,88 @@
+---
+layout: reference
+title: roo.math/radians->degrees
+---
+
+<div class="reference-page">
+<nav class="reference-sidebar">
+<a class="namespace-link" href="../roo.math.html">roo.math</a>
+<ol>
+<li><a href="acos.html">acos</a></li>
+<li><a href="asin.html">asin</a></li>
+<li><a href="atan.html">atan</a></li>
+<li><a href="atan2.html">atan2</a></li>
+<li><a href="cos.html">cos</a></li>
+<li><a href="cosh.html">cosh</a></li>
+<li><a href="degrees-greater-than-radians.html">degrees-&gt;radians</a></li>
+<li><a class="active" href="radians-greater-than-degrees.html">radians-&gt;degrees</a></li>
+<li><a href="sin.html">sin</a></li>
+<li><a href="sinh.html">sinh</a></li>
+<li><a href="tan.html">tan</a></li>
+<li><a href="tanh.html">tanh</a></li>
+</ol>
+</nav>
+<main class="reference-content" markdown="block">
+
+<nav class="reference-breadcrumbs" aria-label="Breadcrumbs">
+<a href="../../../../../../">Reference</a>
+<span class="breadcrumb-separator" aria-hidden="true">/</span>
+<a href="../../">roo next</a>
+<span class="breadcrumb-separator" aria-hidden="true">/</span>
+<a href="../roo.math.html">roo.math</a>
+<span class="breadcrumb-separator" aria-hidden="true">/</span>
+<span aria-current="page">radians-&gt;degrees</span>
+</nav>
+<div class="version-context">
+<span class="version-package">roo</span>
+<label class="version-select-label">Version <select class="version-select" onchange="if (this.value) window.location.href = this.value;">
+{% assign package_publications = site.data.publications.packages["roo"].publications %}
+{% for publication in package_publications %}
+<option value="../../../{{ publication.identity }}/namespaces/roo.math/radians-greater-than-degrees.html"{% if publication.identity == "next" %} selected{% endif %}>{{ publication.identity }}</option>
+{% endfor %}
+</select></label>
+</div>
+<header class="symbol-heading">
+<div class="symbol-namespace"><a href="../roo.math.html">roo.math</a>/</div>
+<h1><code>radians-&gt;degrees</code></h1>
+<div class="symbol-metadata"><span>Since <code>0.1.0</code></span> <span class="symbol-metadata-separator" aria-hidden="true">·</span> <span>See also: <code>roo.math/degrees-&gt;radians</code></span></div>
+</header>
+
+Convert an angle from radians to degrees.
+
+<hr class="signature-divider">
+
+```roo
+(radians->degrees angle)
+```
+
+<hr class="signature-divider">
+
+Multiplies the angle by 180 / PI.
+Negative angles and angles beyond a full turn are preserved without
+normalization.
+
+### Usage:
+
+```roo
+(roo.math/radians->degrees roo.math/PI) => 180
+(roo.math/radians->degrees (/ roo.math/PI 2)) => 90
+```
+
+<hr class="signature-divider">
+
+## Signature:
+
+```roo
+(radians->degrees angle)
+```
+
+| Arg   | Description       |
+| ----- | ----------------- |
+| angle | Angle in radians. |
+
+### Returns:
+
+The equivalent angle in degrees, without wrapping to a single turn.
+
+</main>
+</div>

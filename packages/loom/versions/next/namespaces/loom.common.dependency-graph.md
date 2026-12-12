@@ -25,6 +25,7 @@ title: loom.common.dependency-graph
 <li><a href="loom.common.dependency-graph/package-id.html">package-id</a></li>
 <li><a href="loom.common.dependency-graph/package-node.html">package-node</a></li>
 <li><a href="loom.common.dependency-graph/path-separator-p.html">path-separator?</a></li>
+<li><a href="loom.common.dependency-graph/root-dependency-specs.html">root-dependency-specs</a></li>
 <li><a href="loom.common.dependency-graph/root-node-bang.html">root-node!</a></li>
 <li><a href="loom.common.dependency-graph/source-dependency-node-bang.html">source-dependency-node!</a></li>
 <li><a href="loom.common.dependency-graph/source-dependency-nodes-bang.html">source-dependency-nodes!</a></li>
@@ -67,14 +68,15 @@ title: loom.common.dependency-graph
 | [`dependency-spec`](loom.common.dependency-graph/dependency-spec.html)                         |                                                                 |
 | [`dependency-spec-from-atom`](loom.common.dependency-graph/dependency-spec-from-atom.html)     |                                                                 |
 | [`dependency-spec-from-map`](loom.common.dependency-graph/dependency-spec-from-map.html)       |                                                                 |
-| [`dependency-specs`](loom.common.dependency-graph/dependency-specs.html)                       |                                                                 |
+| [`dependency-specs`](loom.common.dependency-graph/dependency-specs.html)                       | Normalize dependency declarations into ordered specifications.  |
 | [`file-path`](loom.common.dependency-graph/file-path.html)                                     |                                                                 |
 | [`keyword-name?`](loom.common.dependency-graph/keyword-name-p.html)                            |                                                                 |
 | [`normalize-name`](loom.common.dependency-graph/normalize-name.html)                           |                                                                 |
 | [`package-id`](loom.common.dependency-graph/package-id.html)                                   |                                                                 |
 | [`package-node`](loom.common.dependency-graph/package-node.html)                               |                                                                 |
 | [`path-separator?`](loom.common.dependency-graph/path-separator-p.html)                        |                                                                 |
-| [`root-node!`](loom.common.dependency-graph/root-node-bang.html)                               |                                                                 |
+| [`root-dependency-specs`](loom.common.dependency-graph/root-dependency-specs.html)             | Select dependency specifications for a root package scope.      |
+| [`root-node!`](loom.common.dependency-graph/root-node-bang.html)                               | Build an installed dependency graph for a root package scope.   |
 | [`source-dependency-node!`](loom.common.dependency-graph/source-dependency-node-bang.html)     | Build a source dependency node and its transitive dependencies. |
 | [`source-dependency-nodes!`](loom.common.dependency-graph/source-dependency-nodes-bang.html)   | Build source dependency nodes for SPECS.                        |
 | [`source-dependency-root`](loom.common.dependency-graph/source-dependency-root.html)           | Resolve a dependency to its source-package directory.           |

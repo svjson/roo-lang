@@ -8,7 +8,6 @@ title: roopl.repl/close!
 <a class="namespace-link" href="../roopl.repl.html">roopl.repl</a>
 <ol>
 <li><a class="active" href="close-bang.html">close!</a></li>
-<li><a href="current-namespace.html">current-namespace</a></li>
 <li><a href="make.html">make</a></li>
 <li><a href="submit-bang.html">submit!</a></li>
 </ol>

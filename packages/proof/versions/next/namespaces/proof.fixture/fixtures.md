@@ -14,8 +14,11 @@ title: proof.fixture/fixtures
 <li><a href="fixture-path.html">fixture-path</a></li>
 <li><a href="fixture-value.html">fixture-value</a></li>
 <li><a class="active" href="fixtures.html">fixtures</a></li>
+<li><a href="implementation.html">implementation</a></li>
+<li><a href="implementations.html">implementations</a></li>
 <li><a href="persistent-fixture-value.html">persistent-fixture-value</a></li>
 <li><a href="register-fixture-bang.html">register-fixture!</a></li>
+<li><a href="run.html">run</a></li>
 <li><a href="using-cache-fixture.html">using-cache-fixture</a></li>
 <li><a href="using-fixtures.html">using-fixtures</a></li>
 <li><a href="using-persistent-fixture.html">using-persistent-fixture</a></li>

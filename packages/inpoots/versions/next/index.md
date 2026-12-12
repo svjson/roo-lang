@@ -23,4 +23,5 @@ Terminal input and event handling for Roo.
 
 | Namespace                                      | Symbols |
 | ---------------------------------------------- | ------- |
+| [inpoots.input](namespaces/inpoots.input.html) | 2       |
 | [inpoots.stdin](namespaces/inpoots.stdin.html) | 2       |

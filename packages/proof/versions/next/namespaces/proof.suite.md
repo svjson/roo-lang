@@ -13,6 +13,7 @@ title: proof.suite
 <li><a href="proof.suite/test-name-matches-p.html">test-name-matches?</a></li>
 <li><a href="proof.suite/test-namespace-matches-p.html">test-namespace-matches?</a></li>
 <li><a href="proof.suite/test-selected-p.html">test-selected?</a></li>
+<li><a href="proof.suite/test-tags-match-p.html">test-tags-match?</a></li>
 <li><a href="proof.suite/tests-by-file.html">tests-by-file</a></li>
 <li><a href="proof.suite/wildcard-match-from-p.html">wildcard-match-from?</a></li>
 <li><a href="proof.suite/wildcard-match-p.html">wildcard-match?</a></li>
@@ -46,6 +47,7 @@ title: proof.suite
 | [`test-name-matches?`](proof.suite/test-name-matches-p.html)           |                                                                     |
 | [`test-namespace-matches?`](proof.suite/test-namespace-matches-p.html) |                                                                     |
 | [`test-selected?`](proof.suite/test-selected-p.html)                   |                                                                     |
+| [`test-tags-match?`](proof.suite/test-tags-match-p.html)               | Determine whether a test satisfies a structured tag filter.         |
 | [`tests-by-file`](proof.suite/tests-by-file.html)                      | Group TESTS by display file, preserving each file's own test order. |
 | [`wildcard-match-from?`](proof.suite/wildcard-match-from-p.html)       |                                                                     |
 | [`wildcard-match?`](proof.suite/wildcard-match-p.html)                 |                                                                     |

@@ -58,7 +58,7 @@ Defines and registers a test.
 
 
 The body runs when the test suite selects the test. An optional directive map
-may supply per-test `:before` and `:after` forms, followed by a fixture vector
+may supply per-test `:before`, `:after`, and `:fixture` configuration, followed by a fixture vector
 (which may be empty). A fixture vector may also follow the name directly.
 Bare function symbols and literal lambdas are invoked with zero arguments;
 other directive forms are evaluated inline.
@@ -67,7 +67,8 @@ Scenario tests may use
 top-level body phases.
 
 - `name`: Symbol that identifies the test.
-- `directives`: Optional map containing `:before` and/or `:after` forms.
+- `directives`: Optional map containing `:before`, `:after`, `:tags`, and
+`:fixture` configuration keyed by local fixture symbols.
 - `fixtures`: Optional vector of declared fixture specs.
 - `body...`: One or more forms evaluated as the test body.
 

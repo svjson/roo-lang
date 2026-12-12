@@ -57,7 +57,6 @@ title: roo
 <li><a href="roo/contains-any-p.html">contains-any?</a></li>
 <li><a href="roo/contains-key-p.html">contains-key?</a></li>
 <li><a href="roo/contains-p.html">contains?</a></li>
-<li><a href="roo/cos.html">cos</a></li>
 <li><a href="roo/count.html">count</a></li>
 <li><a href="roo/dec.html">dec</a></li>
 <li><a href="roo/deep-copy.html">deep-copy</a></li>
@@ -91,6 +90,8 @@ title: roo
 <li><a href="roo/for-indexed.html">for-indexed</a></li>
 <li><a href="roo/get.html">get</a></li>
 <li><a href="roo/get-in.html">get-in</a></li>
+<li><a href="roo/get-in-or.html">get-in-or</a></li>
+<li><a href="roo/get-or.html">get-or</a></li>
 <li><a href="roo/guard.html">guard</a></li>
 <li><a href="roo/head.html">head</a></li>
 <li><a href="roo/identity.html">identity</a></li>
@@ -169,7 +170,6 @@ title: roo
 <li><a href="roo/seqable-p.html">seqable?</a></li>
 <li><a href="roo/sequential-p.html">sequential?</a></li>
 <li><a href="roo/set-bang.html">set!</a></li>
-<li><a href="roo/sin.html">sin</a></li>
 <li><a href="roo/sleep-bang.html">sleep!</a></li>
 <li><a href="roo/slice.html">slice</a></li>
 <li><a href="roo/some-p.html">some?</a></li>
@@ -179,6 +179,7 @@ title: roo
 <li><a href="roo/str.html">str</a></li>
 <li><a href="roo/string-p.html">string?</a></li>
 <li><a href="roo/substr.html">substr</a></li>
+<li><a href="roo/symbol-p.html">symbol?</a></li>
 <li><a href="roo/tail.html">tail</a></li>
 <li><a href="roo/take.html">take</a></li>
 <li><a href="roo/trim.html">trim</a></li>
@@ -191,11 +192,13 @@ title: roo
 <li><a href="roo/upper-case.html">upper-case</a></li>
 <li><a href="roo/vals.html">vals</a></li>
 <li><a href="roo/vector.html">vector</a></li>
+<li><a href="roo/vector-p.html">vector?</a></li>
 <li><a href="roo/when.html">when</a></li>
 <li><a href="roo/when-let.html">when-let</a></li>
 <li><a href="roo/while.html">while</a></li>
 <li><a href="roo/with-random-seed.html">with-random-seed</a></li>
 <li><a href="roo/zero-p.html">zero?</a></li>
+<li><a href="roo/equals.html">~=</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">
@@ -270,7 +273,6 @@ title: roo
 | [`contains-any?`](roo/contains-any-p.html)               | Tests if a Seq contains at least one element from another Seq.                                                                                                                                                  |
 | [`contains-key?`](roo/contains-key-p.html)               | Tests whether a map or map-like object contains a key.                                                                                                                                                          |
 | [`contains?`](roo/contains-p.html)                       | Tests whether a sequence contains a value or a string contains text.                                                                                                                                            |
-| [`cos`](roo/cos.html)                                    | Return the cosine of a number.                                                                                                                                                                                  |
 | [`count`](roo/count.html)                                | Return the number of elements in a sequence or map.                                                                                                                                                             |
 | [`dec`](roo/dec.html)                                    | Decrement a number by one.                                                                                                                                                                                      |
 | [`deep-copy`](roo/deep-copy.html)                        | Deep-copy the collection structure reachable from a value.                                                                                                                                                      |
@@ -295,8 +297,8 @@ title: roo
 | [`find-index`](roo/find-index.html)                      | Returns the index of the first element of a seq that matches a predicate<br>function, or nil if no match is found.                                                                                              |
 | [`flat-map`](roo/flat-map.html)                          | Maps a function over a sequence and flattens the results one level<br>into a single sequence.                                                                                                                   |
 | [`flatten`](roo/flatten.html)                            | FlattenFunction - flatten one or more sequences objects<br>into a single level vector                                                                                                                           |
-| [`float`](roo/float.html)                                | Convert a value to a floating point number.                                                                                                                                                                     |
-| [`float?`](roo/float-p.html)                             | Test whether one or more values are floating point numbers.                                                                                                                                                     |
+| [`float`](roo/float.html)                                | Convert a value to a single-precision floating point number.                                                                                                                                                    |
+| [`float?`](roo/float-p.html)                             | Test whether one or more values are single-precision numbers.                                                                                                                                                   |
 | [`floor`](roo/floor.html)                                | Round a number down to the nearest integer.                                                                                                                                                                     |
 | [`fn`](roo/fn.html)                                      | Define an anonymous lambda function with optional argument<br>destructuring.                                                                                                                                    |
 | [`fn?`](roo/fn-p.html)                                   | Query if a value is a function/executable value.                                                                                                                                                                |
@@ -304,6 +306,8 @@ title: roo
 | [`for-indexed`](roo/for-indexed.html)                    | Executes a form for every element in a sequence, just like<br>(for ...), but takes a leading index symbol in the binding form that<br>is bound to the zero-based iteration index.                               |
 | [`get`](roo/get.html)                                    | Get a property by value from a complex object, ie a map<br>or a host object.                                                                                                                                    |
 | [`get-in`](roo/get-in.html)                              | Get a nested property by value from a complex object, ie a map<br>or a host object.                                                                                                                             |
+| [`get-in-or`](roo/get-in-or.html)                        | Get a nested value, using a fallback when it is missing or nil.                                                                                                                                                 |
+| [`get-or`](roo/get-or.html)                              | Get a value, using a fallback when it is missing or nil.                                                                                                                                                        |
 | [`guard`](roo/guard.html)                                | Catch Roo errors and dispatch to the first matching handler clause.                                                                                                                                             |
 | [`head`](roo/head.html)                                  | Get the first element of a sequence                                                                                                                                                                             |
 | [`identity`](roo/identity.html)                          | Returns its argument unchanged.                                                                                                                                                                                 |
@@ -335,7 +339,7 @@ title: roo
 | [`merge`](roo/merge.html)                                | Merges keys and values from two or more maps into a new map.<br>Duplicate keys are overwritten by the last encountered value.                                                                                   |
 | [`merge!`](roo/merge-bang.html)                          | Merges keys and values from one or more maps into a map or map-like<br>target, mutating the target.                                                                                                             |
 | [`min`](roo/min.html)                                    | Return the smallest numeric argument.                                                                                                                                                                           |
-| [`mod`](roo/mod.html)                                    | Divides the first numeric argument by the second, and then divides the<br>result by each subsequent argument, returning the quotient.                                                                           |
+| [`mod`](roo/mod.html)                                    | Returns the floor-division modulo of a dividend and divisor.                                                                                                                                                    |
 | [`module`](roo/module.html)                              | Return a map-like view of a namespace's local bindings.                                                                                                                                                         |
 | [`move-nth`](roo/move-nth.html)                          | Move an element by index, returning a new vector.                                                                                                                                                               |
 | [`move-nth!`](roo/move-nth-bang.html)                    | Move an element by index by mutating a sequence.                                                                                                                                                                |
@@ -382,7 +386,6 @@ title: roo
 | [`seqable?`](roo/seqable-p.html)                         | Query if a value can be consumed by sequence functions.                                                                                                                                                         |
 | [`sequential?`](roo/sequential-p.html)                   | Query if a value is a sequential collection.                                                                                                                                                                    |
 | [`set!`](roo/set-bang.html)                              | Set a new value for a symbol in the lexical scope, namespace or<br>nested structure.                                                                                                                            |
-| [`sin`](roo/sin.html)                                    | Return the sine of a number.                                                                                                                                                                                    |
 | [`sleep!`](roo/sleep-bang.html)                          | Suspend the current runtime thread for a duration.                                                                                                                                                              |
 | [`slice`](roo/slice.html)                                | Extract a half-open range from a sequence or string.                                                                                                                                                            |
 | [`some?`](roo/some-p.html)                               | Tests if a value is not nil. The complement of nil?.                                                                                                                                                            |
@@ -392,6 +395,7 @@ title: roo
 | [`str`](roo/str.html)                                    | Converts any object to their string representation and concatenates<br>multiple forms or strings to a single string                                                                                             |
 | [`string?`](roo/string-p.html)                           | Query if a value is a string.                                                                                                                                                                                   |
 | [`substr`](roo/substr.html)                              | Extracts a substring from a string.                                                                                                                                                                             |
+| [`symbol?`](roo/symbol-p.html)                           | Query if a value is a symbol.                                                                                                                                                                                   |
 | [`tail`](roo/tail.html)                                  | Return a sequence without its first element.                                                                                                                                                                    |
 | [`take`](roo/take.html)                                  | Creates a new sequence from the n first elements of a sequence.<br>If n is larger than the size of the sequence, all elements are kept.                                                                         |
 | [`trim`](roo/trim.html)                                  | Removes leading and trailing whitespace from a string.                                                                                                                                                          |
@@ -404,11 +408,13 @@ title: roo
 | [`upper-case`](roo/upper-case.html)                      | Converts string or string representation to all upper-case.                                                                                                                                                     |
 | [`vals`](roo/vals.html)                                  | Returns a vector of all values present under the keys of a map or complex<br>object.                                                                                                                            |
 | [`vector`](roo/vector.html)                              | Creates a vector from its arguments.                                                                                                                                                                            |
+| [`vector?`](roo/vector-p.html)                           | Query if a value is a vector.                                                                                                                                                                                   |
 | [`when`](roo/when.html)                                  | Optionally execute forms if conditional expression evaluates<br>to a truthy value.                                                                                                                              |
 | [`when-let`](roo/when-let.html)                          | Temporarily bind values to variables that will exist only<br>within the scope of the body of the when-let macro. The body will execute<br>only if all the bound variables have non-nil values.                  |
 | [`while`](roo/while.html)                                | Repeatedly evaluate body forms while a condition remains truthy.                                                                                                                                                |
 | [`with-random-seed`](roo/with-random-seed.html)          | Evaluate body forms with a temporary deterministic random seed.                                                                                                                                                 |
 | [`zero?`](roo/zero-p.html)                               | Check one or more numbers for equality with zero.                                                                                                                                                               |
+| [`~=`](roo/equals.html)                                  | Compare two values, allowing small floating-point differences.                                                                                                                                                  |
 
 </main>
 </div>

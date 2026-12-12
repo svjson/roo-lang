@@ -46,7 +46,7 @@ Validate every native-library payload declared by a package manifest.
 <hr class="signature-divider">
 
 ```roo
-(native-library-diagnostics package-dir package-manifest)
+(native-library-diagnostics package-dir package-manifest require-source?)
 ```
 
 <hr class="signature-divider">
@@ -54,13 +54,14 @@ Validate every native-library payload declared by a package manifest.
 ## Signature:
 
 ```roo
-(native-library-diagnostics package-dir package-manifest)
+(native-library-diagnostics package-dir package-manifest require-source?)
 ```
 
-| Arg              | Description                                                         |
-| ---------------- | ------------------------------------------------------------------- |
-| package-dir      | Root directory of the package being checked.                        |
-| package-manifest | Validated package manifest that may contain<br>`:native-libraries`. |
+| Arg              | Description                                                                   |
+| ---------------- | ----------------------------------------------------------------------------- |
+| package-dir      | Root directory of the package being checked.                                  |
+| package-manifest | Validated package manifest that may contain<br>`:native-libraries`.           |
+| require-source?  | Whether declared native source roots must be present for<br>index generation. |
 
 ### Returns:
 

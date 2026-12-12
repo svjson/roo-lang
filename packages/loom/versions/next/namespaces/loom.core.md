@@ -9,6 +9,7 @@ title: loom.core
 <ol>
 <li><a href="loom.core/bootstrap-command.html">bootstrap-command</a></li>
 <li><a href="loom.core/deps-command.html">deps-command</a></li>
+<li><a href="loom.core/deps-scope.html">deps-scope</a></li>
 <li><a href="loom.core/info-command.html">info-command</a></li>
 <li><a href="loom.core/init-command.html">init-command</a></li>
 <li><a href="loom.core/init-package-dir.html">init-package-dir</a></li>
@@ -42,21 +43,22 @@ title: loom.core
 </div>
 # loom.core
 
-| Symbol                                                              | Summary                                      |
-| ------------------------------------------------------------------- | -------------------------------------------- |
-| [`bootstrap-command`](loom.core/bootstrap-command.html)             | Run the bootstrap command described by ARGV. |
-| [`deps-command`](loom.core/deps-command.html)                       |                                              |
-| [`info-command`](loom.core/info-command.html)                       |                                              |
-| [`init-command`](loom.core/init-command.html)                       |                                              |
-| [`init-package-dir`](loom.core/init-package-dir.html)               |                                              |
-| [`install-command`](loom.core/install-command.html)                 |                                              |
-| [`link-command`](loom.core/link-command.html)                       |                                              |
-| [`list-command`](loom.core/list-command.html)                       |                                              |
-| [`main`](loom.core/main.html)                                       |                                              |
-| [`option?`](loom.core/option-p.html)                                |                                              |
-| [`package-repository-from`](loom.core/package-repository-from.html) |                                              |
-| [`uninstall-command`](loom.core/uninstall-command.html)             |                                              |
-| [`usage`](loom.core/usage.html)                                     |                                              |
+| Symbol                                                              | Summary                                                |
+| ------------------------------------------------------------------- | ------------------------------------------------------ |
+| [`bootstrap-command`](loom.core/bootstrap-command.html)             | Run the bootstrap command described by ARGV.           |
+| [`deps-command`](loom.core/deps-command.html)                       |                                                        |
+| [`deps-scope`](loom.core/deps-scope.html)                           | Parse the dependency scope selected by a deps command. |
+| [`info-command`](loom.core/info-command.html)                       |                                                        |
+| [`init-command`](loom.core/init-command.html)                       |                                                        |
+| [`init-package-dir`](loom.core/init-package-dir.html)               |                                                        |
+| [`install-command`](loom.core/install-command.html)                 |                                                        |
+| [`link-command`](loom.core/link-command.html)                       |                                                        |
+| [`list-command`](loom.core/list-command.html)                       |                                                        |
+| [`main`](loom.core/main.html)                                       |                                                        |
+| [`option?`](loom.core/option-p.html)                                |                                                        |
+| [`package-repository-from`](loom.core/package-repository-from.html) |                                                        |
+| [`uninstall-command`](loom.core/uninstall-command.html)             |                                                        |
+| [`usage`](loom.core/usage.html)                                     |                                                        |
 
 </main>
 </div>

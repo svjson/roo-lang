@@ -38,7 +38,7 @@ title: loom.package.preflight
 
 | Symbol                                                                                               | Summary                                                                         |
 | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| [`check`](loom.package.preflight/check.html)                                                         | Check whether a package directory contains a complete installable artifact.     |
+| [`check`](loom.package.preflight/check.html)                                                         | Check whether a package directory contains a complete installable package.      |
 | [`collect-path-diagnostic`](loom.package.preflight/collect-path-diagnostic.html)                     | Append a present path diagnostic to a diagnostic collection.                    |
 | [`load-root-diagnostics`](loom.package.preflight/load-root-diagnostics.html)                         | Validate every load root declared by a package manifest.                        |
 | [`native-library-diagnostics`](loom.package.preflight/native-library-diagnostics.html)               | Validate every native-library payload declared by a package manifest.           |

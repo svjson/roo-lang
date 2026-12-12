@@ -19,6 +19,8 @@ title: roo.io
 <li><a href="roo.io/home-directory-bang.html">home-directory!</a></li>
 <li><a href="roo.io/join-path.html">join-path</a></li>
 <li><a href="roo.io/list-directory-bang.html">list-directory!</a></li>
+<li><a href="roo.io/mkdir-bang.html">mkdir!</a></li>
+<li><a href="roo.io/mkdirs-bang.html">mkdirs!</a></li>
 <li><a href="roo.io/normalize-path.html">normalize-path</a></li>
 <li><a href="roo.io/parent-path.html">parent-path</a></li>
 <li><a href="roo.io/read-link-bang.html">read-link!</a></li>
@@ -30,6 +32,7 @@ title: roo.io
 <li><a href="roo.io/stat-bang.html">stat!</a></li>
 <li><a href="roo.io/symlink-bang.html">symlink!</a></li>
 <li><a href="roo.io/symlink-p.html">symlink?</a></li>
+<li><a href="roo.io/tmp-dir-bang.html">tmp-dir!</a></li>
 <li><a href="roo.io/walk-bang.html">walk!</a></li>
 </ol>
 </nav>
@@ -67,6 +70,8 @@ title: roo.io
 | [`home-directory!`](roo.io/home-directory-bang.html)       | Return the current user's home directory according to the active filesystem. |
 | [`join-path`](roo.io/join-path.html)                       | Join path segments and normalize the result lexically.                       |
 | [`list-directory!`](roo.io/list-directory-bang.html)       | Return directory entries for a path, optionally filtered by options.         |
+| [`mkdir!`](roo.io/mkdir-bang.html)                         | Create one new directory and return its canonical absolute path.             |
+| [`mkdirs!`](roo.io/mkdirs-bang.html)                       | Create a new directory and any missing parents.                              |
 | [`normalize-path`](roo.io/normalize-path.html)             | Normalize a path lexically without accessing the filesystem.                 |
 | [`parent-path`](roo.io/parent-path.html)                   | Return the parent path of a path string.                                     |
 | [`read-link!`](roo.io/read-link-bang.html)                 | Read the target of a symbolic link.                                          |
@@ -78,6 +83,7 @@ title: roo.io
 | [`stat!`](roo.io/stat-bang.html)                           | Return metadata about a filesystem path.                                     |
 | [`symlink!`](roo.io/symlink-bang.html)                     | Create a symbolic link.                                                      |
 | [`symlink?`](roo.io/symlink-p.html)                        | Test whether a path is a symbolic link.                                      |
+| [`tmp-dir!`](roo.io/tmp-dir-bang.html)                     | Return the path to the system's temporary directory.                         |
 | [`walk!`](roo.io/walk-bang.html)                           | Walk a filesystem tree with userspace keep and descent criteria.             |
 
 </main>

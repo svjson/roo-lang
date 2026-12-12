@@ -14,6 +14,7 @@ title: lookup.index/index-with-extractors
 <li><a href="source-form-index.html">source-form-index</a></li>
 <li><a href="symbol-index.html">symbol-index</a></li>
 <li><a href="symbol-index-with-roots.html">symbol-index-with-roots</a></li>
+<li><a href="validate.html">validate</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">
@@ -46,7 +47,7 @@ Build an index using the requested extractors.
 <hr class="signature-divider">
 
 ```roo
-(index-with-extractors package-dir extractors)
+(index-with-extractors package-dir extractors scope)
 ```
 
 <hr class="signature-divider">
@@ -54,13 +55,14 @@ Build an index using the requested extractors.
 ## Signature:
 
 ```roo
-(index-with-extractors package-dir extractors)
+(index-with-extractors package-dir extractors scope)
 ```
 
 | Arg         | Description                                      |
 | ----------- | ------------------------------------------------ |
 | package-dir | Package root containing `package.edn`.           |
 | extractors  | Vector containing `:forms`, `:symbols`, or both. |
+| scope       | Package source scope.                            |
 
 ### Returns:
 

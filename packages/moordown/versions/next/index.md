@@ -24,4 +24,4 @@ Markdown construction and rendering functionality for Roo.
 | Namespace                                          | Symbols |
 | -------------------------------------------------- | ------- |
 | [moordown.ast](namespaces/moordown.ast.html)       | 8       |
-| [moordown.render](namespaces/moordown.render.html) | 18      |
+| [moordown.render](namespaces/moordown.render.html) | 16      |

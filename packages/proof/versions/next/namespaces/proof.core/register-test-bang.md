@@ -55,7 +55,7 @@ title: proof.core/register-test!
 <hr class="signature-divider">
 
 ```roo
-(register-test! name body & namespace)
+(register-test! name body & namespace tags)
 ```
 
 <hr class="signature-divider">
@@ -63,7 +63,7 @@ title: proof.core/register-test!
 ## Signature:
 
 ```roo
-(register-test! name body & namespace)
+(register-test! name body & namespace tags)
 ```
 
 | Arg       | Description |
@@ -71,6 +71,7 @@ title: proof.core/register-test!
 | name      |             |
 | body      |             |
 | namespace |             |
+| tags      |             |
 
 </main>
 </div>

@@ -11,7 +11,7 @@ title: proofread.rules.registry/check-node
 <li><a class="active" href="check-node.html">check-node</a></li>
 <li><a href="descriptors.html">descriptors</a></li>
 <li><a href="known-rule-p.html">known-rule?</a></li>
-<li><a href="node-diagnostic.html">node-diagnostic</a></li>
+<li><a href="node-diagnostics.html">node-diagnostics</a></li>
 <li><a href="rule-ids.html">rule-ids</a></li>
 <li><a href="scoped.html">scoped</a></li>
 </ol>

@@ -25,7 +25,7 @@ Interactive terminal shell for Roo.
 | ---------------------------------------------------------------------------- | ------- |
 | [roopl.editor](namespaces/roopl.editor.html)                                 | 4       |
 | [roopl.history](namespaces/roopl.history.html)                               | 4       |
-| [roopl.repl](namespaces/roopl.repl.html)                                     | 4       |
-| [roopl.target](namespaces/roopl.target.html)                                 | 2       |
+| [roopl.repl](namespaces/roopl.repl.html)                                     | 3       |
 | [roopl.target.local.dedicated](namespaces/roopl.target.local.dedicated.html) | 1       |
+| [roopl.target.runtime](namespaces/roopl.target.runtime.html)                 | 4       |
 | [roopl.terminal](namespaces/roopl.terminal.html)                             | 1       |

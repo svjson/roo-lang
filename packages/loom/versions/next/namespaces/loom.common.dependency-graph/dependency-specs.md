@@ -25,6 +25,7 @@ title: loom.common.dependency-graph/dependency-specs
 <li><a href="package-id.html">package-id</a></li>
 <li><a href="package-node.html">package-node</a></li>
 <li><a href="path-separator-p.html">path-separator?</a></li>
+<li><a href="root-dependency-specs.html">root-dependency-specs</a></li>
 <li><a href="root-node-bang.html">root-node!</a></li>
 <li><a href="source-dependency-node-bang.html">source-dependency-node!</a></li>
 <li><a href="source-dependency-nodes-bang.html">source-dependency-nodes!</a></li>
@@ -59,10 +60,12 @@ title: loom.common.dependency-graph/dependency-specs
 <h1><code>dependency-specs</code></h1>
 </header>
 
+Normalize dependency declarations into ordered specifications.
+
 <hr class="signature-divider">
 
 ```roo
-(dependency-specs package-manifest)
+(dependency-specs dependencies)
 ```
 
 <hr class="signature-divider">
@@ -70,12 +73,16 @@ title: loom.common.dependency-graph/dependency-specs
 ## Signature:
 
 ```roo
-(dependency-specs package-manifest)
+(dependency-specs dependencies)
 ```
 
-| Arg              | Description |
-| ---------------- | ----------- |
-| package-manifest |             |
+| Arg          | Description                                       |
+| ------------ | ------------------------------------------------- |
+| dependencies | Dependency map or vector from a package manifest. |
+
+### Returns:
+
+Dependency specifications ordered by package ID.
 
 </main>
 </div>

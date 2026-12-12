@@ -48,7 +48,7 @@ Return the progress weight for a queued step entry.
 <hr class="signature-divider">
 
 ```roo
-(step-weight work entry step)
+(step-weight work entry {:keys [weight] :as step})
 ```
 
 <hr class="signature-divider">
@@ -56,14 +56,14 @@ Return the progress weight for a queued step entry.
 ## Signature:
 
 ```roo
-(step-weight work entry step)
+(step-weight work entry {:keys [weight] :as step})
 ```
 
-| Arg   | Description                            |
-| ----- | -------------------------------------- |
-| work  | Parent work value.                     |
-| entry | Start or append entry being allocated. |
-| step  | Step configuration from `:steps`.      |
+| Arg                       | Description                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| work                      | Parent work value.                                                                    |
+| entry                     | Start or append entry being allocated.<br>- `step`: Step configuration from `:steps`. |
+| {:keys [weight] :as step} |                                                                                       |
 
 ### Returns:
 

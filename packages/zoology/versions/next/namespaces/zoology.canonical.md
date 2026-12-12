@@ -11,6 +11,7 @@ title: zoology.canonical
 <li><a href="zoology.canonical/canonical-field.html">canonical-field</a></li>
 <li><a href="zoology.canonical/canonical-fields.html">canonical-fields</a></li>
 <li><a href="zoology.canonical/canonical-keyword.html">canonical-keyword</a></li>
+<li><a href="zoology.canonical/canonical-map.html">canonical-map</a></li>
 <li><a href="zoology.canonical/canonical-object.html">canonical-object</a></li>
 <li><a href="zoology.canonical/canonical-union.html">canonical-union</a></li>
 <li><a href="zoology.canonical/canonical-value.html">canonical-value</a></li>
@@ -40,19 +41,20 @@ title: zoology.canonical
 </div>
 # zoology.canonical
 
-| Symbol                                                            | Summary |
-| ----------------------------------------------------------------- | ------- |
-| [`canonical-array`](zoology.canonical/canonical-array.html)       |         |
-| [`canonical-field`](zoology.canonical/canonical-field.html)       |         |
-| [`canonical-fields`](zoology.canonical/canonical-fields.html)     |         |
-| [`canonical-keyword`](zoology.canonical/canonical-keyword.html)   |         |
-| [`canonical-object`](zoology.canonical/canonical-object.html)     |         |
-| [`canonical-union`](zoology.canonical/canonical-union.html)       |         |
-| [`canonical-value`](zoology.canonical/canonical-value.html)       |         |
-| [`keyword-input-text`](zoology.canonical/keyword-input-text.html) |         |
-| [`text-contains-at?`](zoology.canonical/text-contains-at-p.html)  |         |
-| [`text-contains?`](zoology.canonical/text-contains-p.html)        |         |
-| [`text-value`](zoology.canonical/text-value.html)                 |         |
+| Symbol                                                            | Summary                                                                    |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [`canonical-array`](zoology.canonical/canonical-array.html)       |                                                                            |
+| [`canonical-field`](zoology.canonical/canonical-field.html)       |                                                                            |
+| [`canonical-fields`](zoology.canonical/canonical-fields.html)     |                                                                            |
+| [`canonical-keyword`](zoology.canonical/canonical-keyword.html)   |                                                                            |
+| [`canonical-map`](zoology.canonical/canonical-map.html)           | Canonicalizes dictionary keys and values without losing colliding entries. |
+| [`canonical-object`](zoology.canonical/canonical-object.html)     |                                                                            |
+| [`canonical-union`](zoology.canonical/canonical-union.html)       |                                                                            |
+| [`canonical-value`](zoology.canonical/canonical-value.html)       |                                                                            |
+| [`keyword-input-text`](zoology.canonical/keyword-input-text.html) |                                                                            |
+| [`text-contains-at?`](zoology.canonical/text-contains-at-p.html)  |                                                                            |
+| [`text-contains?`](zoology.canonical/text-contains-p.html)        |                                                                            |
+| [`text-value`](zoology.canonical/text-value.html)                 |                                                                            |
 
 </main>
 </div>

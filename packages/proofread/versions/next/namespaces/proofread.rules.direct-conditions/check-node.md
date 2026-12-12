@@ -10,7 +10,7 @@ title: proofread.rules.direct-conditions/check-node
 <li><a href="check.html">check</a></li>
 <li><a class="active" href="check-node.html">check-node</a></li>
 <li><a href="covered-child-p.html">covered-child?</a></li>
-<li><a href="node-diagnostic.html">node-diagnostic</a></li>
+<li><a href="node-diagnostics.html">node-diagnostics</a></li>
 <li><a href="rules.html">rules</a></li>
 </ol>
 </nav>

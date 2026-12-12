@@ -7,6 +7,7 @@ title: lookup.source/extract-pkg-symbols
 <nav class="reference-sidebar">
 <a class="namespace-link" href="../lookup.source.html">lookup.source</a>
 <ol>
+<li><a href="declared-load-roots.html">declared-load-roots</a></li>
 <li><a class="active" href="extract-pkg-symbols.html">extract-pkg-symbols</a></li>
 <li><a href="native-contributions.html">native-contributions</a></li>
 <li><a href="package-contributions.html">package-contributions</a></li>
@@ -55,7 +56,7 @@ Extract the symbols and namespaces belonging to a package and extra roots.
 <hr class="signature-divider">
 
 ```roo
-(extract-pkg-symbols package-dir roots excludes)
+(extract-pkg-symbols package-dir roots excludes scope)
 ```
 
 <hr class="signature-divider">
@@ -63,7 +64,7 @@ Extract the symbols and namespaces belonging to a package and extra roots.
 ## Signature:
 
 ```roo
-(extract-pkg-symbols package-dir roots excludes)
+(extract-pkg-symbols package-dir roots excludes scope)
 ```
 
 | Arg         | Description                            |
@@ -71,6 +72,7 @@ Extract the symbols and namespaces belonging to a package and extra roots.
 | package-dir | Package root containing `package.edn`. |
 | roots       | Additional native source roots.        |
 | excludes    | Paths excluded from additional roots.  |
+| scope       | Package source scope.                  |
 
 ### Returns:
 

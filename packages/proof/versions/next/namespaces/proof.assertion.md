@@ -7,9 +7,8 @@ title: proof.assertion
 <nav class="reference-sidebar">
 <a class="namespace-link active" href="proof.assertion.html">proof.assertion</a>
 <ol>
-<li><a href="proof.assertion/diff-lines.html">diff-lines</a></li>
-<li><a href="proof.assertion/equality-fail-message.html">equality-fail-message</a></li>
-<li><a href="proof.assertion/format-failure-message.html">format-failure-message</a></li>
+<li><a href="proof.assertion/equality-failure.html">equality-failure</a></li>
+<li><a href="proof.assertion/failure.html">failure</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">
@@ -32,11 +31,10 @@ title: proof.assertion
 </div>
 # proof.assertion
 
-| Symbol                                                                  | Summary                                                            |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [`diff-lines`](proof.assertion/diff-lines.html)                         | Return rendered line-by-line diff lines for pretty-printed values. |
-| [`equality-fail-message`](proof.assertion/equality-fail-message.html)   | Format an equality assertion failure message.                      |
-| [`format-failure-message`](proof.assertion/format-failure-message.html) | Format a failed assertion message.                                 |
+| Symbol                                                      | Summary                                 |
+| ----------------------------------------------------------- | --------------------------------------- |
+| [`equality-failure`](proof.assertion/equality-failure.html) | Describe an equality assertion failure. |
+| [`failure`](proof.assertion/failure.html)                   | Describe a failed assertion.            |
 
 </main>
 </div>

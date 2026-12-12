@@ -7,6 +7,7 @@ title: lookup.source/package-forms
 <nav class="reference-sidebar">
 <a class="namespace-link" href="../lookup.source.html">lookup.source</a>
 <ol>
+<li><a href="declared-load-roots.html">declared-load-roots</a></li>
 <li><a href="extract-pkg-symbols.html">extract-pkg-symbols</a></li>
 <li><a href="native-contributions.html">native-contributions</a></li>
 <li><a href="package-contributions.html">package-contributions</a></li>
@@ -55,7 +56,7 @@ Read the Roo forms belonging to a package.
 <hr class="signature-divider">
 
 ```roo
-(package-forms package-dir)
+(package-forms package-dir scope)
 ```
 
 <hr class="signature-divider">
@@ -63,12 +64,13 @@ Read the Roo forms belonging to a package.
 ## Signature:
 
 ```roo
-(package-forms package-dir)
+(package-forms package-dir scope)
 ```
 
 | Arg         | Description                            |
 | ----------- | -------------------------------------- |
 | package-dir | Package root containing `package.edn`. |
+| scope       | Package source scope.                  |
 
 ### Returns:
 

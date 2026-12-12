@@ -57,7 +57,7 @@ Execute one test's optional setup, body, and optional cleanup.
 <hr class="signature-divider">
 
 ```roo
-(run-test-lifecycle before body after)
+(run-test-lifecycle before body after & source)
 ```
 
 <hr class="signature-divider">
@@ -65,25 +65,28 @@ Execute one test's optional setup, body, and optional cleanup.
 Setup and cleanup return values are ignored. A setup error or aborting
 assertion prevents BODY from running. AFTER is still attempted exactly once;
 its errors are retained separately and do not alter the primary test status.
+Nested lifecycle results retain their primary outcome and accumulate cleanup
+errors in execution order.
 
 <hr class="signature-divider">
 
 ## Signature:
 
 ```roo
-(run-test-lifecycle before body after)
+(run-test-lifecycle before body after & source)
 ```
 
-| Arg    | Description                                                 |
-| ------ | ----------------------------------------------------------- |
-| before | Optional zero-argument executable run before BODY.          |
-| body   | Zero-argument executable containing the test body.          |
-| after  | Optional zero-argument executable run after setup and BODY. |
+| Arg    | Description                                                      |
+| ------ | ---------------------------------------------------------------- |
+| before | Optional zero-argument executable run before BODY.               |
+| body   | Zero-argument executable containing the test body.               |
+| after  | Optional zero-argument executable run after setup and BODY.      |
+| source | Optional cleanup attribution map; defaults to `{:source :test}`. |
 
 ### Returns:
 
-An internal lifecycle envelope containing the primary body result and, when
-cleanup raises an error, an `:after {:error ...}` diagnostic.
+An internal lifecycle envelope with a body result and optional ordered
+`:after {:errors [...]}` diagnostics.
 
 </main>
 </div>

@@ -7,6 +7,7 @@ title: lookup.source
 <nav class="reference-sidebar">
 <a class="namespace-link active" href="lookup.source.html">lookup.source</a>
 <ol>
+<li><a href="lookup.source/declared-load-roots.html">declared-load-roots</a></li>
 <li><a href="lookup.source/extract-pkg-symbols.html">extract-pkg-symbols</a></li>
 <li><a href="lookup.source/native-contributions.html">native-contributions</a></li>
 <li><a href="lookup.source/package-contributions.html">package-contributions</a></li>
@@ -47,13 +48,14 @@ title: lookup.source
 
 | Symbol                                                                | Summary                                                                     |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [`declared-load-roots`](lookup.source/declared-load-roots.html)       | Return the effective source roots declared by one manifest section.         |
 | [`extract-pkg-symbols`](lookup.source/extract-pkg-symbols.html)       | Extract the symbols and namespaces belonging to a package and extra roots.  |
 | [`native-contributions`](lookup.source/native-contributions.html)     | Index native package sources and group results by owning source path.       |
 | [`package-contributions`](lookup.source/package-contributions.html)   | Build independently replaceable Roo and native package contributions.       |
 | [`package-forms`](lookup.source/package-forms.html)                   | Read the Roo forms belonging to a package.                                  |
 | [`package-info`](lookup.source/package-info.html)                     | Build package metadata for lookup indexes.                                  |
 | [`package-inputs`](lookup.source/package-inputs.html)                 | Discover the current Roo and native package input paths.                    |
-| [`package-load-roots`](lookup.source/package-load-roots.html)         | Return the effective production source roots declared by a manifest.        |
+| [`package-load-roots`](lookup.source/package-load-roots.html)         | Return the package source roots selected by SCOPE.                          |
 | [`package-source-files`](lookup.source/package-source-files.html)     | Find all Roo source files declared by a package manifest.                   |
 | [`read-manifest!`](lookup.source/read-manifest-bang.html)             | Read a package manifest from a package directory.                           |
 | [`roo-contribution`](lookup.source/roo-contribution.html)             | Index one Roo source as a replaceable package contribution.                 |

@@ -21,9 +21,12 @@ title: wraparoo next
 
 Frontend-neutral analysis and structural editing of Roo source.
 
-| Namespace                                                | Symbols |
-| -------------------------------------------------------- | ------- |
-| [wraparoo](namespaces/wraparoo.html)                     | 1       |
-| [wraparoo.delimiter](namespaces/wraparoo.delimiter.html) | 2       |
-| [wraparoo.lex](namespaces/wraparoo.lex.html)             | 8       |
-| [wraparoo.syntax](namespaces/wraparoo.syntax.html)       | 6       |
+| Namespace                                                        | Symbols |
+| ---------------------------------------------------------------- | ------- |
+| [wraparoo](namespaces/wraparoo.html)                             | 1       |
+| [wraparoo.delimiter](namespaces/wraparoo.delimiter.html)         | 2       |
+| [wraparoo.format](namespaces/wraparoo.format.html)               | 1       |
+| [wraparoo.format.config](namespaces/wraparoo.format.config.html) | 4       |
+| [wraparoo.format.indent](namespaces/wraparoo.format.indent.html) | 10      |
+| [wraparoo.lex](namespaces/wraparoo.lex.html)                     | 8       |
+| [wraparoo.syntax](namespaces/wraparoo.syntax.html)               | 6       |

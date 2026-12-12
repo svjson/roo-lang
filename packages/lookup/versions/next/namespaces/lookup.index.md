@@ -14,6 +14,7 @@ title: lookup.index
 <li><a href="lookup.index/source-form-index.html">source-form-index</a></li>
 <li><a href="lookup.index/symbol-index.html">symbol-index</a></li>
 <li><a href="lookup.index/symbol-index-with-roots.html">symbol-index-with-roots</a></li>
+<li><a href="lookup.index/validate.html">validate</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">
@@ -45,6 +46,7 @@ title: lookup.index
 | [`source-form-index`](lookup.index/source-form-index.html)             | Build a source-form index for a package.                              |
 | [`symbol-index`](lookup.index/symbol-index.html)                       | Build a symbol index for a package.                                   |
 | [`symbol-index-with-roots`](lookup.index/symbol-index-with-roots.html) | Build a package symbol index, optionally enriched with generic roots. |
+| [`validate`](lookup.index/validate.html)                               | Validate SYMBOL-INDEX as the package index for PACKAGE.               |
 
 </main>
 </div>

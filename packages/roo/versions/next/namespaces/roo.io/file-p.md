@@ -19,6 +19,8 @@ title: roo.io/file?
 <li><a href="home-directory-bang.html">home-directory!</a></li>
 <li><a href="join-path.html">join-path</a></li>
 <li><a href="list-directory-bang.html">list-directory!</a></li>
+<li><a href="mkdir-bang.html">mkdir!</a></li>
+<li><a href="mkdirs-bang.html">mkdirs!</a></li>
 <li><a href="normalize-path.html">normalize-path</a></li>
 <li><a href="parent-path.html">parent-path</a></li>
 <li><a href="read-link-bang.html">read-link!</a></li>
@@ -30,6 +32,7 @@ title: roo.io/file?
 <li><a href="stat-bang.html">stat!</a></li>
 <li><a href="symlink-bang.html">symlink!</a></li>
 <li><a href="symlink-p.html">symlink?</a></li>
+<li><a href="tmp-dir-bang.html">tmp-dir!</a></li>
 <li><a href="walk-bang.html">walk!</a></li>
 </ol>
 </nav>

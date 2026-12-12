@@ -10,8 +10,11 @@ title: proofread.reporter.common/warning-styles
 <li><a href="diagnostic-line.html">diagnostic-line</a></li>
 <li><a href="diagnostic-line-with-options.html">diagnostic-line-with-options</a></li>
 <li><a href="diagnostic-location.html">diagnostic-location</a></li>
+<li><a href="diagnostic-location-text.html">diagnostic-location-text</a></li>
 <li><a href="diagnostic-location-with-options.html">diagnostic-location-with-options</a></li>
+<li><a href="diagnostic-text-with-options.html">diagnostic-text-with-options</a></li>
 <li><a href="error-styles.html">error-styles</a></li>
+<li><a href="file-diagnostics.html">file-diagnostics</a></li>
 <li><a href="filename-styles.html">filename-styles</a></li>
 <li><a href="group-criterion-styles.html">group-criterion-styles</a></li>
 <li><a href="group-line.html">group-line</a></li>
@@ -19,12 +22,17 @@ title: proofread.reporter.common/warning-styles
 <li><a href="location-position-styles.html">location-position-styles</a></li>
 <li><a href="location-prefix.html">location-prefix</a></li>
 <li><a href="location-separator-styles.html">location-separator-styles</a></li>
+<li><a href="message-line.html">message-line</a></li>
 <li><a href="print-summary-bang.html">print-summary!</a></li>
+<li><a href="resolved-diagnostic-styles.html">resolved-diagnostic-styles</a></li>
+<li><a href="resolved-styles.html">resolved-styles</a></li>
 <li><a href="rule-styles.html">rule-styles</a></li>
 <li><a href="severity-styles.html">severity-styles</a></li>
+<li><a href="standard-diagnostic-line.html">standard-diagnostic-line</a></li>
 <li><a href="success-styles.html">success-styles</a></li>
 <li><a href="summary-styles.html">summary-styles</a></li>
 <li><a href="summary-text.html">summary-text</a></li>
+<li><a href="unresolved-styles.html">unresolved-styles</a></li>
 <li><a class="active" href="warning-styles.html">warning-styles</a></li>
 </ol>
 </nav>

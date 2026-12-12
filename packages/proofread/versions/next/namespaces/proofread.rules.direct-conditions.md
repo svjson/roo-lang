@@ -10,7 +10,7 @@ title: proofread.rules.direct-conditions
 <li><a href="proofread.rules.direct-conditions/check.html">check</a></li>
 <li><a href="proofread.rules.direct-conditions/check-node.html">check-node</a></li>
 <li><a href="proofread.rules.direct-conditions/covered-child-p.html">covered-child?</a></li>
-<li><a href="proofread.rules.direct-conditions/node-diagnostic.html">node-diagnostic</a></li>
+<li><a href="proofread.rules.direct-conditions/node-diagnostics.html">node-diagnostics</a></li>
 <li><a href="proofread.rules.direct-conditions/rules.html">rules</a></li>
 </ol>
 </nav>
@@ -34,13 +34,13 @@ title: proofread.rules.direct-conditions
 </div>
 # proofread.rules.direct-conditions
 
-| Symbol                                                                      | Summary                                                           |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [`check`](proofread.rules.direct-conditions/check.html)                     | Find direct-condition diagnostics beneath one AST root.           |
-| [`check-node`](proofread.rules.direct-conditions/check-node.html)           | Find direct-condition diagnostics beneath one AST node.           |
-| [`covered-child?`](proofread.rules.direct-conditions/covered-child-p.html)  | Test whether a child is covered by an existing parent diagnostic. |
-| [`node-diagnostic`](proofread.rules.direct-conditions/node-diagnostic.html) | Return the direct-condition diagnostic for an AST node.           |
-| [`rules`](proofread.rules.direct-conditions/rules.html)                     | Direct-condition rule descriptors.                                |
+| Symbol                                                                        | Summary                                                           |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [`check`](proofread.rules.direct-conditions/check.html)                       | Find direct-condition diagnostics beneath one AST root.           |
+| [`check-node`](proofread.rules.direct-conditions/check-node.html)             | Find direct-condition diagnostics beneath one AST node.           |
+| [`covered-child?`](proofread.rules.direct-conditions/covered-child-p.html)    | Test whether a child is covered by an existing parent diagnostic. |
+| [`node-diagnostics`](proofread.rules.direct-conditions/node-diagnostics.html) | Return direct-condition diagnostics for an AST node.              |
+| [`rules`](proofread.rules.direct-conditions/rules.html)                       | Direct-condition rule descriptors.                                |
 
 </main>
 </div>

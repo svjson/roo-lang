@@ -32,10 +32,10 @@ Roo package manager.
 | [loom.command.list](namespaces/loom.command.list.html)                       | 5       |
 | [loom.command.uninstall](namespaces/loom.command.uninstall.html)             | 1       |
 | [loom.common.args](namespaces/loom.common.args.html)                         | 2       |
-| [loom.common.dependency-graph](namespaces/loom.common.dependency-graph.html) | 25      |
+| [loom.common.dependency-graph](namespaces/loom.common.dependency-graph.html) | 26      |
 | [loom.common.files](namespaces/loom.common.files.html)                       | 2       |
 | [loom.common.manifest](namespaces/loom.common.manifest.html)                 | 15      |
 | [loom.common.package-spec](namespaces/loom.common.package-spec.html)         | 2       |
 | [loom.common.repository](namespaces/loom.common.repository.html)             | 4       |
-| [loom.core](namespaces/loom.core.html)                                       | 13      |
+| [loom.core](namespaces/loom.core.html)                                       | 14      |
 | [loom.package.preflight](namespaces/loom.package.preflight.html)             | 7       |

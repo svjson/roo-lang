@@ -7,6 +7,7 @@ title: lookup.source/package-source-files
 <nav class="reference-sidebar">
 <a class="namespace-link" href="../lookup.source.html">lookup.source</a>
 <ol>
+<li><a href="declared-load-roots.html">declared-load-roots</a></li>
 <li><a href="extract-pkg-symbols.html">extract-pkg-symbols</a></li>
 <li><a href="native-contributions.html">native-contributions</a></li>
 <li><a href="package-contributions.html">package-contributions</a></li>
@@ -55,7 +56,7 @@ Find all Roo source files declared by a package manifest.
 <hr class="signature-divider">
 
 ```roo
-(package-source-files package-dir manifest)
+(package-source-files package-dir manifest scope)
 ```
 
 <hr class="signature-divider">
@@ -63,13 +64,14 @@ Find all Roo source files declared by a package manifest.
 ## Signature:
 
 ```roo
-(package-source-files package-dir manifest)
+(package-source-files package-dir manifest scope)
 ```
 
 | Arg         | Description                               |
 | ----------- | ----------------------------------------- |
 | package-dir | Package root containing the source roots. |
 | manifest    | Parsed package manifest map.              |
+| scope       | Package source scope.                     |
 
 ### Returns:
 

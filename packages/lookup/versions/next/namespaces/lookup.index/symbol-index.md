@@ -14,6 +14,7 @@ title: lookup.index/symbol-index
 <li><a href="source-form-index.html">source-form-index</a></li>
 <li><a class="active" href="symbol-index.html">symbol-index</a></li>
 <li><a href="symbol-index-with-roots.html">symbol-index-with-roots</a></li>
+<li><a href="validate.html">validate</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">
@@ -46,7 +47,7 @@ Build a symbol index for a package.
 <hr class="signature-divider">
 
 ```roo
-(symbol-index package-dir)
+(symbol-index package-dir scope)
 ```
 
 <hr class="signature-divider">
@@ -60,12 +61,13 @@ native documentation when present.
 ## Signature:
 
 ```roo
-(symbol-index package-dir)
+(symbol-index package-dir scope)
 ```
 
 | Arg         | Description                            |
 | ----------- | -------------------------------------- |
 | package-dir | Package root containing `package.edn`. |
+| scope       | Package source scope.                  |
 
 ### Returns:
 

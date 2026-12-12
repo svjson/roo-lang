@@ -41,7 +41,7 @@ Describe a chain of nested calls to one variadic struct operation.
 <hr class="signature-divider">
 
 ```roo
-(operation-chain {:keys [children] :as node})
+(operation-chain node)
 ```
 
 <hr class="signature-divider">
@@ -49,19 +49,12 @@ Describe a chain of nested calls to one variadic struct operation.
 ## Signature:
 
 ```roo
-(operation-chain {:keys [children] :as node})
+(operation-chain node)
 ```
 
-| Arg                         | Description |
-| --------------------------- | ----------- |
-| {:keys [children] :as node} |             |
-
-### Returns:
-
-A map containing the `:operation`, base `:target`, ordered `:arguments`, and
-chain `:depth`, or `nil` when `node` is not a supported struct operation.
-
-- `node`: A `roo.ast` node map.
+| Arg  | Description           |
+| ---- | --------------------- |
+| node | A `roo.ast` node map. |
 
 ### Returns:
 

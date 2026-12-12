@@ -7,6 +7,7 @@ title: lookup.source/package-inputs
 <nav class="reference-sidebar">
 <a class="namespace-link" href="../lookup.source.html">lookup.source</a>
 <ol>
+<li><a href="declared-load-roots.html">declared-load-roots</a></li>
 <li><a href="extract-pkg-symbols.html">extract-pkg-symbols</a></li>
 <li><a href="native-contributions.html">native-contributions</a></li>
 <li><a href="package-contributions.html">package-contributions</a></li>
@@ -55,7 +56,7 @@ Discover the current Roo and native package input paths.
 <hr class="signature-divider">
 
 ```roo
-(package-inputs package-dir)
+(package-inputs package-dir scope)
 ```
 
 <hr class="signature-divider">
@@ -63,12 +64,13 @@ Discover the current Roo and native package input paths.
 ## Signature:
 
 ```roo
-(package-inputs package-dir)
+(package-inputs package-dir scope)
 ```
 
 | Arg         | Description                                  |
 | ----------- | -------------------------------------------- |
 | package-dir | Package root containing the indexed sources. |
+| scope       | Package source scope.                        |
 
 ### Returns:
 

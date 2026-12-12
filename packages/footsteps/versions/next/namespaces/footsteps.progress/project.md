@@ -7,7 +7,6 @@ title: footsteps.progress/project
 <nav class="reference-sidebar">
 <a class="namespace-link" href="../footsteps.progress.html">footsteps.progress</a>
 <ol>
-<li><a href="clamp.html">clamp</a></li>
 <li><a class="active" href="project.html">project</a></li>
 <li><a href="projected-value.html">projected-value</a></li>
 <li><a href="ratio.html">ratio</a></li>
