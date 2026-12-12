@@ -104,9 +104,9 @@ jobs:
             exit 1
           fi
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 

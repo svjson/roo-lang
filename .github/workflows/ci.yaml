@@ -53,9 +53,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -119,9 +119,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -157,9 +157,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -195,9 +195,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -245,9 +245,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -283,9 +283,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -333,9 +333,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -374,9 +374,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -424,9 +424,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -484,9 +484,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -522,9 +522,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -563,9 +563,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -608,9 +608,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -653,9 +653,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -698,9 +698,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -743,9 +743,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -788,9 +788,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -833,9 +833,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -878,9 +878,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -923,9 +923,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -968,9 +968,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -1013,9 +1013,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -1058,9 +1058,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -1103,9 +1103,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -1154,9 +1154,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -1209,9 +1209,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -1254,9 +1254,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -1299,9 +1299,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -1344,9 +1344,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -1393,9 +1393,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
@@ -1456,9 +1456,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Configure MSVC environment
+      - name: Configure Windows toolchain
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
