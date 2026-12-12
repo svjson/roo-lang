@@ -38,6 +38,51 @@ jobs:
               print("matrix=" + json.dumps(json.load(f), separators=(",", ":")))
           PY
 
+  build-android-arm64:
+    name: Build Roo runtime Android arm64
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Ensure Android NDK
+        run: |
+          ndk_version=29.0.14206865
+          if [ ! -f "$ANDROID_HOME/ndk/$ndk_version/build/cmake/android.toolchain.cmake" ]; then
+            sdkmanager --install "ndk;$ndk_version"
+          fi
+
+      - name: Cross-build Roo runtime libraries
+        run: make build-android-arm64
+
+      - name: Verify Android arm64 libraries
+        run: |
+          set -euo pipefail
+          for library in \
+            build-android-arm64/lib/libroo/libroo.so \
+            build-android-arm64/lib/libroo-package/libroo-package.so; do
+            test -s "$library"
+            readelf -h "$library" | grep -q 'Machine:.*AArch64'
+          done
+          test -s build-android-arm64/lib/libroo/libroo.a
+          test -s build-android-arm64/lib/libroo-package/libroo-package.a
+
+      - name: Pack Android arm64 build outputs
+        run: |
+          tar -czf roo-android-arm64-build.tar.gz \
+            build-android-arm64/lib/libroo/libroo.a \
+            build-android-arm64/lib/libroo/libroo.so* \
+            build-android-arm64/lib/libroo-package/libroo-package.a \
+            build-android-arm64/lib/libroo-package/libroo-package.so*
+
+      - name: Upload Android arm64 build outputs
+        uses: actions/upload-artifact@v7
+        with:
+          name: roo-android-arm64-build
+          path: roo-android-arm64-build.tar.gz
+          retention-days: 14
+
   build-libroo:
     name: Build libroo ${{ matrix.platform }}
     runs-on: ${{ matrix.runner }}
