@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <iterator>
 #include <limits>
+#include <locale>
 #include <sstream>
 #include <stddef.h>
 #include <stdexcept>
@@ -25,6 +26,42 @@
 
 namespace Roo::AST
 {
+  namespace
+  {
+    template <typename T> bool parse_fixed_decimal(const std::string& text, T& number)
+    {
+      bool has_digit = false;
+      bool has_nonzero_digit = false;
+      bool has_point = false;
+      std::size_t position = !text.empty() && text.front() == '-' ? 1 : 0;
+      for (; position < text.size(); ++position)
+      {
+        const char ch = text[position];
+        if (ch >= '0' && ch <= '9')
+        {
+          has_digit = true;
+          has_nonzero_digit |= ch != '0';
+        }
+        else if (ch == '.' && !has_point)
+          has_point = true;
+        else
+          return false;
+      }
+      if (!has_digit || !has_point) return false;
+
+      std::istringstream input(text);
+      input.imbue(std::locale::classic());
+      number = 0;
+      input >> std::noskipws >> number;
+      const bool complete = input.rdbuf()->sgetc() == std::char_traits<char>::eof();
+      if (!complete || !std::isfinite(number) || (number == 0 && has_nonzero_digit))
+        return false;
+      if (input.fail())
+        return number != 0 && std::abs(number) < std::numeric_limits<T>::min();
+      return true;
+    }
+  } // namespace
+
   std::shared_ptr<ASTNode> NIL = std::make_shared<Nil>();
 
   Pool::Pool()
@@ -730,21 +767,11 @@ namespace Roo::AST
       else
       {
         float single;
-        const auto single_result = std::from_chars(str_value.data(),
-                                                   str_value.data() + str_value.size(),
-                                                   single,
-                                                   std::chars_format::fixed);
-        if (single_result.ec == std::errc{} &&
-            single_result.ptr == str_value.data() + str_value.size() &&
-            decimal_fits_float(single, str_value))
+        if (parse_fixed_decimal(str_value, single) && decimal_fits_float(single, str_value))
           return Number::make(single);
 
         double parsed;
-        const auto result = std::from_chars(str_value.data(),
-                                            str_value.data() + str_value.size(),
-                                            parsed,
-                                            std::chars_format::fixed);
-        if (result.ec != std::errc{} || result.ptr != str_value.data() + str_value.size())
+        if (!parse_fixed_decimal(str_value, parsed))
           throw TypeError("Not a valid number: \"" + str_value + "\"");
         return Number::make(parsed);
       }

@@ -1,6 +1,6 @@
 
-#include <charconv>
 #include <cmath>
+#include <cstdlib>
 #include <limits>
 #include <type_traits>
 
@@ -347,10 +347,9 @@ TEST(ValueNumber, fractional_float_text_preserves_precision)
     SCOPED_TRACE(text);
     EXPECT_EQ(text.find_first_of("eE"), std::string::npos);
     EXPECT_NE(text.back(), '0');
-    double parsed = 0;
-    const auto result = std::from_chars(text.data(), text.data() + text.size(), parsed);
-    ASSERT_EQ(result.ec, std::errc{});
-    EXPECT_EQ(result.ptr, text.data() + text.size());
+    char* end = nullptr;
+    const double parsed = std::strtod(text.c_str(), &end);
+    ASSERT_EQ(end, text.c_str() + text.size());
     EXPECT_EQ(parsed, expected);
   }
 }
@@ -387,10 +386,9 @@ TEST(ValueNumber, fractional_double_text_preserves_precision)
     SCOPED_TRACE(text);
     EXPECT_EQ(text.find_first_of("eE"), std::string::npos);
     EXPECT_NE(text.back(), '0');
-    double parsed = 0;
-    const auto result = std::from_chars(text.data(), text.data() + text.size(), parsed);
-    ASSERT_EQ(result.ec, std::errc{});
-    EXPECT_EQ(result.ptr, text.data() + text.size());
+    char* end = nullptr;
+    const double parsed = std::strtod(text.c_str(), &end);
+    ASSERT_EQ(end, text.c_str() + text.size());
     EXPECT_EQ(parsed, expected);
   }
 }

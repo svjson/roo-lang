@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <limits>
+#include <locale>
 #include <string>
 #include <type_traits>
 
@@ -171,6 +172,29 @@ TEST(Number, rejects_invalid_decimal_literals)
     EXPECT_THROW(Number::make(text), Roo::TypeError);
     EXPECT_THROW(Number::make(text, pool), Roo::TypeError);
   }
+}
+
+TEST(Number, decimal_literals_ignore_global_locale)
+{
+  struct CommaPoint : std::numpunct<char>
+  {
+    char do_decimal_point() const override { return ','; }
+  };
+  struct RestoreLocale
+  {
+    std::locale previous;
+    ~RestoreLocale() { std::locale::global(previous); }
+  };
+  RestoreLocale restore{
+    std::locale::global(std::locale(std::locale::classic(), new CommaPoint))};
+
+  const auto single = Roo::AST::Number::make("0.4");
+  EXPECT_EQ(single->num_type, Roo::AST::NumberType::FLOAT);
+  EXPECT_EQ(single->float_value(), 0.4f);
+
+  const auto wide = Roo::AST::Number::make("1.0000000001");
+  EXPECT_EQ(wide->num_type, Roo::AST::NumberType::DOUBLE);
+  EXPECT_EQ(wide->double_value(), 1.0000000001);
 }
 
 TEST(Number, numeric_accessors_return_the_requested_native_type)
