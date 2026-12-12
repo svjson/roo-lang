@@ -27,7 +27,7 @@ runs:
       shell: pwsh
       run: |
         $expected = Join-Path $env:VSINSTALLDIR 'VC\Tools\Llvm\x64\bin\clang-cl.exe'
-        $selected = (Get-Command clang-cl.exe -CommandType Application).Source
+        $selected = (Get-Command clang-cl.exe -CommandType Application -All | Select-Object -First 1).Source
         if (-not [string]::Equals($selected, $expected, [System.StringComparison]::OrdinalIgnoreCase)) {
           throw "clang-cl resolves to $selected; expected $expected"
         }
