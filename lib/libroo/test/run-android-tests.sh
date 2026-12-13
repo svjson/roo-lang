@@ -27,4 +27,4 @@ if [ -f "$library_dir/libroo.so.0" ]; then
 fi
 adb push "$cxx_shared" "$device_dir/libc++_shared.so" >/dev/null
 
-adb shell "chmod 755 $device_dir/testroo && cd $device_dir && TMPDIR=$device_dir/tmp HOME=$device_dir LD_LIBRARY_PATH=$device_dir ./testroo --gtest_brief=1"
+adb shell "chmod 755 $device_dir/testroo && cd $device_dir && TMPDIR=$device_dir/tmp HOME=$device_dir LD_LIBRARY_PATH=$device_dir ./testroo"
