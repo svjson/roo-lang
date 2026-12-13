@@ -83,8 +83,8 @@ jobs:
           path: roo-android-arm64-build.tar.gz
           retention-days: 14
 
-  test-android-x86_64:
-    name: Test Roo runtime Android x86_64
+  build-android-x86_64:
+    name: Build Roo runtime Android x86_64
     runs-on: ubuntu-24.04
 
     steps:
@@ -97,6 +97,47 @@ jobs:
           if [ ! -f "$ANDROID_HOME/ndk/$ndk_version/build/cmake/android.toolchain.cmake" ]; then
             sdkmanager --install "ndk;$ndk_version"
           fi
+
+      - name: Cross-build Roo runtime libraries
+        run: make build-android-x86_64
+
+      - name: Pack Android x86_64 build tree
+        run: cmake -E tar czf build-android-x86_64.tar.gz build-android-x86_64
+
+      - name: Upload Android x86_64 build tree
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-android-x86_64
+          path: build-android-x86_64.tar.gz
+          retention-days: 3
+
+  test-android-x86_64:
+    name: Test Roo runtime Android x86_64
+    runs-on: ubuntu-24.04
+    needs: build-android-x86_64
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Ensure Android NDK
+        run: |
+          ndk_version=29.0.14206865
+          if [ ! -f "$ANDROID_HOME/ndk/$ndk_version/build/cmake/android.toolchain.cmake" ]; then
+            sdkmanager --install "ndk;$ndk_version"
+          fi
+
+      - name: Download Android x86_64 build tree
+        uses: actions/download-artifact@v8
+        with:
+          name: build-android-x86_64
+          path: artifacts
+
+      - name: Unpack Android x86_64 build tree
+        run: cmake -E tar xzf artifacts/build-android-x86_64.tar.gz
+
+      - name: Restore source timestamps for incremental build
+        run: git ls-files -z | xargs -0 -r touch -h -r build-android-x86_64/CMakeCache.txt
 
       - name: Cross-build Roo runtime tests
         run: make build-android-x86_64-tests
