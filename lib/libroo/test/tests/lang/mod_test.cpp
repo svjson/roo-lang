@@ -76,5 +76,7 @@ TEST_F(ModulusFunction, integer_extremes_do_not_overflow)
   const auto minimum = std::numeric_limits<std::int64_t>::min();
   EXPECT_EQ(runtime.eval("(mod -9223372036854775808 -1)")->i64(), 0);
   EXPECT_EQ(runtime.eval("(mod -9223372036854775808 3)")->i64(), 1);
-  EXPECT_EQ(runtime.eval("(mod 1 -9223372036854775808)")->i64(), minimum + 1);
+  const auto result = runtime.eval("(mod 1 -9223372036854775808)");
+  ASSERT_EQ(result->num().num_type, Roo::Value::NumberType::LONG);
+  EXPECT_EQ(result->num().long_value, minimum + 1);
 }
