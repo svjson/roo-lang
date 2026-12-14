@@ -35,132 +35,9 @@ jobs:
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           with open(".github/platforms.json", encoding="utf-8") as f:
-              print("matrix=" + json.dumps(json.load(f), separators=(",", ":")))
+              platforms = json.load(f)
+          print("matrix=" + json.dumps(platforms, separators=(",", ":")))
           PY
-
-  build-android-arm64:
-    name: Build Roo runtime Android arm64
-    runs-on: ubuntu-24.04
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v5
-
-      - name: Ensure Android NDK
-        run: |
-          ndk_version=29.0.14206865
-          if [ ! -f "$ANDROID_HOME/ndk/$ndk_version/build/cmake/android.toolchain.cmake" ]; then
-            sdkmanager --install "ndk;$ndk_version"
-          fi
-
-      - name: Cross-build Roo runtime libraries
-        run: make build-android-arm64
-
-      - name: Verify Android arm64 libraries
-        run: |
-          set -euo pipefail
-          for library in \
-            build-android-arm64/lib/libroo/libroo.so \
-            build-android-arm64/lib/libroo-package/libroo-package.so; do
-            test -s "$library"
-            readelf -h "$library" | grep -q 'Machine:.*AArch64'
-          done
-          test -s build-android-arm64/lib/libroo/libroo.a
-          test -s build-android-arm64/lib/libroo-package/libroo-package.a
-
-      - name: Pack Android arm64 build outputs
-        run: |
-          tar -czf roo-android-arm64-build.tar.gz \
-            build-android-arm64/lib/libroo/libroo.a \
-            build-android-arm64/lib/libroo/libroo.so* \
-            build-android-arm64/lib/libroo-package/libroo-package.a \
-            build-android-arm64/lib/libroo-package/libroo-package.so*
-
-      - name: Upload Android arm64 build outputs
-        uses: actions/upload-artifact@v7
-        with:
-          name: roo-android-arm64-build
-          path: roo-android-arm64-build.tar.gz
-          retention-days: 14
-
-  build-android-x86_64:
-    name: Build Roo runtime Android x86_64
-    runs-on: ubuntu-24.04
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v5
-
-      - name: Ensure Android NDK
-        run: |
-          ndk_version=29.0.14206865
-          if [ ! -f "$ANDROID_HOME/ndk/$ndk_version/build/cmake/android.toolchain.cmake" ]; then
-            sdkmanager --install "ndk;$ndk_version"
-          fi
-
-      - name: Cross-build Roo runtime libraries
-        run: make build-android-x86_64
-
-      - name: Pack Android x86_64 build tree
-        run: cmake -E tar czf build-android-x86_64.tar.gz build-android-x86_64
-
-      - name: Upload Android x86_64 build tree
-        uses: actions/upload-artifact@v7
-        with:
-          name: build-android-x86_64
-          path: build-android-x86_64.tar.gz
-          retention-days: 3
-
-  test-android-x86_64:
-    name: Test ${{ matrix.suite }} Android x86_64
-    runs-on: ubuntu-24.04
-    needs: build-android-x86_64
-    strategy:
-      fail-fast: false
-      matrix:
-        suite: [testroo, testsupport, testpackage]
-    env:
-      ANDROID_TEST_TARGET: ${{ matrix.suite }}
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v5
-
-      - name: Ensure Android NDK
-        run: |
-          ndk_version=29.0.14206865
-          if [ ! -f "$ANDROID_HOME/ndk/$ndk_version/build/cmake/android.toolchain.cmake" ]; then
-            sdkmanager --install "ndk;$ndk_version"
-          fi
-
-      - name: Download Android x86_64 build tree
-        uses: actions/download-artifact@v8
-        with:
-          name: build-android-x86_64
-          path: artifacts
-
-      - name: Unpack Android x86_64 build tree
-        run: cmake -E tar xzf artifacts/build-android-x86_64.tar.gz
-
-      - name: Restore source timestamps for incremental build
-        run: git ls-files -z | xargs -0 -r touch -h -r build-android-x86_64/CMakeCache.txt
-
-      - name: Cross-build ${{ matrix.suite }}
-        run: make build-android-x86_64-tests
-
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      - name: Run ${{ matrix.suite }} on Android
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: make test-android-x86_64
 
   build-libroo:
     name: Build libroo ${{ matrix.platform }}
@@ -174,16 +51,31 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
+      - name: Ensure Android NDK
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.android_abi != '')
+        env:
+          ANDROID_NDK_VERSION: ${{ matrix.android_ndk }}
+        run: |
+          if [ ! -f "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION/build/cmake/android.toolchain.cmake" ]; then
+            sdkmanager --install "ndk;$ANDROID_NDK_VERSION"
+          fi
+
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Configure build
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.android_abi == '')
         env:
           ROO_CMAKE_GENERATOR: ${{ matrix.cmake_generator }}
           ROO_CMAKE_C_COMPILER: ${{ matrix.c_compiler }}
@@ -209,21 +101,41 @@ jobs:
           fi
 
       - name: Build core runtime
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.android_abi == '')
         run: >
           cmake --build build
           --config "$ROO_CI_CONFIG"
           --parallel "$ROO_CI_JOBS"
           --target roo_static roo_shared
 
+      - name: Build Android core runtime
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.android_abi != '')
+        env:
+          ANDROID_ABI: ${{ matrix.android_abi }}
+          ANDROID_API: ${{ matrix.android_api }}
+          ANDROID_NDK_VERSION: ${{ matrix.android_ndk }}
+          ANDROID_BUILD_TESTS: ${{ matrix.test_runner == 'android-emulator' && 'ON' || 'OFF' }}
+        run: make build-android-libroo
+
+      - name: Verify Android arm64 runtime libraries
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.platform == 'android-arm64')
+        run: |
+          set -euo pipefail
+          test -s build/lib/libroo/libroo.a
+          test -s build/lib/libroo/libroo.so
+          readelf -h build/lib/libroo/libroo.so | grep -q 'Machine:.*AArch64'
+
       - name: Pack core build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cmake -E tar czf "build-libroo-${{ matrix.platform }}.tar.gz" build
 
       - name: Upload core build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/upload-artifact@v7
         with:
           name: build-libroo-${{ matrix.platform }}
           path: build-libroo-${{ matrix.platform }}.tar.gz
-          retention-days: 3
+          retention-days: ${{ matrix.platform == 'android-arm64' && 14 || 3 }}
 
   test-libroo:
     name: Test libroo ${{ matrix.platform }}
@@ -240,28 +152,71 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
+      - name: Ensure Android NDK
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'android-emulator')
+        env:
+          ANDROID_NDK_VERSION: ${{ matrix.android_ndk }}
+        run: |
+          if [ ! -f "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION/build/cmake/android.toolchain.cmake" ]; then
+            sdkmanager --install "ndk;$ANDROID_NDK_VERSION"
+          fi
+
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download core build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-libroo-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack core build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cmake -E tar xzf "artifacts/build-libroo-${{ matrix.platform }}.tar.gz"
 
+      - name: Restore source timestamps for Android build
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'android-emulator')
+        run: git ls-files -z | xargs -0 -r touch -h -r build/CMakeCache.txt
+
       - name: Build and run libroo tests
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'host')
         run: |
           cmake --build build --config "$ROO_CI_CONFIG" --parallel "$ROO_CI_JOBS" --target testroo
           ./build/lib/libroo/test/testroo${{ runner.os == 'Windows' && '.exe' || '' }} --skip-benchmarks
+
+      - name: Build Android libroo tests
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'android-emulator')
+        env:
+          ANDROID_TEST_TARGET: testroo
+        run: make build-android-x86_64-tests
+
+      - name: Enable KVM
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'android-emulator')
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run Android libroo tests
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'android-emulator')
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: ANDROID_NDK_VERSION=${{ matrix.android_ndk }} ANDROID_TEST_TARGET=testroo make test-android-x86_64
 
   test-libroo-support:
     name: Test libroo-support ${{ matrix.platform }}
@@ -278,28 +233,71 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
+      - name: Ensure Android NDK
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'android-emulator')
+        env:
+          ANDROID_NDK_VERSION: ${{ matrix.android_ndk }}
+        run: |
+          if [ ! -f "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION/build/cmake/android.toolchain.cmake" ]; then
+            sdkmanager --install "ndk;$ANDROID_NDK_VERSION"
+          fi
+
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download core build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-libroo-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack core build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cmake -E tar xzf "artifacts/build-libroo-${{ matrix.platform }}.tar.gz"
 
+      - name: Restore source timestamps for Android build
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'android-emulator')
+        run: git ls-files -z | xargs -0 -r touch -h -r build/CMakeCache.txt
+
       - name: Build and run support tests
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'host')
         run: |
           cmake --build build --config "$ROO_CI_CONFIG" --parallel "$ROO_CI_JOBS" --target testsupport
           ./build/lib/libroo-support/test/testsupport${{ runner.os == 'Windows' && '.exe' || '' }}
+
+      - name: Build Android support tests
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'android-emulator')
+        env:
+          ANDROID_TEST_TARGET: testsupport
+        run: make build-android-x86_64-tests
+
+      - name: Enable KVM
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'android-emulator')
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run Android support tests
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'android-emulator')
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: ANDROID_NDK_VERSION=${{ matrix.android_ndk }} ANDROID_TEST_TARGET=testsupport make test-android-x86_64
 
   build-libroo-package:
     name: Build libroo-package ${{ matrix.platform }}
@@ -316,40 +314,75 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
+      - name: Ensure Android NDK
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.android_abi != '')
+        env:
+          ANDROID_NDK_VERSION: ${{ matrix.android_ndk }}
+        run: |
+          if [ ! -f "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION/build/cmake/android.toolchain.cmake" ]; then
+            sdkmanager --install "ndk;$ANDROID_NDK_VERSION"
+          fi
+
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download core build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-libroo-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack core build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cmake -E tar xzf "artifacts/build-libroo-${{ matrix.platform }}.tar.gz"
 
+      - name: Restore source timestamps for Android build
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.android_abi != '')
+        run: git ls-files -z | xargs -0 -r touch -h -r build/CMakeCache.txt
+
       - name: Build package library
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.android_abi == '')
         run: >
           cmake --build build
           --config "$ROO_CI_CONFIG"
           --parallel "$ROO_CI_JOBS"
           --target roo-package_static roo-package_shared
 
+      - name: Build Android package library
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.android_abi != '')
+        run: make build-android-libroo-package
+
+      - name: Verify Android arm64 package libraries
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.platform == 'android-arm64')
+        run: |
+          set -euo pipefail
+          test -s build/lib/libroo-package/libroo-package.a
+          test -s build/lib/libroo-package/libroo-package.so
+          readelf -h build/lib/libroo-package/libroo-package.so | grep -q 'Machine:.*AArch64'
+
       - name: Pack package build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cmake -E tar czf "build-libroo-package-${{ matrix.platform }}.tar.gz" build
 
       - name: Upload package build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/upload-artifact@v7
         with:
           name: build-libroo-package-${{ matrix.platform }}
           path: build-libroo-package-${{ matrix.platform }}.tar.gz
-          retention-days: 3
+          retention-days: ${{ matrix.platform == 'android-arm64' && 14 || 3 }}
 
   test-libroo-package:
     name: Test libroo-package ${{ matrix.platform }}
@@ -366,28 +399,71 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
+      - name: Ensure Android NDK
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'android-emulator')
+        env:
+          ANDROID_NDK_VERSION: ${{ matrix.android_ndk }}
+        run: |
+          if [ ! -f "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION/build/cmake/android.toolchain.cmake" ]; then
+            sdkmanager --install "ndk;$ANDROID_NDK_VERSION"
+          fi
+
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download package build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-libroo-package-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack package build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cmake -E tar xzf "artifacts/build-libroo-package-${{ matrix.platform }}.tar.gz"
 
+      - name: Restore source timestamps for Android build
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'android-emulator')
+        run: git ls-files -z | xargs -0 -r touch -h -r build/CMakeCache.txt
+
       - name: Build and run package tests
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'host')
         run: |
           cmake --build build --config "$ROO_CI_CONFIG" --parallel "$ROO_CI_JOBS" --target testpackage
           ./build/lib/libroo-package/test/testpackage${{ runner.os == 'Windows' && '.exe' || '' }}
+
+      - name: Build Android package tests
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'android-emulator')
+        env:
+          ANDROID_TEST_TARGET: testpackage
+        run: make build-android-x86_64-tests
+
+      - name: Enable KVM
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'android-emulator')
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run Android package tests
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (matrix.test_runner == 'android-emulator')
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: ANDROID_NDK_VERSION=${{ matrix.android_ndk }} ANDROID_TEST_TARGET=testpackage make test-android-x86_64
 
   build-libroo-server:
     name: Build libroo-server ${{ matrix.platform }}
@@ -404,25 +480,33 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download core build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-libroo-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack core build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cmake -E tar xzf "artifacts/build-libroo-${{ matrix.platform }}.tar.gz"
 
       - name: Build server library and executable
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: >
           cmake --build build
           --config "$ROO_CI_CONFIG"
@@ -430,9 +514,11 @@ jobs:
           --target roo-server_static roo-server_shared roo-server-exec
 
       - name: Pack server build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cmake -E tar czf "build-libroo-server-${{ matrix.platform }}.tar.gz" build
 
       - name: Upload server build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/upload-artifact@v7
         with:
           name: build-libroo-server-${{ matrix.platform }}
@@ -454,28 +540,37 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download server build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-libroo-server-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack server build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cmake -E tar xzf "artifacts/build-libroo-server-${{ matrix.platform }}.tar.gz"
 
       - name: Enable server tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cmake -S . -B build -DROO_BUILD_TESTS=ON -DROO_SERVER_BUILD_TESTS=ON
 
       - name: Build and run server tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake --build build --config "$ROO_CI_CONFIG" --parallel "$ROO_CI_JOBS" --target testserver
           ./build/lib/libroo-server/test/testserver${{ runner.os == 'Windows' && '.exe' || '' }}
@@ -495,25 +590,33 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download package build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-libroo-package-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack package build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cmake -E tar xzf "artifacts/build-libroo-package-${{ matrix.platform }}.tar.gz"
 
       - name: Build command line tools
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: >
           cmake --build build
           --config "$ROO_CI_CONFIG"
@@ -521,9 +624,11 @@ jobs:
           --target roo_cli rooc_cli
 
       - name: Pack tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cmake -E tar czf "build-tools-${{ matrix.platform }}.tar.gz" build
 
       - name: Upload tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/upload-artifact@v7
         with:
           name: build-tools-${{ matrix.platform }}
@@ -545,25 +650,33 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download package build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-libroo-package-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack package build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cmake -E tar xzf "artifacts/build-libroo-package-${{ matrix.platform }}.tar.gz"
 
       - name: Build native package libraries
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: >
           cmake --build build
           --config "$ROO_CI_CONFIG"
@@ -571,9 +684,11 @@ jobs:
           --target stage_packages
 
       - name: Pack native package build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cmake -E tar czf "build-packages-${{ matrix.platform }}.tar.gz" build
 
       - name: Upload native package build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/upload-artifact@v7
         with:
           name: build-packages-${{ matrix.platform }}
@@ -581,9 +696,11 @@ jobs:
           retention-days: 3
 
       - name: Pack native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cmake -E tar czf "package-stage-${{ matrix.platform }}.tar.gz" build/package-stage
 
       - name: Upload native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/upload-artifact@v7
         with:
           name: package-stage-${{ matrix.platform }}
@@ -605,25 +722,33 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download native package build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-packages-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack native package build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cmake -E tar xzf "artifacts/build-packages-${{ matrix.platform }}.tar.gz"
 
       - name: Build and run proof tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake --build build --config "$ROO_CI_CONFIG" --parallel "$ROO_CI_JOBS" --target testproof
           ./build/pkg/proof/test/testproof${{ runner.os == 'Windows' && '.exe' || '' }}
@@ -643,25 +768,33 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download native package build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-packages-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack native package build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cmake -E tar xzf "artifacts/build-packages-${{ matrix.platform }}.tar.gz"
 
       - name: Build and run inpoots tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake --build build --config "$ROO_CI_CONFIG" --parallel "$ROO_CI_JOBS" --target roo_cli testinpoots
           ./build/pkg/inpoots/test/testinpoots${{ runner.os == 'Windows' && '.exe' || '' }}
@@ -684,33 +817,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Run workbook tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cd build/package-stage/pkg/workbook/test && "$GITHUB_WORKSPACE/build/roo${{ runner.os == 'Windows' && '.exe' || '' }}" proof
 
   test-boodle:
@@ -729,33 +871,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Run boodle tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cd build/package-stage/pkg/boodle/test && "$GITHUB_WORKSPACE/build/roo${{ runner.os == 'Windows' && '.exe' || '' }}" proof
 
   test-moordown:
@@ -774,33 +925,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Run moordown tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cd build/package-stage/pkg/moordown/test && "$GITHUB_WORKSPACE/build/roo${{ runner.os == 'Windows' && '.exe' || '' }}" proof
 
   test-footsteps:
@@ -819,33 +979,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Run footsteps tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cd build/package-stage/pkg/footsteps/test && "$GITHUB_WORKSPACE/build/roo${{ runner.os == 'Windows' && '.exe' || '' }}" proof
 
   test-soot:
@@ -864,33 +1033,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Run soot tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cd build/package-stage/pkg/soot/test && "$GITHUB_WORKSPACE/build/roo${{ runner.os == 'Windows' && '.exe' || '' }}" proof
 
   test-voodoo:
@@ -909,33 +1087,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Run voodoo tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cd build/package-stage/pkg/voodoo/test && "$GITHUB_WORKSPACE/build/roo${{ runner.os == 'Windows' && '.exe' || '' }}" proof
 
   test-i18n:
@@ -954,33 +1141,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Run i18n tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cd build/package-stage/pkg/i18n/test && "$GITHUB_WORKSPACE/build/roo${{ runner.os == 'Windows' && '.exe' || '' }}" proof
 
   test-spool:
@@ -999,33 +1195,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Run spool tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cd build/package-stage/pkg/spool/test && "$GITHUB_WORKSPACE/build/roo${{ runner.os == 'Windows' && '.exe' || '' }}" proof
 
   test-zoology:
@@ -1044,33 +1249,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Run zoology tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cd build/package-stage/pkg/zoology/test && "$GITHUB_WORKSPACE/build/roo${{ runner.os == 'Windows' && '.exe' || '' }}" proof
 
   test-cli-trooper:
@@ -1089,33 +1303,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Run cli-trooper tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cd build/package-stage/pkg/cli-trooper/test && "$GITHUB_WORKSPACE/build/roo${{ runner.os == 'Windows' && '.exe' || '' }}" proof
 
   test-lookup:
@@ -1134,33 +1357,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Run lookup tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cd build/package-stage/pkg/lookup && "$GITHUB_WORKSPACE/build/roo${{ runner.os == 'Windows' && '.exe' || '' }}" proof
 
   test-loom:
@@ -1179,33 +1411,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Run loom tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: cd build/package-stage/pkg/loom/test && "$GITHUB_WORKSPACE/build/roo${{ runner.os == 'Windows' && '.exe' || '' }}" proof
 
   test-rooc:
@@ -1224,33 +1465,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Build and run rooc tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         env:
           ROO_CMAKE_GENERATOR: ${{ matrix.cmake_generator }}
           ROO_CMAKE_C_COMPILER: ${{ matrix.c_compiler }}
@@ -1275,33 +1525,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Run roo CLI tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake --build build --config "$ROO_CI_CONFIG" --parallel "$ROO_CI_JOBS" --target roo-cli-test-native
           case "$RUNNER_OS" in
@@ -1330,33 +1589,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Run loom CLI tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: ROO_BIN="$GITHUB_WORKSPACE/build/roo${{ runner.os == 'Windows' && '.exe' || '' }}" ROO_PACKAGE_STAGE_ROOT="$GITHUB_WORKSPACE/build/package-stage/pkg" sh pkg/loom/test/run-cli-tests.sh "$GITHUB_WORKSPACE"
 
   test-lookup-cli:
@@ -1375,33 +1643,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Run lookup CLI tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: ROO_BIN="$GITHUB_WORKSPACE/build/roo${{ runner.os == 'Windows' && '.exe' || '' }}" ROO_PACKAGE_STAGE_ROOT="$GITHUB_WORKSPACE/build/package-stage/pkg" sh pkg/lookup/test/run-cli-tests.sh "$GITHUB_WORKSPACE"
 
   test-boodle-cli:
@@ -1420,33 +1697,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Run boodle CLI tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: ROO_BIN="$GITHUB_WORKSPACE/build/roo${{ runner.os == 'Windows' && '.exe' || '' }}" ROO_PACKAGE_STAGE_ROOT="$GITHUB_WORKSPACE/build/package-stage/pkg" sh pkg/boodle/test/run-cli-tests.sh "$GITHUB_WORKSPACE"
 
   test-proofread:
@@ -1465,33 +1751,42 @@ jobs:
         shell: bash
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Run proofread tests
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: ctest --test-dir build -C "$ROO_CI_CONFIG" -R proofread --output-on-failure
 
   build-package-binaries:
@@ -1514,45 +1809,58 @@ jobs:
       ROO_CMAKE_CXX_COMPILER: ${{ matrix.cxx_compiler }}
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Build Loom binary
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: ./build/rooc${{ runner.os == 'Windows' && '.exe' || '' }} build build/package-stage/pkg/loom --package-repository build/package-stage/pkg --build-dir build/loom-build --name loom
 
       - name: Build Lookup binary
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: ./build/rooc${{ runner.os == 'Windows' && '.exe' || '' }} build build/package-stage/pkg/lookup --build-dir build/lookup-build --name lookup
 
       - name: Build Boodle binary
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: ./build/rooc${{ runner.os == 'Windows' && '.exe' || '' }} build build/package-stage/pkg/boodle --build-dir build/boodle-build --name boodle
 
       - name: Build Proof binary
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: ./build/rooc${{ runner.os == 'Windows' && '.exe' || '' }} build build/package-stage/pkg/proof --build-dir build/proof-build --name proof
 
       - name: Build Proofread binary
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: ./build/rooc${{ runner.os == 'Windows' && '.exe' || '' }} build build/package-stage/pkg/proofread --build-dir build/proofread-build --name proofread
 
   audit-roo-lang-index:
@@ -1577,36 +1885,46 @@ jobs:
       ROO_CMAKE_CXX_COMPILER: ${{ matrix.cxx_compiler }}
 
     steps:
+      - name: Stage pending on this platform
+        if: ${{ !contains(matrix.stages, 'all') && !contains(matrix.stages, github.job) }}
+        run: echo "Stage ${{ github.job }} is not enabled for ${{ matrix.platform }} yet."
+
       - name: Check out repository
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/checkout@v5
 
       - name: Configure Windows toolchain
-        if: runner.os == 'Windows'
+        if: (contains(matrix.stages, 'all') || contains(matrix.stages, github.job)) && (runner.os == 'Windows')
         uses: ./.github/actions/setup-windows-toolchain
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Download tools build tree
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: build-tools-${{ matrix.platform }}
           path: artifacts
 
       - name: Download native package stage
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         uses: actions/download-artifact@v8
         with:
           name: package-stage-${{ matrix.platform }}
           path: artifacts
 
       - name: Unpack tool and native package artifacts
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           cmake -E tar xzf "artifacts/build-tools-${{ matrix.platform }}.tar.gz"
           cmake -E tar xzf "artifacts/package-stage-${{ matrix.platform }}.tar.gz"
 
       - name: Build Lookup binary
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: ./build/rooc${{ runner.os == 'Windows' && '.exe' || '' }} build build/package-stage/pkg/lookup --build-dir build/lookup-audit --name lookup
 
       - name: Build Roo language index
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           version=$(tr -d '[:space:]' < VERSION)
           index_dir="$GITHUB_WORKSPACE/build/indexes/roo-lang/$version"
@@ -1617,6 +1935,7 @@ jobs:
             -o "$index_dir/roo-symbols.edn"
 
       - name: Audit Roo language index
+        if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
         run: |
           version=$(tr -d '[:space:]' < VERSION)
           index_path="$GITHUB_WORKSPACE/build/indexes/roo-lang/$version/roo-symbols.edn"

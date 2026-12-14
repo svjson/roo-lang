@@ -29,7 +29,9 @@ jobs:
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           with open(".github/platforms.json", encoding="utf-8") as f:
-              print("matrix=" + json.dumps(json.load(f), separators=(",", ":")))
+              platforms = json.load(f)["include"]
+          release_platforms = [p for p in platforms if p["release"]]
+          print("matrix=" + json.dumps({"include": release_platforms}, separators=(",", ":")))
           PY
 
   validate-linux-x86_64:

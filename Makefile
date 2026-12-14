@@ -21,9 +21,9 @@ PREFIX ?= $(LOCAL_PREFIX)
 PACKAGE_REPOSITORY = $(DESTDIR)$(PREFIX)/share/roo/pkg
 BOOTSTRAP_LOOM = $(CURDIR)/build/loom-bootstrap/build/$(LOOM_BINARY)
 
-ROO_BUILD_TARGETS := configure configure-server-tests build build-android-arm64 bootstrap-loom package-artifacts relink dev-native-packages dev-native-package-links stage-packages install install-packages install-package-commands build-proof build-proof-command build-lookup build-roopl build-roo-lang-index audit-roo-lang-index build-proofread build-boodle build-github-pages-docs install-loom install-proof install-inpoots install-lookup install-roopl install-roo-lang-index install-proofread install-boodle install-i18n install-moordown install-spool install-workbook install-footsteps install-zoology install-soot install-voodoo install-wraparoo install-cli-trooper release test test\:all test\:support test\:lang test\:package test\:proof test\:inpoots test\:roopl test\:proofread test\:boodle test\:moordown test\:workbook test\:footsteps test\:soot test\:voodoo test\:wraparoo test\:i18n test\:spool test\:zoology test\:lookup test\:loom test\:cli-trooper test\:rooc test\:cli test\:roo-cli test\:loom-cli test\:lookup-cli test\:boodle-cli test\:benchmark test\:server clean
+ROO_BUILD_TARGETS := configure configure-server-tests build bootstrap-loom package-artifacts relink dev-native-packages dev-native-package-links stage-packages install install-packages install-package-commands build-proof build-proof-command build-lookup build-roopl build-roo-lang-index audit-roo-lang-index build-proofread build-boodle build-github-pages-docs install-loom install-proof install-inpoots install-lookup install-roopl install-roo-lang-index install-proofread install-boodle install-i18n install-moordown install-spool install-workbook install-footsteps install-zoology install-soot install-voodoo install-wraparoo install-cli-trooper release test test\:all test\:support test\:lang test\:package test\:proof test\:inpoots test\:roopl test\:proofread test\:boodle test\:moordown test\:workbook test\:footsteps test\:soot test\:voodoo test\:wraparoo test\:i18n test\:spool test\:zoology test\:lookup test\:loom test\:cli-trooper test\:rooc test\:cli test\:roo-cli test\:loom-cli test\:lookup-cli test\:boodle-cli test\:benchmark test\:server clean
 ROO_PACKAGE_COMMAND_INSTALL_TARGETS := $(addprefix install-command-,$(ROO_PACKAGE_COMMANDS))
-ROO_BUILD_TARGETS += build-android-x86_64 build-android-x86_64-tests test-android-x86_64
+ROO_BUILD_TARGETS += build-android-libroo build-android-libroo-package build-android-x86_64-tests test-android-x86_64
 .PHONY: $(ROO_BUILD_TARGETS)
 .PHONY: $(ROO_PACKAGE_COMMAND_INSTALL_TARGETS)
 
@@ -138,48 +138,38 @@ ifeq ($(ROO_BUILD_LOCKED),1)
 ANDROID_NDK_VERSION ?= 29.0.14206865
 ANDROID_API ?= 24
 ANDROID_NDK_DIR ?= $(ANDROID_HOME)/ndk/$(ANDROID_NDK_VERSION)
-ANDROID_BUILD_DIR := build-android-arm64
-ANDROID_X86_64_BUILD_DIR := build-android-x86_64
+ANDROID_ABI ?=
+ANDROID_BUILD_TESTS ?= ON
+ANDROID_BUILD_DIR ?= build
 ANDROID_TEST_DEVICE_DIR ?= /data/local/tmp/roo-tests
 ANDROID_TEST_TARGET ?= testroo
 
-build-android-arm64:
+build-android-libroo:
+	test -n "$(ANDROID_ABI)"
 	test -f "$(ANDROID_NDK_DIR)/build/cmake/android.toolchain.cmake"
 	cmake -S . -B $(ANDROID_BUILD_DIR) \
 		-G "$(CMAKE_GENERATOR)" \
 		-DCMAKE_TOOLCHAIN_FILE="$(ANDROID_NDK_DIR)/build/cmake/android.toolchain.cmake" \
 		-DCMAKE_BUILD_TYPE=$(BUILD_TYPE) \
-		-DANDROID_ABI=arm64-v8a \
+		-DANDROID_ABI=$(ANDROID_ABI) \
 		-DANDROID_PLATFORM=android-$(ANDROID_API) \
 		-DANDROID_STL=c++_shared \
-		-DROO_BUILD_TESTS=OFF \
-		-DROO_SERVER_BUILD_TESTS=OFF
-	cmake --build $(ANDROID_BUILD_DIR) --target \
-		roo_static roo_shared roo-package_static roo-package_shared
-
-build-android-x86_64:
-	test -f "$(ANDROID_NDK_DIR)/build/cmake/android.toolchain.cmake"
-	cmake -S . -B $(ANDROID_X86_64_BUILD_DIR) \
-		-G "$(CMAKE_GENERATOR)" \
-		-DCMAKE_TOOLCHAIN_FILE="$(ANDROID_NDK_DIR)/build/cmake/android.toolchain.cmake" \
-		-DCMAKE_BUILD_TYPE=$(BUILD_TYPE) \
-		-DANDROID_ABI=x86_64 \
-		-DANDROID_PLATFORM=android-$(ANDROID_API) \
-		-DANDROID_STL=c++_shared \
-		-DROO_BUILD_TESTS=ON \
+		-DROO_BUILD_TESTS=$(ANDROID_BUILD_TESTS) \
 		-DROO_SERVER_BUILD_TESTS=OFF \
 		-DCMAKE_DISABLE_FIND_PACKAGE_GTest=ON \
 		-DCMAKE_GTEST_DISCOVER_TESTS_DISCOVERY_MODE=PRE_TEST \
 		-DROO_ANDROID_TEST_DEVICE_DIR="$(ANDROID_TEST_DEVICE_DIR)"
-	cmake --build $(ANDROID_X86_64_BUILD_DIR) --target \
-		roo_static roo_shared roo-package_static roo-package_shared
+	cmake --build $(ANDROID_BUILD_DIR) --target roo_static roo_shared
+
+build-android-libroo-package:
+	cmake --build $(ANDROID_BUILD_DIR) --target roo-package_static roo-package_shared
 
 build-android-x86_64-tests:
-	cmake --build $(ANDROID_X86_64_BUILD_DIR) --target $(ANDROID_TEST_TARGET)
+	cmake --build $(ANDROID_BUILD_DIR) --target $(ANDROID_TEST_TARGET)
 
 test-android-x86_64:
 	sh tools/ci/run-android-tests.sh \
-		"$(CURDIR)/$(ANDROID_X86_64_BUILD_DIR)" "$(ANDROID_NDK_DIR)" \
+		"$(CURDIR)/$(ANDROID_BUILD_DIR)" "$(ANDROID_NDK_DIR)" \
 		"$(ANDROID_TEST_TARGET)" "$(ANDROID_TEST_DEVICE_DIR)"
 
 configure:
