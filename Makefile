@@ -140,6 +140,8 @@ ANDROID_API ?= 24
 ANDROID_NDK_DIR ?= $(ANDROID_HOME)/ndk/$(ANDROID_NDK_VERSION)
 ANDROID_BUILD_DIR := build-android-arm64
 ANDROID_X86_64_BUILD_DIR := build-android-x86_64
+ANDROID_TEST_DEVICE_DIR ?= /data/local/tmp/roo-tests
+ANDROID_TEST_TARGET ?= testroo
 
 build-android-arm64:
 	test -f "$(ANDROID_NDK_DIR)/build/cmake/android.toolchain.cmake"
@@ -167,15 +169,18 @@ build-android-x86_64:
 		-DROO_BUILD_TESTS=ON \
 		-DROO_SERVER_BUILD_TESTS=OFF \
 		-DCMAKE_DISABLE_FIND_PACKAGE_GTest=ON \
-		-DCMAKE_GTEST_DISCOVER_TESTS_DISCOVERY_MODE=PRE_TEST
-	cmake --build $(ANDROID_X86_64_BUILD_DIR) --target roo_static roo_shared
+		-DCMAKE_GTEST_DISCOVER_TESTS_DISCOVERY_MODE=PRE_TEST \
+		-DROO_ANDROID_TEST_DEVICE_DIR="$(ANDROID_TEST_DEVICE_DIR)"
+	cmake --build $(ANDROID_X86_64_BUILD_DIR) --target \
+		roo_static roo_shared roo-package_static roo-package_shared
 
 build-android-x86_64-tests:
-	cmake --build $(ANDROID_X86_64_BUILD_DIR) --target testroo
+	cmake --build $(ANDROID_X86_64_BUILD_DIR) --target $(ANDROID_TEST_TARGET)
 
 test-android-x86_64:
-	sh lib/libroo/test/run-android-tests.sh \
-		"$(CURDIR)/$(ANDROID_X86_64_BUILD_DIR)" "$(ANDROID_NDK_DIR)"
+	sh tools/ci/run-android-tests.sh \
+		"$(CURDIR)/$(ANDROID_X86_64_BUILD_DIR)" "$(ANDROID_NDK_DIR)" \
+		"$(ANDROID_TEST_TARGET)" "$(ANDROID_TEST_DEVICE_DIR)"
 
 configure:
 	cmake -S . -B build \

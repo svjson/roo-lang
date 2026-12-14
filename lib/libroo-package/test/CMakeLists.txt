@@ -55,11 +55,27 @@ roo_copy_runtime_dlls(testpackage
   roo-package-test-incompatible-native
 )
 
+if(ANDROID)
+  if(NOT ROO_ANDROID_TEST_DEVICE_DIR)
+    message(FATAL_ERROR "ROO_ANDROID_TEST_DEVICE_DIR is required for Android package tests")
+  endif()
+  set(ROO_PACKAGE_TEST_DIR "${ROO_ANDROID_TEST_DEVICE_DIR}/package")
+  set(ROO_PACKAGE_TEST_NATIVE_LIBRARY
+    "${ROO_ANDROID_TEST_DEVICE_DIR}/$<TARGET_FILE_NAME:roo-package-test-native>")
+  set(ROO_PACKAGE_TEST_INCOMPATIBLE_NATIVE_LIBRARY
+    "${ROO_ANDROID_TEST_DEVICE_DIR}/$<TARGET_FILE_NAME:roo-package-test-incompatible-native>")
+else()
+  set(ROO_PACKAGE_TEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+  set(ROO_PACKAGE_TEST_NATIVE_LIBRARY "$<TARGET_FILE:roo-package-test-native>")
+  set(ROO_PACKAGE_TEST_INCOMPATIBLE_NATIVE_LIBRARY
+    "$<TARGET_FILE:roo-package-test-incompatible-native>")
+endif()
+
 target_compile_definitions(testpackage
   PRIVATE
-    ROO_PACKAGE_TEST_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
-    ROO_PACKAGE_TEST_NATIVE_LIBRARY="$<TARGET_FILE:roo-package-test-native>"
-    ROO_PACKAGE_TEST_INCOMPATIBLE_NATIVE_LIBRARY="$<TARGET_FILE:roo-package-test-incompatible-native>"
+    ROO_PACKAGE_TEST_DIR="${ROO_PACKAGE_TEST_DIR}"
+    ROO_PACKAGE_TEST_NATIVE_LIBRARY="${ROO_PACKAGE_TEST_NATIVE_LIBRARY}"
+    ROO_PACKAGE_TEST_INCOMPATIBLE_NATIVE_LIBRARY="${ROO_PACKAGE_TEST_INCOMPATIBLE_NATIVE_LIBRARY}"
 )
 
 gtest_discover_tests(testpackage)

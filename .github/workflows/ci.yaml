@@ -112,9 +112,15 @@ jobs:
           retention-days: 3
 
   test-android-x86_64:
-    name: Test Roo runtime Android x86_64
+    name: Test ${{ matrix.suite }} Android x86_64
     runs-on: ubuntu-24.04
     needs: build-android-x86_64
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [testroo, testsupport, testpackage]
+    env:
+      ANDROID_TEST_TARGET: ${{ matrix.suite }}
 
     steps:
       - name: Check out repository
@@ -139,7 +145,7 @@ jobs:
       - name: Restore source timestamps for incremental build
         run: git ls-files -z | xargs -0 -r touch -h -r build-android-x86_64/CMakeCache.txt
 
-      - name: Cross-build Roo runtime tests
+      - name: Cross-build ${{ matrix.suite }}
         run: make build-android-x86_64-tests
 
       - name: Enable KVM
@@ -148,7 +154,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run Roo runtime tests on Android
+      - name: Run ${{ matrix.suite }} on Android
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
