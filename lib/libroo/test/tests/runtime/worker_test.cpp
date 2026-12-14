@@ -151,6 +151,7 @@ TEST(WorkerRegistry, timed_poll_returns_when_its_timeout_expires)
     release = true;
   }
   gate_changed.notify_one();
+  wait_until_terminal(worker, execution_id);
 }
 
 TEST(WorkerRegistry, timed_poll_wakes_when_the_execution_report_changes)
@@ -277,4 +278,5 @@ TEST(WorkerRegistry, collect_rejects_an_unfinished_execution)
     release = true;
   }
   gate_changed.notify_one();
+  wait_until_terminal(worker, execution);
 }

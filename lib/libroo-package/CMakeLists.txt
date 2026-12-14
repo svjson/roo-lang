@@ -127,25 +127,38 @@ target_link_libraries(roo-package_shared
 add_library(Roo::package_static ALIAS roo-package_static)
 add_library(Roo::package_shared ALIAS roo-package_shared)
 
+if(NOT DEFINED ROO_INSTALL_COMPONENT)
+  if(ANDROID)
+    set(ROO_INSTALL_COMPONENT RooAndroidSDK)
+  else()
+    set(ROO_INSTALL_COMPONENT Unspecified)
+  endif()
+endif()
+
 if(ROO_BUILD_TESTS)
   add_subdirectory(test)
 endif()
 
 install(TARGETS roo-package_static roo-package_shared
   EXPORT roo-packageTargets
-  LIBRARY DESTINATION lib
-  ARCHIVE DESTINATION lib
-  RUNTIME DESTINATION bin
+  LIBRARY DESTINATION lib COMPONENT ${ROO_INSTALL_COMPONENT}
+  ARCHIVE DESTINATION lib COMPONENT ${ROO_INSTALL_COMPONENT}
+  RUNTIME DESTINATION bin COMPONENT ${ROO_INSTALL_COMPONENT}
 )
 
-install(DIRECTORY include/ DESTINATION include)
+install(DIRECTORY include/
+  DESTINATION include
+  COMPONENT ${ROO_INSTALL_COMPONENT}
+)
 
 install(EXPORT roo-packageTargets
   FILE roo-packageTargets.cmake
   NAMESPACE Roo::
   DESTINATION lib/cmake/roo-package
+  COMPONENT ${ROO_INSTALL_COMPONENT}
 )
 
 install(FILES ${ROO_ROOT_DIR}/cmake/roo-packageConfig.cmake
   DESTINATION lib/cmake/roo-package
+  COMPONENT ${ROO_INSTALL_COMPONENT}
 )
