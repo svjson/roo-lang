@@ -1,0 +1,55 @@
+name: Upload artifact
+description: Upload a CI artifact with bounded retries for transient service failures.
+
+inputs:
+  name:
+    description: Artifact name.
+    required: true
+  path:
+    description: File to upload.
+    required: true
+  retention-days:
+    description: Artifact retention in days.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Upload artifact
+      id: upload
+      uses: actions/upload-artifact@v7
+      continue-on-error: true
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}
+        retention-days: ${{ inputs.retention-days }}
+
+    - name: Wait before retry
+      if: ${{ !cancelled() && steps.upload.outcome == 'failure' }}
+      shell: bash
+      run: sleep 15
+
+    - name: Retry upload
+      id: retry
+      if: ${{ !cancelled() && steps.upload.outcome == 'failure' }}
+      uses: actions/upload-artifact@v7
+      continue-on-error: true
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}
+        retention-days: ${{ inputs.retention-days }}
+        overwrite: true
+
+    - name: Wait before final attempt
+      if: ${{ !cancelled() && steps.retry.outcome == 'failure' }}
+      shell: bash
+      run: sleep 30
+
+    - name: Final upload attempt
+      if: ${{ !cancelled() && steps.retry.outcome == 'failure' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}
+        retention-days: ${{ inputs.retention-days }}
+        overwrite: true

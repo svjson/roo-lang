@@ -131,7 +131,7 @@ jobs:
 
       - name: Upload core build tree
         if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/upload-artifact
         with:
           name: build-libroo-${{ matrix.platform }}
           path: build-libroo-${{ matrix.platform }}.tar.gz
@@ -378,7 +378,7 @@ jobs:
 
       - name: Upload package build tree
         if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/upload-artifact
         with:
           name: build-libroo-package-${{ matrix.platform }}
           path: build-libroo-package-${{ matrix.platform }}.tar.gz
@@ -519,7 +519,7 @@ jobs:
 
       - name: Upload server build tree
         if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/upload-artifact
         with:
           name: build-libroo-server-${{ matrix.platform }}
           path: build-libroo-server-${{ matrix.platform }}.tar.gz
@@ -629,7 +629,7 @@ jobs:
 
       - name: Upload tools build tree
         if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/upload-artifact
         with:
           name: build-tools-${{ matrix.platform }}
           path: build-tools-${{ matrix.platform }}.tar.gz
@@ -689,7 +689,7 @@ jobs:
 
       - name: Upload native package build tree
         if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/upload-artifact
         with:
           name: build-packages-${{ matrix.platform }}
           path: build-packages-${{ matrix.platform }}.tar.gz
@@ -701,7 +701,7 @@ jobs:
 
       - name: Upload native package stage
         if: contains(matrix.stages, 'all') || contains(matrix.stages, github.job)
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/upload-artifact
         with:
           name: package-stage-${{ matrix.platform }}
           path: package-stage-${{ matrix.platform }}.tar.gz
