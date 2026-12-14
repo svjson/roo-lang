@@ -8,6 +8,12 @@ set(ROO_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 option(ROO_BUILD_TESTS "Build Roo test suites." ON)
 include(${ROO_ROOT_DIR}/cmake/rooTestRuntime.cmake)
 
+if(ANDROID)
+  set(ROO_INSTALL_COMPONENT RooAndroidSDK)
+else()
+  set(ROO_INSTALL_COMPONENT Unspecified)
+endif()
+
 if (APPLE)
   set(ROO_BIN_INSTALL_RPATH "@loader_path/../lib")
   set(ROO_LIB_INSTALL_RPATH "@loader_path")
@@ -246,23 +252,34 @@ install(CODE [[
   endif()
 ]])
 
-install(DIRECTORY lib/libroo/include/ DESTINATION include)
+install(DIRECTORY lib/libroo/include/
+  DESTINATION include
+  COMPONENT ${ROO_INSTALL_COMPONENT}
+)
 
-install(TARGETS roo_static roo_shared roo roo_cli rooc_cli
+if(ANDROID)
+  set(ROO_INSTALL_TARGETS roo_static roo_shared roo)
+else()
+  set(ROO_INSTALL_TARGETS roo_static roo_shared roo roo_cli rooc_cli)
+endif()
+
+install(TARGETS ${ROO_INSTALL_TARGETS}
   EXPORT rooTargets
-  LIBRARY DESTINATION lib
-  ARCHIVE DESTINATION lib
-  RUNTIME DESTINATION bin
+  LIBRARY DESTINATION lib COMPONENT ${ROO_INSTALL_COMPONENT}
+  ARCHIVE DESTINATION lib COMPONENT ${ROO_INSTALL_COMPONENT}
+  RUNTIME DESTINATION bin COMPONENT ${ROO_INSTALL_COMPONENT}
 )
 
 install(EXPORT rooTargets
   FILE rooTargets.cmake
   NAMESPACE Roo::
   DESTINATION lib/cmake/roo
+  COMPONENT ${ROO_INSTALL_COMPONENT}
 )
 
 install(FILES cmake/rooConfig.cmake
   DESTINATION lib/cmake/roo
+  COMPONENT ${ROO_INSTALL_COMPONENT}
 )
 
 #Enable Include What You Use analyzer with USE_IWYU = true

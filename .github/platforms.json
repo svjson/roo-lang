@@ -48,7 +48,8 @@
       "android_ndk": "29.0.14206865",
       "test_runner": "none",
       "stages": ["build-libroo", "build-libroo-package"],
-      "release": false
+      "release": true,
+      "archive-pattern": "dist/roo-*.tar.gz"
     },
     {
       "platform": "android-x86_64",
@@ -59,7 +60,8 @@
       "android_ndk": "29.0.14206865",
       "test_runner": "android-emulator",
       "stages": ["build-libroo", "test-libroo", "test-libroo-support", "build-libroo-package", "test-libroo-package"],
-      "release": false
+      "release": true,
+      "archive-pattern": "dist/roo-*.tar.gz"
     }
   ]
 }

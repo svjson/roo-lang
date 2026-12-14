@@ -112,14 +112,43 @@ jobs:
         with:
           arch: ${{ matrix.msvc_arch }}
 
+      - name: Ensure Android NDK
+        if: matrix.android_abi != ''
+        env:
+          ANDROID_NDK_VERSION: ${{ matrix.android_ndk }}
+        run: |
+          if [ ! -f "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION/build/cmake/android.toolchain.cmake" ]; then
+            sdkmanager --install "ndk;$ANDROID_NDK_VERSION"
+          fi
+
       - name: Build release archive
+        if: matrix.android_abi == ''
         env:
           ROO_CMAKE_GENERATOR: ${{ matrix.cmake_generator }}
           ROO_CMAKE_C_COMPILER: ${{ matrix.c_compiler }}
           ROO_CMAKE_CXX_COMPILER: ${{ matrix.cxx_compiler }}
         run: ROO_RELEASE_JOBS=1 sh tools/release/package.sh
 
+      - name: Build Android SDK archive
+        if: matrix.android_abi != ''
+        env:
+          ANDROID_ABI: ${{ matrix.android_abi }}
+          ANDROID_API: ${{ matrix.android_api }}
+          ANDROID_NDK_VERSION: ${{ matrix.android_ndk }}
+          ANDROID_RELEASE_PLATFORM: ${{ matrix.platform }}
+        run: make package-android-sdk
+
+      - name: Smoke test Android SDK archive
+        if: matrix.android_abi != ''
+        env:
+          ANDROID_ABI: ${{ matrix.android_abi }}
+          ANDROID_API: ${{ matrix.android_api }}
+          ANDROID_NDK_VERSION: ${{ matrix.android_ndk }}
+          ANDROID_RELEASE_PLATFORM: ${{ matrix.platform }}
+        run: make smoke-android-sdk
+
       - name: Verify release archive includes Roo language index
+        if: matrix.android_abi == ''
         run: |
           version="$(tr -d '[:space:]' < VERSION)"
           archive="$(find dist -maxdepth 1 -type f -name 'roo-*-${{ matrix.platform }}.*' | sed -n '1p')"
@@ -127,7 +156,7 @@ jobs:
             printf '%s\n' "No release archive found for ${{ matrix.platform }}." >&2
             exit 1
           fi
-          expected="share/roo/indexes/roo-lang/$version/roo-symbols.edn"
+          expected="share/roo/indexes/roo-lang/$version/symbols.edn"
           if ! cmake -E tar tf "$archive" | grep -F "$expected" >/dev/null; then
             printf '%s\n' "Release archive is missing $expected" >&2
             exit 1
