@@ -69,6 +69,18 @@ TEST(RoocOptions, parses_package_repository_roots)
             (std::vector<std::string>{"out/repo", "vendor/repo"}));
 }
 
+TEST(RoocOptions, parses_profile_short_and_long_forms)
+{
+  EXPECT_EQ(parse({"rooc", "build", "pkg/app", "-p", "release"}).profile,
+            "release");
+  EXPECT_EQ(parse({"rooc", "build", "pkg/app", "--profile=debug"}).profile,
+            "debug");
+  EXPECT_THROW(parse({"rooc", "build", "pkg/app", "--profile"}),
+               Roo::RooException);
+  EXPECT_THROW(parse({"rooc", "build", "pkg/app", "--profile="}),
+               Roo::RooException);
+}
+
 TEST(RoocOptions, rejects_missing_package_repository_root)
 {
   // Then

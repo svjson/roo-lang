@@ -6,6 +6,8 @@
 
 #include <rooc/generator.h>
 
+#include "linux_distribution.h"
+
 namespace Rooc
 {
   namespace
@@ -221,6 +223,16 @@ namespace Rooc
                               value);
     }
 
+    std::filesystem::path staged_native_library_path(
+      const Roo::Package::LoadPlan& plan,
+      const Roo::Package::NativeLibrary& library)
+    {
+      const auto source = native_library_path(library);
+      const auto logical = logical_plan_path(plan, source.string());
+      return std::filesystem::path("share/roo/pkg") /
+             logical.lexically_relative("roo-packages");
+    }
+
     GeneratedProject logical_embedded_project(const GeneratedProject& project)
     {
       GeneratedProject embedded = project;
@@ -284,6 +296,7 @@ namespace Rooc
              "namespace RoocGenerated\n"
              "{\n"
              "  std::span<const Roo::EmbeddedFile> embedded_files();\n"
+             "  std::vector<std::string> packaged_resources();\n"
              "  std::vector<Roo::NamespaceRoot> embedded_namespace_roots();\n"
              "  std::vector<std::string> embedded_autoloads();\n"
              "  std::vector<std::string> embedded_entry_points();\n"
@@ -319,6 +332,19 @@ namespace Rooc
              "  std::span<const Roo::EmbeddedFile> embedded_files()\n"
              "  {\n"
              "    return EMBEDDED_FILES;\n"
+             "  }\n\n"
+             "  std::vector<std::string> packaged_resources()\n"
+             "  {\n"
+             "    return {";
+      if (project.distribution)
+      {
+        for (size_t i = 0; i < project.distribution->resources.size(); ++i)
+        {
+          if (i > 0) out << ", ";
+          out << cpp_string_literal(project.distribution->resources[i].path.generic_string());
+        }
+      }
+      out << "};\n"
              "  }\n\n"
              "  std::vector<Roo::NamespaceRoot> embedded_namespace_roots()\n"
              "  {\n"
@@ -469,6 +495,16 @@ namespace Rooc
           out << cpp_string_literal(package.load_roots[i]);
         }
         out << "};\n"
+               "      package.entry_points = {";
+        for (size_t i = 0; i < package.entry_points.size(); ++i)
+        {
+          if (i > 0)
+          {
+            out << ", ";
+          }
+          out << cpp_string_literal(package.entry_points[i]);
+        }
+        out << "};\n"
                "      package.config = {";
         size_t pair_index = 0;
         for (const auto& [key, value] : package.config)
@@ -518,6 +554,7 @@ namespace Rooc
            "#include <roo/io/dir_root_file_system.h>\n"
            "#include <roo/io/embedded_file_system.h>\n"
            "#include <roo/io/file_system_namespace_source.h>\n"
+           "#include <roo/io/packaged_file_system.h>\n"
            "#include <roo/runtime.h>\n"
            "#include <roo-package/application.h>\n"
            "#include <roo-package/runtime_environment.h>\n\n"
@@ -640,12 +677,25 @@ namespace Rooc
            "    relocate_native_libraries(package_plan, argc > 0 ? argv[0] : nullptr);\n"
            "    Roo::Package::ApplicationRuntimeSpec runtime_spec;\n"
            "    runtime_spec.load_plan = package_plan;\n"
-           "    runtime_spec.make_inputs = []()\n"
+           "    const std::filesystem::path distribution_root =\n"
+           "      executable_path(argc > 0 ? argv[0] : nullptr).parent_path().parent_path();\n"
+           "    runtime_spec.resource_root = distribution_root;\n"
+           "    const auto resources = RoocGenerated::packaged_resources();\n"
+           "    runtime_spec.make_inputs = [distribution_root, resources]()\n"
            "    {\n"
            "      Roo::Package::RuntimeEnvironmentInputs inputs;\n"
-           "      inputs.file_system = std::make_unique<Roo::DirRootFileSystem>(\n"
+           "      auto ordinary = std::make_unique<Roo::DirRootFileSystem>(\n"
            "        std::vector<std::string>{std::filesystem::current_path().string(), "
            "\"/\"});\n"
+           "      if (resources.empty())\n"
+           "      {\n"
+           "        inputs.file_system = std::move(ordinary);\n"
+           "      }\n"
+           "      else\n"
+           "      {\n"
+           "        inputs.file_system = std::make_unique<Roo::PackagedFileSystem>(\n"
+           "          distribution_root, resources, std::move(ordinary));\n"
+           "      }\n"
            "      auto namespace_fs = std::make_unique<Roo::EmbeddedFileSystem>(\n"
            "        RoocGenerated::embedded_files());\n"
            "      inputs.namespace_source = "
@@ -655,9 +705,11 @@ namespace Rooc
            "      return inputs;\n"
            "    };\n"
            "    runtime_spec.autoload_loader_namespace = \"roo.compiled.autoload\";\n"
-           "    Roo::Package::ApplicationRuntime application(runtime_spec);\n"
+           "    auto owned_spec =\n"
+           "      std::make_shared<Roo::Package::ApplicationRuntimeSpec>(std::move(runtime_spec));\n"
+           "    Roo::Package::ApplicationRuntime application(*owned_spec);\n"
            "    Roo::WorkerEnvironmentFactory environment_factory =\n"
-           "      Roo::Package::make_application_runtime_factory(std::move(runtime_spec));\n"
+           "      Roo::Package::make_application_runtime_factory(*owned_spec);\n"
            "    Roo::Runtime& runtime = application.runtime();\n"
            "    runtime.worker_registry().register_environment(\n"
            "      \"application\", environment_factory);\n\n"
@@ -675,7 +727,7 @@ namespace Rooc
            "          Roo::Package::Application::invoke_tool(runtime, package_plan,\n"
            "                                                 package_plan.run,\n"
            "                                                 argc,\n"
-           "                                                 argv));\n"
+           "                                                 argv, owned_spec));\n"
            "      }\n"
            "      else\n"
            "      {\n"
@@ -844,6 +896,39 @@ namespace Rooc
           << "\n"
              "  RUNTIME DESTINATION bin\n"
              ")\n";
+      if (project.distribution)
+      {
+        if (project.distribution->resources.empty())
+        {
+          out << "\n";
+        }
+        out << "file(GLOB ROOC_ROO_LIBRARIES "
+            << cpp_string_literal(cmake_path(roo_lib) + "*")
+            << ")\ninstall(FILES ${ROOC_ROO_LIBRARIES} DESTINATION lib)\n"
+               "file(GLOB ROOC_PACKAGE_LIBRARIES "
+            << cpp_string_literal(cmake_path(package_lib) + "*")
+            << ")\ninstall(FILES ${ROOC_PACKAGE_LIBRARIES} DESTINATION lib)\n";
+        for (const auto& library : project.plan.native_libraries)
+        {
+          const auto source = native_library_path(library);
+          out << "install(FILES " << cpp_string_literal(cmake_path(source))
+              << " DESTINATION "
+              << cpp_string_literal(cmake_path(
+                   staged_native_library_path(project.plan, library).parent_path()))
+              << ")\n";
+        }
+        for (const auto& resource : project.distribution->resources)
+        {
+          const auto parent = resource.path.parent_path().generic_string();
+          out << "install(FILES " << cpp_string_literal(cmake_path(resource.source))
+              << " DESTINATION " << cpp_string_literal(parent.empty() ? "." : parent)
+              << " RENAME " << cpp_string_literal(resource.path.filename().generic_string())
+              << ")\n";
+        }
+        out << "if(CMAKE_SYSTEM_NAME STREQUAL \"Linux\")\n"
+               "  install(SCRIPT \"${CMAKE_CURRENT_LIST_DIR}/linux_distribution.cmake\")\n"
+               "endif()\n";
+      }
       return out.str();
     }
   } // namespace
@@ -851,6 +936,16 @@ namespace Rooc
   void generate_project(const Options& options, const GeneratedProject& project)
   {
     const GeneratedProject embedded_project = logical_embedded_project(project);
+    if (project.distribution)
+    {
+      std::vector<std::filesystem::path> native_modules;
+      for (const auto& library : project.plan.native_libraries)
+      {
+        native_modules.push_back(staged_native_library_path(project.plan, library));
+      }
+      generate_linux_distribution_script(options.build_dir, project.executable_name,
+                                         native_modules);
+    }
     write_file(options.build_dir / "CMakeLists.txt", generated_cmake(options, project));
     write_file(options.build_dir / "src/main.cpp", generated_main_cpp());
     write_file(options.build_dir / "src/embedded_sources.h", generated_embedded_sources_h());

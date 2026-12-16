@@ -78,7 +78,7 @@ namespace Rooc
   void print_usage()
   {
     std::cout << "Usage: rooc <generate|build> <package-dir> "
-                 "[--build-dir <dir>] [--name <name>] "
+                 "[--build-dir <dir>] [--name <name>] [-p|--profile <name>] "
                  "[-R|--package-repository <dir>]...\n";
   }
 
@@ -87,13 +87,17 @@ namespace Rooc
     std::cout << "rooc: generate and build a native Roo executable project\n"
                  "Usage:\n"
                  "  rooc generate <package-dir> [--build-dir <dir>] [--name <name>] "
+                 "[-p|--profile <name>] "
                  "[-R|--package-repository <dir>]...\n"
                  "  rooc build <package-dir> [--build-dir <dir>] [--name <name>] "
+                 "[-p|--profile <name>] "
                  "[-R|--package-repository <dir>]...\n"
                  "  rooc --help\n"
                  "  rooc --version\n"
                  "\n"
                  "Options:\n"
+                 "  -p, --profile <name>\n"
+                 "      Select a named build profile from package.edn.\n"
                  "  -R, --package-repository <dir>\n"
                  "      Search this versioned package repository before sibling packages "
                  "and the user-local repository. Repeatable.\n";
@@ -161,6 +165,29 @@ namespace Rooc
       if (arg.rfind("--name=", 0) == 0)
       {
         options.executable_name = arg.substr(std::string("--name=").size());
+        continue;
+      }
+
+      if (arg == "-p" || arg == "--profile")
+      {
+        if (i + 1 >= argc)
+        {
+          throw Roo::RooException("Missing value for --profile.");
+        }
+        options.profile = argv[++i];
+        if (options.profile.empty())
+        {
+          throw Roo::RooException("Profile name must not be empty.");
+        }
+        continue;
+      }
+      if (arg.rfind("--profile=", 0) == 0)
+      {
+        options.profile = arg.substr(std::string("--profile=").size());
+        if (options.profile.empty())
+        {
+          throw Roo::RooException("Profile name must not be empty.");
+        }
         continue;
       }
 

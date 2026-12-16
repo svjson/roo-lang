@@ -9,6 +9,11 @@ enable_testing()
 add_library(rooc-test-native SHARED
   native/test_package.cpp
 )
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  add_library(rooc-test-native-dependency SHARED native/dependency.cpp)
+  set_target_properties(rooc-test-native-dependency PROPERTIES VERSION 1.0.0 SOVERSION 1)
+  target_link_libraries(rooc-test-native PRIVATE rooc-test-native-dependency)
+endif()
 target_link_libraries(rooc-test-native
   PRIVATE
     Roo::roo_shared

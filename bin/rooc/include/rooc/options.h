@@ -14,6 +14,7 @@ namespace Rooc
     std::filesystem::path package_dir;
     std::filesystem::path build_dir;
     std::string executable_name;
+    std::string profile;
     std::vector<std::string> package_repository_roots;
   };
 

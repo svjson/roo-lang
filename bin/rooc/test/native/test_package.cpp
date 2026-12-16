@@ -8,6 +8,10 @@
 
 #include <roo-package/native_abi.h>
 
+#if defined(__linux__)
+extern "C" int rooc_test_answer();
+#endif
+
 namespace
 {
   class AnswerFunction : public Roo::Function
@@ -26,7 +30,11 @@ namespace
 
     Roo::sptr_val exec_answer(Roo::Context&, Roo::sptr_val_v&)
     {
+#if defined(__linux__)
+      return Roo::Value::number(rooc_test_answer());
+#else
       return Roo::Value::number(42);
+#endif
     }
   };
 

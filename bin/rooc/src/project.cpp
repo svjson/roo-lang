@@ -129,10 +129,12 @@ namespace Rooc
                                     ? default_executable_name(plan)
                                     : options.executable_name;
     auto files = collect_sources(plan);
+    auto distribution = plan_distribution(options, plan);
     return GeneratedProject{
       sanitize_target_name(executable_name),
       std::move(plan),
       std::move(files),
+      std::move(distribution),
     };
   }
 } // namespace Rooc

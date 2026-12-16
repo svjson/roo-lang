@@ -161,7 +161,8 @@ namespace
             (str (:package-name context) ":"
                  (:tool-package context) ":"
                  (:tool-name context) ":"
-                 (:message (:config context)))))
+                 (:message (:config context)) ":"
+                 (if (:application-runtime context) "owned" "missing"))))
 )");
     write_file(root / "app/package.edn",
                R"({:name run-app
@@ -280,7 +281,7 @@ TEST(RoocGenerator, generated_project_splits_bootstrap_runtime_and_embedded_sour
   EXPECT_THAT(main_cpp, HasSubstr("Roo::Package::ApplicationRuntimeSpec runtime_spec"));
   EXPECT_THAT(main_cpp, HasSubstr("std::make_unique<Roo::EmbeddedFileSystem>"));
   EXPECT_THAT(main_cpp, HasSubstr("FileSystemNamespaceSource"));
-  EXPECT_THAT(main_cpp, HasSubstr("ApplicationRuntime application(runtime_spec)"));
+  EXPECT_THAT(main_cpp, HasSubstr("ApplicationRuntime application(*owned_spec)"));
   EXPECT_THAT(main_cpp, HasSubstr("make_application_runtime_factory"));
   EXPECT_THAT(main_cpp, HasSubstr("register_environment"));
   EXPECT_THAT(main_cpp, HasSubstr("roo.compiled.autoload"));
@@ -290,6 +291,7 @@ TEST(RoocGenerator, generated_project_splits_bootstrap_runtime_and_embedded_sour
   EXPECT_THAT(embedded_sources_cpp, HasSubstr("embedded_native_libraries"));
   EXPECT_THAT(embedded_sources_cpp, HasSubstr("embedded_main_function"));
   EXPECT_THAT(embedded_sources_cpp, HasSubstr("embedded_load_plan"));
+  EXPECT_THAT(embedded_sources_cpp, HasSubstr("package.entry_points"));
 }
 
 TEST(RoocGenerator, generated_executable_invokes_main_function)
@@ -446,7 +448,7 @@ TEST(RoocGenerator, generated_executable_invokes_run_tool)
   run_generated_executable(project, build_dir, run_dir);
 
   // Then
-  EXPECT_EQ(read_file(run_dir / "run-tool.txt"), "run-app:runner:run:ok");
+  EXPECT_EQ(read_file(run_dir / "run-tool.txt"), "run-app:runner:run:ok:owned");
 }
 
 // This test intentionally consumes Proof and its dependencies from the repository package
@@ -487,3 +489,109 @@ TEST(RoocGenerator, generated_executable_reports_native_failure_without_teardown
   // Then
   run_generated_executable(project, build_dir, run_dir, {}, 1);
 }
+
+#if defined(__linux__)
+TEST(RoocGenerator, built_distribution_relocates_native_package_libraries)
+{
+  const auto package_dir = build_root() / "rooc-gtest-native-distribution-package";
+  const auto build_dir = build_root() / "rooc-gtest-native-distribution-build";
+  const auto relocated = build_root() / "rooc-gtest-native-distribution-relocated";
+  const auto run_dir = build_root() / "rooc-gtest-native-distribution-run";
+  create_native_failure_app_fixture(package_dir);
+  std::filesystem::remove_all(relocated);
+  std::filesystem::create_directories(run_dir);
+  write_file(package_dir / "package.edn",
+             R"({:name native-failure-app
+ :version "0.1.0"
+ :load-roots ["src"]
+ :native-libraries [{:name "rooc-test-native"
+                     :version "0.1.0"
+                     :path "native"
+                     :namespaces [rooc.test.native]}]
+ :main native-failure.app/main
+ :config {rooc {:profiles {:release {:output-dir "dist/linux-release"
+                                    :resources []}}}}})");
+  auto options = main_app_options_for(build_dir, package_dir);
+  auto project = Rooc::prepare_project(options);
+
+  Rooc::generate_project(options, project);
+  Rooc::build_project(options, project);
+  const auto output = package_dir / "dist/linux-release";
+  ASSERT_TRUE(std::filesystem::is_regular_file(
+    output / "share/roo/pkg/native-failure-app/0.1.0/native/librooc-test-native.so"));
+  ASSERT_TRUE(std::filesystem::is_symlink(output / "lib/librooc-test-native-dependency.so.1"));
+  ASSERT_TRUE(std::filesystem::is_regular_file(output / "lib/librooc-test-native-dependency.so.1.0.0"));
+  const auto native_module =
+    output / "share/roo/pkg/native-failure-app/0.1.0/native/librooc-test-native.so";
+  const auto rpath_log = run_dir / "native-rpath.log";
+  const std::string rpath_command = "patchelf --print-rpath " + shell_arg(native_module) +
+                                    " > " + shell_arg(rpath_log) + " 2>&1";
+  ASSERT_EQ(command_exit_code(rpath_command), 0);
+  EXPECT_THAT(read_file(rpath_log), HasSubstr("$ORIGIN/../../../../../../lib"));
+  std::filesystem::rename(output, relocated);
+  std::filesystem::remove_all(package_dir);
+  const auto log = run_dir / "native-distribution.log";
+  const std::string command = shell_arg(std::string(ROOC_TEST_CMAKE_COMMAND)) +
+                              " -E chdir " + shell_arg(run_dir) + " " +
+                              shell_arg(relocated / "bin/native_failure_app") +
+                              " > " + shell_arg(log) + " 2>&1";
+  EXPECT_EQ(command_exit_code(command), 1);
+  EXPECT_THAT(read_file(log), HasSubstr("native test failure"));
+}
+
+TEST(RoocGenerator, built_distribution_reads_relocated_resources_without_cwd_fallback)
+{
+  const auto package_dir = build_root() / "rooc-gtest-distribution-package";
+  const auto build_dir = build_root() / "rooc-gtest-distribution-build";
+  const auto relocated = build_root() / "rooc-gtest-distribution-relocated";
+  const auto run_dir = build_root() / "rooc-gtest-distribution-run";
+  std::filesystem::remove_all(package_dir);
+  std::filesystem::remove_all(relocated);
+  std::filesystem::remove_all(run_dir);
+  write_file(package_dir / "package.edn",
+             R"({:name distribution-app
+ :version "0.1.0"
+ :load-roots ["src"]
+ :main main.app/main
+ :config {rooc {:profiles {:release {:output-dir "dist/linux-release"
+                                    :resources [{:path "assets/original.txt"
+                                                 :destination "assets/message.txt"
+                                                 :storage :disk}]
+                                    :platforms {:linux {:resources [{:path "assets/override.txt"
+                                                                    :destination "assets/message.txt"
+                                                                    :storage :disk}]}}}}}}})");
+  write_file(package_dir / "src/main/app.roo",
+             R"((ns main.app
+  (:require [roo.io :as io]))
+
+(defun main []
+  (io/spit! "result.txt" (io/slurp! "assets/message.txt")))
+)");
+  write_file(package_dir / "assets/original.txt", "from base");
+  write_file(package_dir / "assets/override.txt", "from override");
+  write_file(run_dir / "assets/message.txt", "from cwd");
+  auto options = main_app_options_for(build_dir, package_dir);
+  auto project = Rooc::prepare_project(options);
+
+  Rooc::generate_project(options, project);
+  Rooc::build_project(options, project);
+  const auto output = package_dir / "dist/linux-release";
+  ASSERT_TRUE(std::filesystem::is_regular_file(output / "bin/distribution_app"));
+  ASSERT_TRUE(std::filesystem::is_regular_file(output / "assets/message.txt"));
+  ASSERT_TRUE(std::filesystem::is_regular_file(output / "lib/libroo.so"));
+  ASSERT_TRUE(std::filesystem::is_regular_file(output / "lib/libroo-package.so"));
+  EXPECT_FALSE(std::filesystem::exists(output / "lib/test"));
+  std::filesystem::rename(output, relocated);
+  std::filesystem::remove_all(package_dir);
+  const auto executable = relocated / "bin/distribution_app";
+  const std::string command = shell_arg(std::string(ROOC_TEST_CMAKE_COMMAND)) +
+                              " -E chdir " + shell_arg(run_dir) + " " + shell_arg(executable);
+  ASSERT_EQ(command_exit_code(command), 0);
+  EXPECT_EQ(read_file(run_dir / "result.txt"), "from override");
+
+  std::filesystem::remove(relocated / "assets/message.txt");
+  std::filesystem::remove(run_dir / "result.txt");
+  EXPECT_EQ(command_exit_code(command), 1);
+  EXPECT_FALSE(std::filesystem::exists(run_dir / "result.txt"));
+}
+#endif

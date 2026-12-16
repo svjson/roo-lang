@@ -61,7 +61,9 @@ add_executable(roo_cli
 
 set(rooc_SOURCES
   bin/rooc/src/builder.cpp
+  bin/rooc/src/distribution.cpp
   bin/rooc/src/generator.cpp
+  bin/rooc/src/linux_distribution.cpp
   bin/rooc/src/options.cpp
   bin/rooc/src/project.cpp
 )

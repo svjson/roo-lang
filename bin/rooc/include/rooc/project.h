@@ -1,10 +1,12 @@
 #ifndef ROOC_PROJECT_H
 #define ROOC_PROJECT_H
 
+#include <optional>
 #include <string>
 #include <vector>
 
 #include <roo-package/manifest.h>
+#include <rooc/distribution.h>
 #include <rooc/options.h>
 
 namespace Rooc
@@ -20,6 +22,7 @@ namespace Rooc
     std::string executable_name;
     Roo::Package::LoadPlan plan;
     std::vector<EmbeddedFile> files;
+    std::optional<Distribution> distribution;
   };
 
   GeneratedProject prepare_project(const Options& options);
