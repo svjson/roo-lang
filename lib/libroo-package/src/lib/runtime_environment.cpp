@@ -1,6 +1,7 @@
 #include <utility>
 
 #include <roo/exception.h>
+#include <roo/host/object.h>
 #include <roo/io/dir_root_file_system.h>
 #include <roo/io/file_system_namespace_source.h>
 #include <roo/runtime.h>
@@ -12,6 +13,12 @@ namespace Roo::Package
 {
   namespace
   {
+    const HostTypeRef APPLICATION_RUNTIME_SPEC_TYPE("roo-application-runtime-spec");
+    NATIVE_ADAPTER(ApplicationRuntimeSpecAdapter, ApplicationRuntimeSpec);
+    NATIVE_ADAPTER_IMPL(ApplicationRuntimeSpecAdapter,
+                        ApplicationRuntimeSpec,
+                        &APPLICATION_RUNTIME_SPEC_TYPE);
+
     RuntimeEnvironmentInputs make_inputs(const ApplicationRuntimeSpec& spec)
     {
       if (!spec.make_inputs)
@@ -56,6 +63,33 @@ namespace Roo::Package
     }
   };
 
+  sptr_val make_application_runtime_spec_value(
+    std::shared_ptr<ApplicationRuntimeSpec> spec)
+  {
+    if (!spec)
+    {
+      throw RooException("Application runtime specification must not be null.");
+    }
+    return ApplicationRuntimeSpecAdapter::claim(
+      std::make_unique<ApplicationRuntimeSpec>(*spec));
+  }
+
+  const ApplicationRuntimeSpec& application_runtime_spec_from_value(
+    const sptr_val& value)
+  {
+    if (!value || value->type != Value::Type::NATIVE_OBJECT)
+    {
+      throw TypeError("Expected an application runtime specification.");
+    }
+    const auto adapter =
+      std::dynamic_pointer_cast<ApplicationRuntimeSpecAdapter>(value->nobj());
+    if (!adapter)
+    {
+      throw TypeError("Expected an application runtime specification.");
+    }
+    return adapter->get_object();
+  }
+
   ApplicationRuntime::ApplicationRuntime(const ApplicationRuntimeSpec& spec)
     : impl(std::make_unique<Impl>(spec))
   {
@@ -92,6 +126,11 @@ namespace Roo::Package
       return inputs;
     };
 
-    return {std::move(plan), std::move(make_directory_inputs), options};
+    ApplicationRuntimeSpec spec;
+    spec.load_plan = std::move(plan);
+    spec.make_inputs = std::move(make_directory_inputs);
+    spec.runtime_options = options;
+    spec.resource_root = spec.load_plan.package_root;
+    return spec;
   }
 } // namespace Roo::Package

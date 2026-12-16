@@ -1,6 +1,7 @@
 #ifndef ROO_PACKAGE_RUNTIME_ENVIRONMENT_H
 #define ROO_PACKAGE_RUNTIME_ENVIRONMENT_H
 
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <string>
@@ -10,6 +11,7 @@
 #include <roo/namespace_source.h>
 #include <roo/runtime/worker.h>
 #include <roo/source.h>
+#include <roo/runtime/value.h>
 
 #include <roo-package/manifest.h>
 
@@ -44,9 +46,18 @@ namespace Roo::Package
     LoadPlan load_plan;
     RuntimeEnvironmentInputsFactory make_inputs;
     RuntimeOptions runtime_options;
+    std::filesystem::path resource_root;
     std::string autoload_loader_namespace = "roo.package.autoload";
     std::string autoload_source_name = "<package-autoload>";
   };
+
+  /** Wrap an owned runtime specification for a package tool invocation. */
+  sptr_val make_application_runtime_spec_value(
+    std::shared_ptr<ApplicationRuntimeSpec> spec);
+
+  /** Return the runtime specification carried by a package tool value. */
+  const ApplicationRuntimeSpec& application_runtime_spec_from_value(
+    const sptr_val& value);
 
   /**
    * @brief Own one package-configured application Runtime and its host inputs.

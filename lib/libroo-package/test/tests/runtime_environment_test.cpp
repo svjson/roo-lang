@@ -4,6 +4,7 @@
 #include <memory>
 #include <thread>
 
+#include <roo/exception.h>
 #include <roo/io/dir_root_file_system.h>
 #include <roo/runtime.h>
 #include <roo/runtime/worker.h>
@@ -135,4 +136,17 @@ TEST(ApplicationRuntime, worker_startup_retains_autoload_error_after_native_load
   {
     EXPECT_NE(std::string(e.what()).find("missing.autoload"), std::string::npos);
   }
+}
+
+TEST(ApplicationRuntime, tool_capability_owns_its_specification)
+{
+  auto spec = std::make_shared<Roo::Package::ApplicationRuntimeSpec>();
+  spec->resource_root = "/example/distribution";
+  const auto capability = Roo::Package::make_application_runtime_spec_value(spec);
+  spec.reset();
+
+  EXPECT_EQ(Roo::Package::application_runtime_spec_from_value(capability).resource_root,
+            "/example/distribution");
+  EXPECT_THROW(Roo::Package::application_runtime_spec_from_value(
+                 Roo::Value::string("not a capability")), Roo::TypeError);
 }

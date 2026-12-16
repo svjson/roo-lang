@@ -3,6 +3,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -10,9 +11,11 @@
 #include <roo/exception.h>
 #include <roo/exec.h>
 #include <roo/runtime.h>
+#include <roo/runtime/dict.h>
 #include <roo/runtime/value.h>
 
 #include <roo-package/manifest.h>
+#include <roo-package/runtime_environment.h>
 
 namespace Roo::Package::Application
 {
@@ -274,7 +277,8 @@ namespace Roo::Package::Application
                               const LoadPlan& plan,
                               const std::string& tool_package_name,
                               const std::string& tool_name = "run",
-                              const std::vector<std::string>& args = {})
+                              const std::vector<std::string>& args = {},
+                              std::shared_ptr<ApplicationRuntimeSpec> application_spec = {})
   {
     const auto* package = root_package(plan);
     if (!package)
@@ -306,19 +310,29 @@ namespace Roo::Package::Application
 
     runtime.eval("(ns roo.package.tool (:require " + tool_namespace + "))",
                  "<package-tool>");
-    return runtime.eval(
-      "(" + tool_function + " " +
-        tool_invocation_context(plan, *package, *tool_package, tool_name, args) + ")",
-      "<package-tool>");
+    const std::string context =
+      tool_invocation_context(plan, *package, *tool_package, tool_name, args);
+    if (!application_spec)
+    {
+      return runtime.eval("(" + tool_function + " " + context + ")", "<package-tool>");
+    }
+    sptr_val tool_context = runtime.eval(context, "<package-tool>");
+    Dict::set_property(tool_context,
+                       Value::keyword("application-runtime"),
+                       make_application_runtime_spec_value(std::move(application_spec)));
+    sptr_val_v invocation_args{tool_context};
+    return runtime.invoke(tool_function, invocation_args);
   }
 
   inline sptr_val invoke_tool(Runtime& runtime,
                               const LoadPlan& plan,
                               const std::string& tool_package_name,
                               int argc,
-                              char** argv)
+                              char** argv,
+                              std::shared_ptr<ApplicationRuntimeSpec> application_spec = {})
   {
-    return invoke_tool(runtime, plan, tool_package_name, "run", cli_args_vector(argc, argv));
+    return invoke_tool(runtime, plan, tool_package_name, "run", cli_args_vector(argc, argv),
+                       std::move(application_spec));
   }
 } // namespace Roo::Package::Application
 

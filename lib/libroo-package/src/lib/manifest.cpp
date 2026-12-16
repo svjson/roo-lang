@@ -780,6 +780,7 @@ namespace Roo::Package
       const auto load_roots =
         effective_load_roots(manifest.load_roots, manifest.namespace_roots);
       package_info.load_roots.reserve(load_roots.size());
+      package_info.entry_points = manifest.entry_points;
       for (const auto& root : load_roots)
       {
         const std::string resolved_root = normalize_path(join_path(package_root, root));
@@ -1061,6 +1062,7 @@ namespace Roo::Package
     package_info.name = manifest.name;
     package_info.version = manifest.version;
     package_info.package_root = normalized_package_root;
+    package_info.entry_points = manifest.entry_points;
     package_info.runtimes = manifest.runtimes;
     package_info.config = manifest.config;
     package_info.tools = manifest.tools;

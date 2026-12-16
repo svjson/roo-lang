@@ -72,6 +72,7 @@ namespace Roo::Package
     std::string version;
     std::string package_root;
     std::vector<std::string> load_roots;
+    std::vector<std::string> entry_points;
     std::map<std::string, std::string> runtimes;
     std::map<std::string, std::string> config;
     std::map<std::string, std::string> tools;

@@ -251,6 +251,7 @@ TEST(PackageManifest, builds_load_plan_from_manifest_and_package_root)
   EXPECT_EQ(plan.packages[0].name, "proof");
   EXPECT_EQ(plan.packages[0].package_root, "/repo/pkg/proof");
   EXPECT_EQ(plan.packages[0].load_roots, std::vector<std::string>{"/repo/pkg/proof/src"});
+  EXPECT_EQ(plan.packages[0].entry_points, std::vector<std::string>{"proof.core"});
   EXPECT_TRUE(plan.packages[0].runtimes.empty());
   EXPECT_TRUE(plan.runtimes.empty());
   EXPECT_EQ(plan.packages[0].config.at("proof"), "{:test-roots [\"test\"]}");
@@ -408,7 +409,8 @@ TEST(PackageManifest, resolves_pure_roo_dependencies_from_search_roots)
   fs.add("/repo/pkg/util/package.edn",
          R"({:name util
              :dependencies []
-             :load-roots ["src"]})");
+             :load-roots ["src"]
+             :entry-points [util.core]})");
 
   auto plan = Roo::Package::resolve_load_plan(fs,
                                               "/repo/pkg/app",
@@ -420,11 +422,14 @@ TEST(PackageManifest, resolves_pure_roo_dependencies_from_search_roots)
   ASSERT_EQ(plan.packages.size(), 2u);
   EXPECT_EQ(plan.packages[0].name, "util");
   EXPECT_EQ(plan.packages[0].package_root, "/repo/pkg/util");
+  EXPECT_EQ(plan.packages[0].entry_points, std::vector<std::string>{"util.core"});
   EXPECT_EQ(plan.packages[1].name, "app");
   EXPECT_EQ(plan.packages[1].package_root, "/repo/pkg/app");
+  EXPECT_EQ(plan.packages[1].entry_points, std::vector<std::string>{"app.core"});
   EXPECT_EQ(plan.load_paths,
             (std::vector<std::string>{"/repo/pkg/util/src", "/repo/pkg/app/src"}));
-  EXPECT_EQ(plan.entry_points, std::vector<std::string>{"app.core"});
+  EXPECT_EQ(plan.entry_points,
+            (std::vector<std::string>{"util.core", "app.core"}));
 }
 
 TEST(PackageManifest, development_plan_merges_only_the_root_overlay)
