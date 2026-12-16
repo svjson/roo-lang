@@ -59,6 +59,16 @@ namespace Roo
     }
   }
 
+  std::string PackagedFileSystem::resolve(const std::string& path) const
+  {
+    const std::string name = relative_name(path);
+    if (!name.empty() && (files.count(name) || directories.count(name)))
+    {
+      return (root / name).lexically_normal().string();
+    }
+    return path;
+  }
+
   const std::string PackagedFileSystem::read(const std::string& path)
   {
     const std::string name = relative_name(path);
@@ -77,64 +87,57 @@ namespace Roo
 
   void PackagedFileSystem::write(const std::string& path, const std::string& contents)
   {
-    ordinary->write(path, contents);
+    ordinary->write(resolve(path), contents);
   }
 
   void PackagedFileSystem::write_atomically(const std::string& path,
                                             const std::string& contents)
   {
-    ordinary->write_atomically(path, contents);
+    ordinary->write_atomically(resolve(path), contents);
   }
 
   void PackagedFileSystem::copy_file(const std::string& source,
                                      const std::string& destination)
   {
-    const std::string name = relative_name(source);
-    if (!name.empty() && files.count(name))
-    {
-      ordinary->write(destination, read(source));
-      return;
-    }
-    ordinary->copy_file(source, destination);
+    ordinary->copy_file(resolve(source), resolve(destination));
   }
 
   std::string PackagedFileSystem::create_directory(const std::string& path, bool parents)
   {
-    return ordinary->create_directory(path, parents);
+    return ordinary->create_directory(resolve(path), parents);
   }
 
   void PackagedFileSystem::remove_tree(const std::string& path)
   {
-    ordinary->remove_tree(path);
+    ordinary->remove_tree(resolve(path));
   }
 
   void PackagedFileSystem::create_symlink(const std::string& source, const std::string& link)
   {
-    ordinary->create_symlink(source, link);
+    ordinary->create_symlink(resolve(source), resolve(link));
   }
 
   bool PackagedFileSystem::is_symlink(const std::string& path)
   {
-    const std::string name = relative_name(path);
-    if (!name.empty() && files.count(name)) return false;
-    return ordinary->is_symlink(path);
+    return ordinary->is_symlink(resolve(path));
   }
 
   std::string PackagedFileSystem::read_symlink(const std::string& path)
   {
-    const std::string name = relative_name(path);
-    if (!name.empty() && files.count(name))
-    {
-      throw IOException("Packaged file is not a symlink: '" + path + "'");
-    }
-    return ordinary->read_symlink(path);
+    return ordinary->read_symlink(resolve(path));
   }
 
   std::vector<DirectoryEntry> PackagedFileSystem::list_directory(const std::string& path)
   {
     if (std::filesystem::path(path).is_absolute()) return ordinary->list_directory(path);
-    const std::string name = path == "." || path.empty() ? "" : relative_name(path);
+    const std::filesystem::path normalized = std::filesystem::path(path).lexically_normal();
+    const std::string name = path.empty() || normalized == "." ? "" : relative_name(path);
+    if (name.empty() && !path.empty() && normalized != ".")
+    {
+      return ordinary->list_directory(path);
+    }
     const bool packaged = directories.count(name) != 0;
+    const bool packaged_exists = packaged && std::filesystem::is_directory(root / name);
     std::map<std::string, DirectoryEntry> entries;
     try
     {
@@ -145,27 +148,33 @@ namespace Roo
     }
     catch (const IOException&)
     {
-      if (!packaged) throw;
+      if (!packaged_exists) throw;
     }
     if (packaged)
     {
-      const auto add = [&](const std::string& child, FileSystemEntryType type)
+      const auto remove_shadow = [&](const std::string& child)
       {
         if (parent_name(child) != name) return;
-        DirectoryEntry entry;
-        entry.name = std::filesystem::path(child).filename().string();
-        entry.path = child;
-        entry.type = type;
-        entry.hidden = !entry.name.empty() && entry.name.front() == '.';
-        entries.insert_or_assign(entry.name, std::move(entry));
+        entries.erase(std::filesystem::path(child).filename().string());
       };
       for (const auto& child : directories)
       {
-        if (!child.empty()) add(child, FileSystemEntryType::DIRECTORY);
+        if (!child.empty()) remove_shadow(child);
       }
       for (const auto& child : files)
       {
-        add(child, FileSystemEntryType::FILE);
+        remove_shadow(child);
+      }
+      if (packaged_exists)
+      {
+        DirRootFileSystem distribution(root.string());
+        for (auto& entry : distribution.list_directory(name))
+        {
+          if (files.count(entry.path) || directories.count(entry.path))
+          {
+            entries.insert_or_assign(entry.name, std::move(entry));
+          }
+        }
       }
     }
     std::vector<DirectoryEntry> result;
@@ -180,17 +189,7 @@ namespace Roo
 
   FileSystemStat PackagedFileSystem::stat(const std::string& path)
   {
-    const std::string name = relative_name(path);
-    if (!name.empty() && files.count(name))
-    {
-      DirRootFileSystem packaged(root.string());
-      return packaged.stat(name);
-    }
-    if (!name.empty() && directories.count(name))
-    {
-      return FileSystemStat{true, FileSystemEntryType::DIRECTORY, 0, 0};
-    }
-    return ordinary->stat(path);
+    return ordinary->stat(resolve(path));
   }
 
   bool PackagedFileSystem::exists(const std::string& path)
@@ -212,12 +211,7 @@ namespace Roo
 
   std::string PackagedFileSystem::absolute_path(const std::string& path)
   {
-    const std::string name = relative_name(path);
-    if (!name.empty() && (files.count(name) || directories.count(name)))
-    {
-      return (root / name).lexically_normal().string();
-    }
-    return ordinary->absolute_path(path);
+    return ordinary->absolute_path(resolve(path));
   }
 
   std::string PackagedFileSystem::current_directory()

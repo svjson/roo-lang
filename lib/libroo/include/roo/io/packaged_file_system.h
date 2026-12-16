@@ -12,11 +12,12 @@
 namespace Roo
 {
   /**
-   * Read declared application files from an installed distribution.
+   * Resolve declared application files from an installed distribution.
    *
-   * Relative reads and metadata for declared files use the distribution. A
-   * missing declared file never falls through to the ordinary filesystem.
-   * Writes and absolute paths use the ordinary filesystem.
+   * Relative operations on declared files and their parent directories use the
+   * distribution. Missing declared paths never fall through to the ordinary
+   * filesystem. Undeclared relative paths and absolute paths use the ordinary
+   * filesystem.
    */
   class PackagedFileSystem : public FileSystem
   {
@@ -46,6 +47,8 @@ namespace Roo
     std::string tmp_dir() override;
 
    private:
+    std::string resolve(const std::string& path) const;
+
     std::filesystem::path root;
     std::set<std::string> files;
     std::set<std::string> directories;

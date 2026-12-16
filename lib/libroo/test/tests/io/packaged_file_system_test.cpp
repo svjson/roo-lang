@@ -36,5 +36,58 @@ TEST(PackagedFileSystem, reads_declared_binary_file_and_never_uses_cwd_fallback)
   std::filesystem::remove(packaged / "assets/image.dat");
   EXPECT_THROW(fs.read("assets/image.dat"), Roo::IOException);
   EXPECT_FALSE(fs.exists("assets/image.dat"));
+  EXPECT_TRUE(fs.list_directory("assets").empty());
+  std::filesystem::remove_all(root);
+}
+
+TEST(PackagedFileSystem, mutates_declared_disk_paths_without_changing_cwd_files)
+{
+  const auto root = std::filesystem::temp_directory_path() /
+                    ("roo-packaged-mutations-" + std::to_string(std::random_device{}()));
+  const auto packaged = root / "distribution";
+  const auto ordinary = root / "working";
+  std::filesystem::create_directories(packaged / "assets");
+  std::filesystem::create_directories(ordinary / "assets");
+  std::ofstream(packaged / "assets/data.txt") << "installed";
+  std::ofstream(ordinary / "assets/data.txt") << "shadow";
+  std::ofstream(ordinary / "source.txt") << "ordinary";
+  Roo::DirRootFileSystem cwd(ordinary.string());
+  Roo::PackagedFileSystem fs(packaged,
+                             {"assets/data.txt"},
+                             std::make_unique<Roo::DirRootFileSystem>(ordinary.string()));
+
+  fs.write("assets/data.txt", "updated");
+  EXPECT_EQ(fs.read("assets/data.txt"), "updated");
+  EXPECT_EQ(cwd.read("assets/data.txt"), "shadow");
+  fs.write_atomically("assets/data.txt", "atomic");
+  EXPECT_EQ(fs.read("assets/data.txt"), "atomic");
+  fs.copy_file("source.txt", "assets/data.txt");
+  EXPECT_EQ(fs.read("assets/data.txt"), "ordinary");
+  fs.copy_file("assets/data.txt", "copy.txt");
+  EXPECT_EQ(cwd.read("copy.txt"), "ordinary");
+
+  fs.remove_tree("assets/data.txt");
+  EXPECT_FALSE(fs.exists("assets/data.txt"));
+  EXPECT_THROW(fs.read("assets/data.txt"), Roo::IOException);
+  EXPECT_TRUE(fs.list_directory("assets").empty());
+  fs.create_symlink("source.txt", "assets/data.txt");
+  EXPECT_TRUE(fs.is_symlink("assets/data.txt"));
+  EXPECT_EQ(fs.read_symlink("assets/data.txt"), (ordinary / "source.txt").string());
+  EXPECT_EQ(fs.read("assets/data.txt"), "ordinary");
+  ASSERT_EQ(fs.list_directory("assets").size(), 1u);
+  EXPECT_TRUE(fs.list_directory("assets").front().symlink);
+
+  fs.remove_tree("assets");
+  EXPECT_FALSE(fs.exists("assets"));
+  EXPECT_FALSE(fs.exists("assets/data.txt"));
+  EXPECT_EQ(fs.create_directory("assets"), (packaged / "assets").string());
+  fs.write("assets/data.txt", "recreated");
+  EXPECT_EQ(fs.read("assets/data.txt"), "recreated");
+  fs.create_symlink("assets/data.txt", "linked.txt");
+  EXPECT_EQ(cwd.read("linked.txt"), "recreated");
+  EXPECT_EQ(cwd.read("assets/data.txt"), "shadow");
+  fs.write("assets/new.txt", "ordinary child");
+  EXPECT_EQ(cwd.read("assets/new.txt"), "ordinary child");
+  EXPECT_FALSE(std::filesystem::exists(packaged / "assets/new.txt"));
   std::filesystem::remove_all(root);
 }
