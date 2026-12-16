@@ -519,8 +519,10 @@ TEST(RoocGenerator, built_distribution_relocates_native_package_libraries)
   const auto output = package_dir / "dist/linux-release";
   ASSERT_TRUE(std::filesystem::is_regular_file(
     output / "share/roo/pkg/native-failure-app/0.1.0/native/librooc-test-native.so"));
-  ASSERT_TRUE(std::filesystem::is_symlink(output / "lib/librooc-test-native-dependency.so.1"));
-  ASSERT_TRUE(std::filesystem::is_regular_file(output / "lib/librooc-test-native-dependency.so.1.0.0"));
+  ASSERT_TRUE(
+    std::filesystem::is_symlink(output / "lib/librooc-test-native-dependency.so.1"));
+  ASSERT_TRUE(std::filesystem::is_regular_file(
+    output / "lib/librooc-test-native-dependency.so.1.0.0"));
   const auto native_module =
     output / "share/roo/pkg/native-failure-app/0.1.0/native/librooc-test-native.so";
   const auto rpath_log = run_dir / "native-rpath.log";
@@ -531,10 +533,9 @@ TEST(RoocGenerator, built_distribution_relocates_native_package_libraries)
   std::filesystem::rename(output, relocated);
   std::filesystem::remove_all(package_dir);
   const auto log = run_dir / "native-distribution.log";
-  const std::string command = shell_arg(std::string(ROOC_TEST_CMAKE_COMMAND)) +
-                              " -E chdir " + shell_arg(run_dir) + " " +
-                              shell_arg(relocated / "bin/native_failure_app") +
-                              " > " + shell_arg(log) + " 2>&1";
+  const std::string command =
+    shell_arg(std::string(ROOC_TEST_CMAKE_COMMAND)) + " -E chdir " + shell_arg(run_dir) +
+    " " + shell_arg(relocated / "bin/native_failure_app") + " > " + shell_arg(log) + " 2>&1";
   EXPECT_EQ(command_exit_code(command), 1);
   EXPECT_THAT(read_file(log), HasSubstr("native test failure"));
 }
@@ -564,7 +565,10 @@ TEST(RoocGenerator, built_distribution_reads_relocated_resources_without_cwd_fal
              R"((ns main.app
   (:require [roo.io :as io]))
 
-(defun main []
+(defun main [args]
+  (if (= (count args) 1)
+    (io/spit! "assets/message.txt" "updated")
+    nil)
   (io/spit! "result.txt" (io/slurp! "assets/message.txt")))
 )");
   write_file(package_dir / "assets/original.txt", "from base");
@@ -585,9 +589,15 @@ TEST(RoocGenerator, built_distribution_reads_relocated_resources_without_cwd_fal
   std::filesystem::remove_all(package_dir);
   const auto executable = relocated / "bin/distribution_app";
   const std::string command = shell_arg(std::string(ROOC_TEST_CMAKE_COMMAND)) +
-                              " -E chdir " + shell_arg(run_dir) + " " + shell_arg(executable);
+                              " -E chdir " + shell_arg(run_dir) + " " +
+                              shell_arg(executable);
   ASSERT_EQ(command_exit_code(command), 0);
   EXPECT_EQ(read_file(run_dir / "result.txt"), "from override");
+  std::filesystem::remove(run_dir / "result.txt");
+  ASSERT_EQ(command_exit_code(command + " update"), 0);
+  EXPECT_EQ(read_file(relocated / "assets/message.txt"), "updated");
+  EXPECT_EQ(read_file(run_dir / "result.txt"), "updated");
+  EXPECT_EQ(read_file(run_dir / "assets/message.txt"), "from cwd");
 
   std::filesystem::remove(relocated / "assets/message.txt");
   std::filesystem::remove(run_dir / "result.txt");
