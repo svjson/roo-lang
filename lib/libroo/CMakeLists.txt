@@ -9,6 +9,7 @@ set(roo_SOURCES
   src/roo/io/file_system.cpp
   src/roo/io/file_system_namespace_source.cpp
   src/roo/io/null_file_system.cpp
+  src/roo/io/packaged_file_system.cpp
   src/roo/namespace_loader.cpp
   src/roo/ordered_namespace_source.cpp
   src/roo/exec.cpp
