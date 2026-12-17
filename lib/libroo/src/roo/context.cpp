@@ -192,7 +192,7 @@ namespace Roo
 
   FileSystem& Context::file_system() const
   {
-    return *runtime.fs;
+    return runtime.file_system();
   }
 
   void Context::switch_namespace(const std::string& namespace_name)

@@ -37,6 +37,7 @@ namespace Roo
   class Runtime
   {
    private:
+    std::unique_ptr<FileSystem> owned_file_system;
     FileSystem* fs;
     bool file_system_access = false;
     Reader sexp_reader;
@@ -75,6 +76,13 @@ namespace Roo
      * FileSystem object and avoid leaving any dangling pointers to it.
      */
     Runtime(FileSystem* fs);
+
+    /*!
+     * @brief Create a Roo runtime that owns its application filesystem.
+     *
+     * Existing pointer-taking constructors continue to borrow their filesystem.
+     */
+    Runtime(std::unique_ptr<FileSystem> fs);
 
     /*!
      * @brief Creates a vanilla Roo runtime with independently configured
@@ -159,6 +167,13 @@ namespace Roo
     Runtime(const std::string& main_ns,
             std::vector<std::unique_ptr<Namespace>> namespaces,
             FileSystem* fs);
+
+    Runtime(const std::string& main_ns,
+            std::vector<std::unique_ptr<Namespace>> namespaces,
+            std::unique_ptr<FileSystem> fs);
+
+    /*! @brief Return the filesystem configured for this runtime. */
+    FileSystem& file_system() const;
 
     /*!
      * @brief Switch the namespace in which the roo engine currently operates.

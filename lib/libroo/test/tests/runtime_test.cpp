@@ -85,6 +85,38 @@ TEST_F(Runtime, instantiation_vanilla_with_file_system)
   EXPECT_TRUE(runtime.has_file_system_access());
 }
 
+TEST_F(Runtime, owning_file_system_survives_runtime_move_and_is_destroyed_once)
+{
+  class TrackedFileSystem final : public Roo::DirRootFileSystem
+  {
+   public:
+    explicit TrackedFileSystem(int& destroyed)
+      : Roo::DirRootFileSystem(".")
+      , destroyed(destroyed)
+    {
+    }
+
+    ~TrackedFileSystem() override { ++destroyed; }
+
+   private:
+    int& destroyed;
+  };
+
+  int destroyed = 0;
+  auto owned = std::make_unique<TrackedFileSystem>(destroyed);
+  auto* file_system = owned.get();
+  {
+    Roo::Runtime first(std::move(owned));
+    EXPECT_EQ(&first.file_system(), file_system);
+    EXPECT_EQ(&Roo::Context(first).file_system(), file_system);
+    Roo::Runtime moved(std::move(first));
+    EXPECT_EQ(&moved.file_system(), file_system);
+    EXPECT_TRUE(moved.has_file_system_access());
+    EXPECT_EQ(destroyed, 0);
+  }
+  EXPECT_EQ(destroyed, 1);
+}
+
 TEST_F(Runtime, instantiation_with_namespace)
 {
   // Given

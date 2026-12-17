@@ -70,6 +70,12 @@ namespace Roo
   {
   }
 
+  Runtime::Runtime(std::unique_ptr<FileSystem> owned)
+    : Runtime(owned.get())
+  {
+    owned_file_system = std::move(owned);
+  }
+
   Runtime::Runtime(std::unique_ptr<NamespaceSource> namespace_source)
     : Runtime(nullptr, std::move(namespace_source))
   {
@@ -237,6 +243,19 @@ namespace Roo
       this->namespaces.emplace(ns->get_name(), std::move(*ns.get()));
     }
     switch_namespace(default_namespace);
+  }
+
+  Runtime::Runtime(const std::string& default_namespace,
+                   std::vector<std::unique_ptr<Namespace>> namespaces,
+                   std::unique_ptr<FileSystem> owned)
+    : Runtime(default_namespace, std::move(namespaces), owned.get())
+  {
+    owned_file_system = std::move(owned);
+  }
+
+  FileSystem& Runtime::file_system() const
+  {
+    return *fs;
   }
 
   /**
