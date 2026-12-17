@@ -4,6 +4,7 @@
 #include <fstream>
 #include <memory>
 #include <random>
+#include <string_view>
 #include <vector>
 
 #include <roo/exception.h>
@@ -102,5 +103,80 @@ TEST(PackagedFileSystem, mutates_declared_disk_paths_without_changing_cwd_files)
   fs.write("assets/new.txt", "ordinary child");
   EXPECT_EQ(cwd.read("assets/new.txt"), "ordinary child");
   EXPECT_FALSE(std::filesystem::exists(packaged / "assets/new.txt"));
+  std::filesystem::remove_all(root);
+}
+
+TEST(PackagedFileSystem, mixes_embedded_and_disk_resources_without_shadowing)
+{
+  const auto root = std::filesystem::temp_directory_path() /
+                    ("roo-mixed-resources-" + std::to_string(std::random_device{}()));
+  const auto packaged = root / "distribution";
+  const auto ordinary = root / "working";
+  std::filesystem::create_directories(packaged / "assets");
+  std::filesystem::create_directories(ordinary / "assets");
+  std::ofstream(packaged / "assets/disk.txt") << "disk";
+  std::ofstream(ordinary / "assets/baked.dat") << "shadow";
+  const std::array<Roo::EmbeddedFile, 1> embedded{
+    {{"assets/baked.dat", std::string_view("\0\377x", 3)}}};
+  Roo::PackagedFileSystem fs(packaged,
+                             {"assets/disk.txt"},
+                             embedded,
+                             std::make_unique<Roo::DirRootFileSystem>(ordinary.string()));
+
+  EXPECT_EQ(fs.read("assets/baked.dat"), std::string("\0\377x", 3));
+  auto stream = fs.open_read("assets/baked.dat");
+  std::array<std::byte, 3> bytes{};
+  EXPECT_EQ(stream->read(bytes), 3u);
+  EXPECT_EQ(bytes[0], std::byte{0});
+  EXPECT_EQ(bytes[1], std::byte{255});
+  EXPECT_EQ(bytes[2], std::byte{'x'});
+  EXPECT_EQ(fs.read("assets/disk.txt"), "disk");
+  EXPECT_EQ(fs.read((ordinary / "assets/baked.dat").string()), "shadow");
+  EXPECT_TRUE(fs.is_file("assets/baked.dat"));
+  EXPECT_TRUE(fs.is_directory("assets"));
+  EXPECT_EQ(fs.stat("assets/baked.dat").size, 3u);
+  const auto entries = fs.list_directory("assets");
+  ASSERT_EQ(entries.size(), 2u);
+  EXPECT_EQ(entries[0].name, "baked.dat");
+  EXPECT_EQ(entries[1].name, "disk.txt");
+
+  fs.write("assets/disk.txt", "updated");
+  EXPECT_EQ(fs.read("assets/disk.txt"), "updated");
+  EXPECT_THROW(fs.write("assets/baked.dat", "replacement"), Roo::IOException);
+  EXPECT_THROW(fs.write_atomically("assets/baked.dat", "replacement"), Roo::IOException);
+  EXPECT_THROW(fs.remove_tree("assets/baked.dat"), Roo::IOException);
+  EXPECT_THROW(fs.absolute_path("assets/baked.dat"), Roo::IOException);
+  fs.copy_file("assets/baked.dat", "copy.dat");
+  EXPECT_EQ(fs.read("copy.dat"), std::string("\0\377x", 3));
+  EXPECT_EQ(fs.read("assets/baked.dat"), std::string("\0\377x", 3));
+  std::filesystem::remove_all(root);
+}
+
+TEST(PackagedFileSystem, exposes_virtual_embedded_directories)
+{
+  const auto root = std::filesystem::temp_directory_path() /
+                    ("roo-virtual-resources-" + std::to_string(std::random_device{}()));
+  const auto packaged = root / "distribution";
+  const auto ordinary = root / "working";
+  std::filesystem::create_directories(packaged);
+  std::filesystem::create_directories(ordinary);
+  const std::array<Roo::EmbeddedFile, 1> embedded{{{"assets/baked.txt", "baked"}}};
+  Roo::PackagedFileSystem fs(packaged,
+                             {},
+                             embedded,
+                             std::make_unique<Roo::DirRootFileSystem>(ordinary.string()));
+
+  EXPECT_TRUE(fs.is_directory("assets"));
+  EXPECT_TRUE(fs.is_file("assets/baked.txt"));
+  EXPECT_EQ(fs.read("assets/baked.txt"), "baked");
+  const auto root_entries = fs.list_directory(".");
+  ASSERT_EQ(root_entries.size(), 1u);
+  EXPECT_EQ(root_entries[0].name, "assets");
+  const auto entries = fs.list_directory("assets");
+  ASSERT_EQ(entries.size(), 1u);
+  EXPECT_EQ(entries[0].name, "baked.txt");
+  EXPECT_EQ(entries[0].type, Roo::FileSystemEntryType::FILE);
+  EXPECT_THROW(fs.remove_tree("assets"), Roo::IOException);
+  EXPECT_FALSE(std::filesystem::exists(ordinary / "assets"));
   std::filesystem::remove_all(root);
 }

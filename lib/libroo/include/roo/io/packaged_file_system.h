@@ -2,21 +2,26 @@
 #define ROO__IO__PACKAGED_FILE_SYSTEM_H
 
 #include <filesystem>
+#include <map>
 #include <memory>
-#include <set>
+#include <span>
 #include <string>
 #include <vector>
 
+#include <roo/io/embedded_file_system.h>
 #include <roo/io/file_system.h>
 
 namespace Roo
 {
   /**
-   * Resolve declared application files from an installed distribution.
+   * Resolve declared application files from an installed distribution or
+   * embedded binary data.
    *
    * Relative operations on declared files and their parent directories use the
-   * distribution. Missing declared paths never fall through to the ordinary
-   * filesystem. Undeclared relative paths and absolute paths use the ordinary
+   * distribution or embedded data. Missing declared disk paths never fall
+   * through to the ordinary filesystem. Embedded paths are read-only and have
+   * no physical absolute path. Undeclared relative paths and absolute paths
+   * use the ordinary filesystem. Embedded byte views must outlive this
    * filesystem.
    */
   class PackagedFileSystem : public FileSystem
@@ -24,6 +29,10 @@ namespace Roo
    public:
     PackagedFileSystem(std::filesystem::path root,
                        std::vector<std::string> files,
+                       std::unique_ptr<FileSystem> ordinary);
+    PackagedFileSystem(std::filesystem::path root,
+                       std::vector<std::string> disk_files,
+                       std::span<const EmbeddedFile> embedded_files,
                        std::unique_ptr<FileSystem> ordinary);
 
     const std::string read(const std::string& path) override;
@@ -48,11 +57,30 @@ namespace Roo
     std::string tmp_dir() override;
 
    private:
+    enum class Storage
+    {
+      DISK,
+      EMBEDDED
+    };
+
+    struct Resource
+    {
+      Storage storage;
+      std::uintmax_t size = 0;
+    };
+
+    struct Directory
+    {
+      bool embedded = false;
+    };
+
     std::string resolve(const std::string& path) const;
+    bool is_embedded_path(const std::string& path) const;
 
     std::filesystem::path root;
-    std::set<std::string> files;
-    std::set<std::string> directories;
+    std::map<std::string, Resource> files;
+    std::map<std::string, Directory> directories;
+    EmbeddedFileSystem embedded;
     std::unique_ptr<FileSystem> ordinary;
   };
 } // namespace Roo
