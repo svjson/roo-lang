@@ -27,6 +27,7 @@ namespace Roo
                        std::unique_ptr<FileSystem> ordinary);
 
     const std::string read(const std::string& path) override;
+    std::unique_ptr<ReadStream> open_read(const std::string& path) override;
     void write(const std::string& path, const std::string& contents) override;
     void write_atomically(const std::string& path, const std::string& contents) override;
     void copy_file(const std::string& source, const std::string& destination) override;

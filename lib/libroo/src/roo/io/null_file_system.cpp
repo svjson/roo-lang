@@ -1,6 +1,7 @@
 #include "roo/io/null_file_system.h"
 
 #include <roo/exception.h>
+#include <roo/io/read_stream.h>
 
 namespace Roo
 {
@@ -22,6 +23,11 @@ namespace Roo
   const std::string NullFileSystem::read(const std::string& file_name)
   {
     throw no_file_system_access("read", file_name);
+  }
+
+  std::unique_ptr<ReadStream> NullFileSystem::open_read(const std::string& file_name)
+  {
+    throw no_file_system_access("open-read", file_name);
   }
 
   void NullFileSystem::write(const std::string& file_name, const std::string&)

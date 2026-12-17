@@ -1,9 +1,15 @@
 #include "roo/io/file_system.h"
 
 #include <roo/exception.h>
+#include <roo/io/read_stream.h>
 
 namespace Roo
 {
+  std::unique_ptr<ReadStream> FileSystem::open_read(const std::string& file_name)
+  {
+    throw IOException("File system does not support streaming reads: '" + file_name + "'");
+  }
+
   void FileSystem::write(const std::string& file_name, const std::string&)
   {
     throw IOException("File system does not support writing: '" + file_name + "'");
@@ -17,7 +23,7 @@ namespace Roo
   void FileSystem::copy_file(const std::string& source, const std::string& destination)
   {
     throw IOException("File system does not support copying files: '" + source + "' -> '" +
-                       destination + "'");
+                      destination + "'");
   }
 
   std::string FileSystem::create_directory(const std::string& path)
@@ -38,7 +44,7 @@ namespace Roo
   void FileSystem::create_symlink(const std::string& source, const std::string& link)
   {
     throw IOException("File system does not support creating symlinks: '" + source +
-                       "' -> '" + link + "'");
+                      "' -> '" + link + "'");
   }
 
   bool FileSystem::is_symlink(const std::string& path)

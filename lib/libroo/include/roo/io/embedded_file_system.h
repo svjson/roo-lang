@@ -28,6 +28,7 @@ namespace Roo
     explicit EmbeddedFileSystem(std::span<const EmbeddedFile> files);
 
     const std::string read(const std::string& file_name) override;
+    std::unique_ptr<ReadStream> open_read(const std::string& file_name) override;
   };
 } // namespace Roo
 

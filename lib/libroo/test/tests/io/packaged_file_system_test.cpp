@@ -1,3 +1,5 @@
+#include <array>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -7,6 +9,7 @@
 #include <roo/exception.h>
 #include <roo/io/dir_root_file_system.h>
 #include <roo/io/packaged_file_system.h>
+#include <roo/io/read_stream.h>
 
 #include <gtest/gtest.h>
 
@@ -29,12 +32,22 @@ TEST(PackagedFileSystem, reads_declared_binary_file_and_never_uses_cwd_fallback)
                              std::make_unique<Roo::DirRootFileSystem>(ordinary.string()));
 
   EXPECT_EQ(fs.read("assets/image.dat"), std::string("\0\1\2", 3));
+  auto packaged_stream = fs.open_read("assets/image.dat");
+  std::array<std::byte, 3> bytes{};
+  EXPECT_EQ(packaged_stream->read(bytes), 3u);
+  EXPECT_EQ(bytes[0], std::byte{0});
+  EXPECT_EQ(bytes[1], std::byte{1});
+  EXPECT_EQ(bytes[2], std::byte{2});
+  auto ordinary_stream = fs.open_read("ordinary.txt");
+  EXPECT_EQ(ordinary_stream->read(bytes), 3u);
+  EXPECT_EQ(bytes[0], std::byte{'o'});
   EXPECT_EQ(fs.read("ordinary.txt"), "ordinary");
   EXPECT_TRUE(fs.is_file("assets/image.dat"));
   EXPECT_TRUE(fs.is_directory("assets"));
   ASSERT_EQ(fs.list_directory("assets").size(), 1u);
   std::filesystem::remove(packaged / "assets/image.dat");
   EXPECT_THROW(fs.read("assets/image.dat"), Roo::IOException);
+  EXPECT_THROW(fs.open_read("assets/image.dat"), Roo::IOException);
   EXPECT_FALSE(fs.exists("assets/image.dat"));
   EXPECT_TRUE(fs.list_directory("assets").empty());
   std::filesystem::remove_all(root);

@@ -19,6 +19,7 @@ namespace Roo
     DirRootFileSystem(const std::vector<std::string>& load_paths);
 
     const std::string read(const std::string& file_name) override;
+    std::unique_ptr<ReadStream> open_read(const std::string& file_name) override;
     void write(const std::string& file_name, const std::string& contents) override;
     void write_atomically(const std::string& file_name,
                           const std::string& contents) override;

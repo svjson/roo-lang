@@ -11,6 +11,7 @@
 
 #include <roo/exception.h>
 #include <roo/io/dir_root_file_system.h>
+#include <roo/io/read_stream.h>
 
 namespace Roo
 {
@@ -83,6 +84,24 @@ namespace Roo
                          std::istreambuf_iterator<char>());
     }
     return ordinary->read(path);
+  }
+
+  std::unique_ptr<ReadStream> PackagedFileSystem::open_read(const std::string& path)
+  {
+    const std::string name = relative_name(path);
+    if (!name.empty() && files.count(name))
+    {
+      DirRootFileSystem distribution(root.string());
+      try
+      {
+        return distribution.open_read(name);
+      }
+      catch (const IOException&)
+      {
+        throw IOException("Could not open packaged file: '" + path + "'");
+      }
+    }
+    return ordinary->open_read(path);
   }
 
   void PackagedFileSystem::write(const std::string& path, const std::string& contents)

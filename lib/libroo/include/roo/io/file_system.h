@@ -2,8 +2,11 @@
 #define ROO__IO__FILE_SYSTEM_H
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
+
+#include <roo/io/read_stream.h>
 
 namespace Roo
 {
@@ -37,9 +40,10 @@ namespace Roo
     virtual ~FileSystem() = default;
 
     virtual const std::string read(const std::string& file_name) = 0;
+    /** Open an owned binary stream, if this filesystem supports streaming. */
+    virtual std::unique_ptr<ReadStream> open_read(const std::string& file_name);
     virtual void write(const std::string& file_name, const std::string& contents);
-    virtual void write_atomically(const std::string& file_name,
-                                  const std::string& contents);
+    virtual void write_atomically(const std::string& file_name, const std::string& contents);
     virtual void copy_file(const std::string& source, const std::string& destination);
     std::string create_directory(const std::string& path);
     virtual std::string create_directory(const std::string& path, bool create_parents);

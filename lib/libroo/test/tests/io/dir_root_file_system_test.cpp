@@ -1,10 +1,15 @@
+#include <array>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <random>
 
-#include <gtest/gtest.h>
 #include <roo/exception.h>
 #include <roo/io/dir_root_file_system.h>
+#include <roo/io/read_stream.h>
+
+#include <gtest/gtest.h>
 
 namespace
 {
@@ -27,7 +32,7 @@ namespace
       if (created) std::filesystem::remove_all(root);
     }
   };
-}
+} // namespace
 
 TEST_F(DirRootFileSystemTest, creates_one_directory_and_returns_its_canonical_path)
 {
@@ -36,6 +41,34 @@ TEST_F(DirRootFileSystemTest, creates_one_directory_and_returns_its_canonical_pa
   EXPECT_EQ(path, (std::filesystem::canonical(root) / "new-directory").generic_string());
   EXPECT_TRUE(std::filesystem::is_directory(path));
   EXPECT_TRUE(std::filesystem::is_empty(path));
+}
+
+TEST_F(DirRootFileSystemTest, opens_binary_stream_on_load_path)
+{
+  {
+    std::ofstream output(root / "data.bin", std::ios::binary);
+    output.write("A\0B", 3);
+  }
+  std::unique_ptr<Roo::ReadStream> input;
+  {
+    Roo::DirRootFileSystem fs({(root / "missing").string(), root.string()});
+    input = fs.open_read("data.bin");
+  }
+
+  ASSERT_EQ(input->size(), 3u);
+  std::array<std::byte, 2> bytes{};
+  EXPECT_EQ(input->read(bytes), 2u);
+  EXPECT_EQ(bytes[0], std::byte{'A'});
+  EXPECT_EQ(bytes[1], std::byte{0});
+  EXPECT_EQ(input->read(bytes), 1u);
+  EXPECT_EQ(bytes[0], std::byte{'B'});
+  EXPECT_EQ(input->read(bytes), 0u);
+  EXPECT_EQ(input->seek(-1, Roo::SeekOrigin::END), 2u);
+  EXPECT_EQ(input->read(bytes), 1u);
+  EXPECT_EQ(bytes[0], std::byte{'B'});
+  EXPECT_THROW(input->seek(-1, Roo::SeekOrigin::START), Roo::IOException);
+  EXPECT_EQ(input->seek(0, Roo::SeekOrigin::START), 0u);
+  EXPECT_EQ(input->read(bytes), 2u);
 }
 
 TEST_F(DirRootFileSystemTest, refuses_existing_directories_without_changing_contents)
@@ -79,7 +112,8 @@ TEST_F(DirRootFileSystemTest, resolves_parent_links_before_creating_the_director
   const auto path = fs.create_directory("alias/child");
   EXPECT_EQ(path, (std::filesystem::canonical(root / "parent") / "child").generic_string());
   const auto nested = fs.create_directory("alias/nested/child", true);
-  EXPECT_EQ(nested, (std::filesystem::canonical(root / "parent") / "nested/child").generic_string());
+  EXPECT_EQ(nested,
+            (std::filesystem::canonical(root / "parent") / "nested/child").generic_string());
   std::filesystem::remove(root / "alias");
   EXPECT_TRUE(std::filesystem::is_directory(path));
   EXPECT_TRUE(std::filesystem::is_directory(nested));
@@ -90,7 +124,8 @@ TEST_F(DirRootFileSystemTest, creates_missing_parents_when_requested)
   Roo::DirRootFileSystem fs(root.string());
   Roo::FileSystem& filesystem = fs;
   const auto path = filesystem.create_directory("parent/nested/child", true);
-  EXPECT_EQ(path, (std::filesystem::canonical(root) / "parent/nested/child").generic_string());
+  EXPECT_EQ(path,
+            (std::filesystem::canonical(root) / "parent/nested/child").generic_string());
   EXPECT_TRUE(std::filesystem::is_directory(root / "parent"));
   EXPECT_TRUE(std::filesystem::is_directory(root / "parent/nested"));
   EXPECT_TRUE(std::filesystem::is_empty(path));

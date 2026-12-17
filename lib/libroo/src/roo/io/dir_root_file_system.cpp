@@ -6,16 +6,66 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <limits>
+#include <memory>
 #include <optional>
 #include <sstream>
 #include <string>
 
 #include <roo/exception.h>
+#include <roo/io/read_stream.h>
 
 namespace Roo
 {
   namespace
   {
+    class FileReadStream : public ReadStream
+    {
+      std::ifstream stream;
+      std::string path;
+      std::uint64_t length;
+
+     public:
+      explicit FileReadStream(const std::string& path)
+        : stream(path, std::ios::binary)
+        , path(path)
+      {
+        if (!stream) throw IOException("Could not open file for reading: '" + path + "'");
+        stream.seekg(0, std::ios::end);
+        const auto end = stream.tellg();
+        if (end < 0) throw IOException("Could not measure file: '" + path + "'");
+        length = static_cast<std::uint64_t>(end);
+        stream.seekg(0, std::ios::beg);
+        if (!stream) throw IOException("Could not seek file: '" + path + "'");
+      }
+
+      std::size_t read(std::span<std::byte> buffer) override
+      {
+        if (buffer.empty()) return 0;
+        const auto count = static_cast<std::streamsize>(
+          std::min(buffer.size(),
+                   static_cast<std::size_t>(std::numeric_limits<std::streamsize>::max())));
+        stream.read(reinterpret_cast<char*>(buffer.data()), count);
+        if (stream.bad()) throw IOException("Could not read file: '" + path + "'");
+        return static_cast<std::size_t>(stream.gcount());
+      }
+
+      std::optional<std::uint64_t> seek(std::int64_t offset, SeekOrigin origin) override
+      {
+        const auto direction = origin == SeekOrigin::START     ? std::ios::beg
+                               : origin == SeekOrigin::CURRENT ? std::ios::cur
+                                                               : std::ios::end;
+        stream.clear();
+        stream.seekg(offset, direction);
+        if (!stream) throw IOException("Could not seek file: '" + path + "'");
+        const auto position = stream.tellg();
+        if (position < 0) throw IOException("Could not seek file: '" + path + "'");
+        return static_cast<std::uint64_t>(position);
+      }
+
+      std::optional<std::uint64_t> size() const override { return length; }
+    };
+
     FileSystemEntryType entry_type(const std::filesystem::file_status& status)
     {
       if (std::filesystem::is_regular_file(status))
@@ -167,6 +217,22 @@ namespace Roo
     throw IOException("File not found on load path: '" + file_name + "'");
   }
 
+  std::unique_ptr<ReadStream> DirRootFileSystem::open_read(const std::string& file_name)
+  {
+    for (const auto& load_path : load_paths)
+    {
+      const std::string path = resolve_path(load_path, file_name);
+      try
+      {
+        return std::make_unique<FileReadStream>(path);
+      }
+      catch (const IOException&)
+      {
+      }
+    }
+    throw IOException("File not found on load path: '" + file_name + "'");
+  }
+
   void DirRootFileSystem::write(const std::string& file_name, const std::string& contents)
   {
     const std::filesystem::path path = writable_path(load_paths, file_name);
@@ -247,7 +313,8 @@ namespace Roo
     }
   }
 
-  std::string DirRootFileSystem::create_directory(const std::string& path, bool create_parents)
+  std::string DirRootFileSystem::create_directory(const std::string& path,
+                                                  bool create_parents)
   {
     if (path.empty())
     {

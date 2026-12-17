@@ -10,6 +10,7 @@ set(roo_SOURCES
   src/roo/io/file_system_namespace_source.cpp
   src/roo/io/null_file_system.cpp
   src/roo/io/packaged_file_system.cpp
+  src/roo/io/read_stream.cpp
   src/roo/namespace_loader.cpp
   src/roo/ordered_namespace_source.cpp
   src/roo/exec.cpp
@@ -48,6 +49,7 @@ set(roo_SOURCES
   src/roo/lang/io/fs.cpp
   src/roo/lang/io/io_namespace.cpp
   src/roo/lang/io/path.cpp
+  src/roo/lang/io/stream.cpp
   src/roo/lang/loop.cpp
   src/roo/lang/math.cpp
   src/roo/lang/math/angle.cpp
