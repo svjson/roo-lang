@@ -604,4 +604,56 @@ TEST(RoocGenerator, built_distribution_reads_relocated_resources_without_cwd_fal
   EXPECT_EQ(command_exit_code(command), 1);
   EXPECT_FALSE(std::filesystem::exists(run_dir / "result.txt"));
 }
+
+TEST(RoocGenerator, built_distribution_reads_embedded_and_disk_resources)
+{
+  const auto package_dir = build_root() / "rooc-gtest-mixed-distribution-package";
+  const auto build_dir = build_root() / "rooc-gtest-mixed-distribution-build";
+  const auto relocated = build_root() / "rooc-gtest-mixed-distribution-relocated";
+  const auto run_dir = build_root() / "rooc-gtest-mixed-distribution-run";
+  std::filesystem::remove_all(package_dir);
+  std::filesystem::remove_all(relocated);
+  std::filesystem::remove_all(run_dir);
+  write_file(package_dir / "package.edn",
+             R"({:name mixed-distribution-app
+ :version "0.1.0"
+ :load-roots ["src"]
+ :main main.app/main
+ :config {rooc {:profiles {:release {:output-dir "dist"
+                                    :resources [{:path "assets/baked.dat"
+                                                 :storage :native}
+                                                {:path "assets/disk.txt"
+                                                 :storage :disk}]}}}}})");
+  write_file(package_dir / "src/main/app.roo",
+             R"((ns main.app
+  (:require [roo.io :as io]))
+
+(defun main [args]
+  (io/spit! "embedded-copy.dat" (io/slurp! "assets/baked.dat"))
+  (io/spit! "disk-copy.txt" (io/slurp! "assets/disk.txt")))
+)");
+  const std::string baked("\0\377x", 3);
+  write_file(package_dir / "assets/baked.dat", baked);
+  write_file(package_dir / "assets/disk.txt", "from distribution");
+  write_file(run_dir / "assets/baked.dat", "from cwd");
+  write_file(run_dir / "assets/disk.txt", "from cwd");
+  auto options = main_app_options_for(build_dir, package_dir);
+  auto project = Rooc::prepare_project(options);
+
+  Rooc::generate_project(options, project);
+  Rooc::build_project(options, project);
+  const auto output = package_dir / "dist";
+  EXPECT_FALSE(std::filesystem::exists(output / "assets/baked.dat"));
+  ASSERT_TRUE(std::filesystem::is_regular_file(output / "assets/disk.txt"));
+  std::filesystem::rename(output, relocated);
+  std::filesystem::remove_all(package_dir);
+  const std::string command = shell_arg(std::string(ROOC_TEST_CMAKE_COMMAND)) +
+                              " -E chdir " + shell_arg(run_dir) + " " +
+                              shell_arg(relocated / "bin/mixed_distribution_app");
+  ASSERT_EQ(command_exit_code(command), 0);
+  EXPECT_EQ(read_file(run_dir / "embedded-copy.dat"), baked);
+  EXPECT_EQ(read_file(run_dir / "disk-copy.txt"), "from distribution");
+  EXPECT_EQ(read_file(run_dir / "assets/baked.dat"), "from cwd");
+  EXPECT_EQ(read_file(run_dir / "assets/disk.txt"), "from cwd");
+}
 #endif

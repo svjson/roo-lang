@@ -11,10 +11,17 @@
 
 namespace Rooc
 {
+  enum class ResourceStorage
+  {
+    DISK,
+    NATIVE
+  };
+
   struct DistributionResource
   {
     std::filesystem::path source;
     std::filesystem::path path;
+    ResourceStorage storage = ResourceStorage::DISK;
   };
 
   struct Distribution

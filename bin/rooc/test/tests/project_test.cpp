@@ -239,7 +239,7 @@ TEST(RoocProject, overlays_resources_in_order_with_exclusions_and_destinations)
                                                                     :storage :disk}
                                                                    {:path "assets/platform/win_credits.txt"
                                                                     :destination "assets/credits.txt"
-                                                                    :storage :disk}
+                                                                    :storage :native}
                                                                    {:path "assets/banner.txt"
                                                                     :destination "docs/banner.txt"
                                                                     :storage :disk}
@@ -260,7 +260,9 @@ TEST(RoocProject, overlays_resources_in_order_with_exclusions_and_destinations)
   EXPECT_EQ(project.distribution->resources[0].path, "assets/credits.txt");
   EXPECT_EQ(project.distribution->resources[0].source,
             root / "assets/platform/win_credits.txt");
+  EXPECT_EQ(project.distribution->resources[0].storage, Rooc::ResourceStorage::NATIVE);
   EXPECT_EQ(project.distribution->resources[1].path, "assets/message.txt");
+  EXPECT_EQ(project.distribution->resources[1].storage, Rooc::ResourceStorage::DISK);
   EXPECT_EQ(project.distribution->resources[2].path, "docs/banner.txt");
   EXPECT_EQ(project.distribution->resources[3].path, "docs/extra/note.txt");
 }

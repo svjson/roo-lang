@@ -171,7 +171,8 @@ namespace Rooc
 
     void select_resource(std::map<std::filesystem::path, DistributionResource>& selected,
                          const std::filesystem::path& source,
-                         const std::filesystem::path& destination)
+                         const std::filesystem::path& destination,
+                         ResourceStorage storage)
     {
       if (std::filesystem::is_symlink(std::filesystem::symlink_status(source)) ||
           !std::filesystem::is_regular_file(source))
@@ -197,7 +198,7 @@ namespace Rooc
           ++it;
         }
       }
-      selected[destination] = {source, destination};
+      selected[destination] = {source, destination, storage};
     }
 
     void apply_resources(std::map<std::filesystem::path, DistributionResource>& selected,
@@ -249,11 +250,15 @@ namespace Rooc
           }
           continue;
         }
-        if (keyword(required(rule, "storage", context + " resource"),
-                    context + " resource :storage") != "disk")
+        const auto storage_name = keyword(required(rule, "storage", context + " resource"),
+                                          context + " resource :storage");
+        if (storage_name != "disk" && storage_name != "native")
         {
-          throw Roo::RooException("Only :disk storage is supported in " + context + ".");
+          throw Roo::RooException("Unsupported resource storage in " + context + ": " +
+                                  storage_name);
         }
+        const auto storage =
+          storage_name == "disk" ? ResourceStorage::DISK : ResourceStorage::NATIVE;
         if (within(source, output) ||
             (std::filesystem::is_directory(source) && within(output, source)))
         {
@@ -267,7 +272,7 @@ namespace Rooc
                               : std::filesystem::relative(source, root);
         if (std::filesystem::is_regular_file(source))
         {
-          select_resource(selected, source, target);
+          select_resource(selected, source, target, storage);
         }
         else if (std::filesystem::is_directory(source))
         {
@@ -284,7 +289,8 @@ namespace Rooc
               found_file = true;
               select_resource(selected,
                               child.path(),
-                              target / std::filesystem::relative(child.path(), source));
+                              target / std::filesystem::relative(child.path(), source),
+                              storage);
             }
           }
           if (!found_file)

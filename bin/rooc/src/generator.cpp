@@ -308,6 +308,73 @@ namespace Rooc
       return out.str();
     }
 
+    std::string generated_embedded_resources_h()
+    {
+      return "#ifndef ROOC_GENERATED_EMBEDDED_RESOURCES_H\n"
+             "#define ROOC_GENERATED_EMBEDDED_RESOURCES_H\n\n"
+             "#include <span>\n\n"
+             "#include <roo/io/embedded_file_system.h>\n\n"
+             "namespace RoocGenerated\n"
+             "{\n"
+             "  std::span<const Roo::EmbeddedFile> embedded_resources();\n"
+             "} // namespace RoocGenerated\n\n"
+             "#endif\n";
+    }
+
+    std::string generated_embedded_resources_cpp(const GeneratedProject& project)
+    {
+      std::size_t count = 0;
+      if (project.distribution)
+      {
+        for (const auto& resource : project.distribution->resources)
+        {
+          if (resource.storage == ResourceStorage::NATIVE) ++count;
+        }
+      }
+      std::ostringstream out;
+      out << "#include \"embedded_resources.h\"\n\n"
+             "#include <array>\n"
+             "#include <string_view>\n\n"
+             "namespace\n"
+             "{\n"
+             "  constexpr std::array<Roo::EmbeddedFile, "
+          << count << "> EMBEDDED_RESOURCES = {{\n";
+      if (project.distribution)
+      {
+        for (const auto& resource : project.distribution->resources)
+        {
+          if (resource.storage != ResourceStorage::NATIVE) continue;
+          std::ifstream input(resource.source, std::ios::binary);
+          if (!input)
+          {
+            throw Roo::RooException("Could not read embedded resource: " +
+                                    resource.source.string());
+          }
+          std::ostringstream contents;
+          contents << input.rdbuf();
+          if (!input.eof() && input.fail())
+          {
+            throw Roo::RooException("Could not finish embedded resource: " +
+                                    resource.source.string());
+          }
+          const std::string bytes = contents.str();
+          out << "    {" << cpp_string_literal(resource.path.generic_string())
+              << ", std::string_view{" << cpp_string_literal(bytes) << ", " << bytes.size()
+              << "}},\n";
+        }
+      }
+      out << "  }};\n"
+             "} // namespace\n\n"
+             "namespace RoocGenerated\n"
+             "{\n"
+             "  std::span<const Roo::EmbeddedFile> embedded_resources()\n"
+             "  {\n"
+             "    return EMBEDDED_RESOURCES;\n"
+             "  }\n"
+             "} // namespace RoocGenerated\n";
+      return out.str();
+    }
+
     std::string generated_embedded_sources_cpp(const GeneratedProject& project)
     {
       std::ostringstream out;
@@ -340,8 +407,9 @@ namespace Rooc
       {
         for (size_t i = 0; i < project.distribution->resources.size(); ++i)
         {
-          if (i > 0) out << ", ";
-          out << cpp_string_literal(project.distribution->resources[i].path.generic_string());
+          const auto& resource = project.distribution->resources[i];
+          if (resource.storage != ResourceStorage::DISK) continue;
+          out << cpp_string_literal(resource.path.generic_string()) << ", ";
         }
       }
       out << "};\n"
@@ -558,6 +626,7 @@ namespace Rooc
            "#include <roo/runtime.h>\n"
            "#include <roo-package/application.h>\n"
            "#include <roo-package/runtime_environment.h>\n\n"
+           "#include \"embedded_resources.h\"\n"
            "#include \"embedded_sources.h\"\n\n"
            "namespace\n"
            "{\n"
@@ -678,23 +747,27 @@ namespace Rooc
            "    Roo::Package::ApplicationRuntimeSpec runtime_spec;\n"
            "    runtime_spec.load_plan = package_plan;\n"
            "    const std::filesystem::path distribution_root =\n"
-           "      executable_path(argc > 0 ? argv[0] : nullptr).parent_path().parent_path();\n"
+           "      executable_path(argc > 0 ? argv[0] : "
+           "nullptr).parent_path().parent_path();\n"
            "    runtime_spec.resource_root = distribution_root;\n"
            "    const auto resources = RoocGenerated::packaged_resources();\n"
-           "    runtime_spec.make_inputs = [distribution_root, resources]()\n"
+           "    const auto embedded_resources = RoocGenerated::embedded_resources();\n"
+           "    runtime_spec.make_inputs = [distribution_root, resources, "
+           "embedded_resources]()\n"
            "    {\n"
            "      Roo::Package::RuntimeEnvironmentInputs inputs;\n"
            "      auto ordinary = std::make_unique<Roo::DirRootFileSystem>(\n"
            "        std::vector<std::string>{std::filesystem::current_path().string(), "
            "\"/\"});\n"
-           "      if (resources.empty())\n"
+           "      if (resources.empty() && embedded_resources.empty())\n"
            "      {\n"
            "        inputs.file_system = std::move(ordinary);\n"
            "      }\n"
            "      else\n"
            "      {\n"
            "        inputs.file_system = std::make_unique<Roo::PackagedFileSystem>(\n"
-           "          distribution_root, resources, std::move(ordinary));\n"
+           "          distribution_root, resources, embedded_resources, "
+           "std::move(ordinary));\n"
            "      }\n"
            "      auto namespace_fs = std::make_unique<Roo::EmbeddedFileSystem>(\n"
            "        RoocGenerated::embedded_files());\n"
@@ -706,7 +779,9 @@ namespace Rooc
            "    };\n"
            "    runtime_spec.autoload_loader_namespace = \"roo.compiled.autoload\";\n"
            "    auto owned_spec =\n"
-           "      std::make_shared<Roo::Package::ApplicationRuntimeSpec>(std::move(runtime_spec));\n"
+           "      "
+           "std::make_shared<Roo::Package::ApplicationRuntimeSpec>(std::move(runtime_spec));"
+           "\n"
            "    Roo::Package::ApplicationRuntime application(*owned_spec);\n"
            "    Roo::WorkerEnvironmentFactory environment_factory =\n"
            "      Roo::Package::make_application_runtime_factory(*owned_spec);\n"
@@ -795,6 +870,7 @@ namespace Rooc
           << "\n"
              "  src/main.cpp\n"
              "  src/embedded_sources.cpp\n"
+             "  src/embedded_resources.cpp\n"
              ")\n\n"
              "add_library(roo_shared_imported SHARED IMPORTED)\n"
              "set_target_properties(roo_shared_imported PROPERTIES\n"
@@ -919,6 +995,7 @@ namespace Rooc
         }
         for (const auto& resource : project.distribution->resources)
         {
+          if (resource.storage != ResourceStorage::DISK) continue;
           const auto parent = resource.path.parent_path().generic_string();
           out << "install(FILES " << cpp_string_literal(cmake_path(resource.source))
               << " DESTINATION " << cpp_string_literal(parent.empty() ? "." : parent)
@@ -951,5 +1028,9 @@ namespace Rooc
     write_file(options.build_dir / "src/embedded_sources.h", generated_embedded_sources_h());
     write_file(options.build_dir / "src/embedded_sources.cpp",
                generated_embedded_sources_cpp(embedded_project));
+    write_file(options.build_dir / "src/embedded_resources.h",
+               generated_embedded_resources_h());
+    write_file(options.build_dir / "src/embedded_resources.cpp",
+               generated_embedded_resources_cpp(project));
   }
 } // namespace Rooc
