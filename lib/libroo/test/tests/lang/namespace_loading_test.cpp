@@ -872,6 +872,20 @@ TEST_F(NamespaceLoading, loads_namespaces_without_application_file_system_access
   EXPECT_EQ(result->to_string(), "42");
 }
 
+TEST_F(NamespaceLoading, owned_source_file_system_survives_runtime_construction)
+{
+  auto source_fs = std::make_unique<InMemoryFileSystem>();
+  source_fs->add("my/utils.roo", "(ns my.utils) (defun double [n] (+ n n))");
+  auto namespace_source = std::make_unique<Roo::FileSystemNamespaceSource>(
+    std::move(source_fs), std::vector<std::string>{".roo"},
+    std::vector<Roo::NamespaceRoot>{});
+  Roo::Runtime runtime(nullptr, std::move(namespace_source));
+
+  EXPECT_EQ(runtime.eval("(ns my.app (:require my.utils)) (my.utils/double 21)")
+              ->to_string(),
+            "42");
+}
+
 TEST_F(NamespaceLoading, application_file_io_remains_disabled_when_namespace_source_exists)
 {
   // Given

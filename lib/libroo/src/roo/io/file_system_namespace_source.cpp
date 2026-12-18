@@ -123,6 +123,17 @@ namespace Roo
     }
   } // namespace
 
+  FileSystemNamespaceSource::FileSystemNamespaceSource(
+    std::unique_ptr<FileSystem> fs,
+    std::vector<std::string> extensions,
+    std::vector<NamespaceRoot> namespace_roots)
+    : owned_file_system(std::move(fs))
+    , fs(owned_file_system.get())
+    , extensions(std::move(extensions))
+    , namespace_roots(std::move(namespace_roots))
+  {
+  }
+
   FileSystemNamespaceSource::FileSystemNamespaceSource(FileSystem* fs)
     : FileSystemNamespaceSource(fs, {".roo"})
   {
@@ -143,6 +154,8 @@ namespace Roo
     , namespace_roots(std::move(namespace_roots))
   {
   }
+
+  FileSystemNamespaceSource::~FileSystemNamespaceSource() = default;
 
   void FileSystemNamespaceSource::set_namespace_roots(
     std::vector<NamespaceRoot> namespace_roots)

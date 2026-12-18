@@ -2,6 +2,7 @@
 #ifndef ROO__IO__FILE_SYSTEM_NAMESPACE_SOURCE_H
 #define ROO__IO__FILE_SYSTEM_NAMESPACE_SOURCE_H
 
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -21,6 +22,7 @@ namespace Roo
    */
   class FileSystemNamespaceSource : public NamespaceSource, public NamespaceRootConfigurable
   {
+    std::unique_ptr<FileSystem> owned_file_system;
     FileSystem* fs;
     std::vector<std::string> extensions;
     std::vector<NamespaceRoot> namespace_roots;
@@ -48,11 +50,16 @@ namespace Roo
                            const std::string& current_source_path) const;
 
    public:
+    /** Retain the filesystem used to load namespace source files. */
+    FileSystemNamespaceSource(std::unique_ptr<FileSystem> fs,
+                              std::vector<std::string> extensions,
+                              std::vector<NamespaceRoot> namespace_roots);
     explicit FileSystemNamespaceSource(FileSystem* fs);
     FileSystemNamespaceSource(FileSystem* fs, std::vector<std::string> extensions);
     FileSystemNamespaceSource(FileSystem* fs,
                               std::vector<std::string> extensions,
                               std::vector<NamespaceRoot> namespace_roots);
+    ~FileSystemNamespaceSource() override;
 
     void set_namespace_roots(std::vector<NamespaceRoot> namespace_roots) override;
 
