@@ -88,6 +88,6 @@ EOF
 
 cmake -E rm -f "$archive"
 cmake -E chdir "$dist_dir" cmake -E tar czf "$archive_name" "roo-$version-$platform"
-cmake -E chdir "$dist_dir" sh -c 'sha256sum "$1" > SHA256SUMS' sh "$archive_name"
+(cd "$dist_dir" && sha256sum "$archive_name" > SHA256SUMS)
 
 printf 'Android SDK archive: %s\n' "$archive"
