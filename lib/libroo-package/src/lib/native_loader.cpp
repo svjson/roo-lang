@@ -2,6 +2,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -24,6 +25,31 @@ namespace Roo::Package
   using Roo::Namespace;
   using Roo::RooException;
   using Roo::Runtime;
+
+  void use_native_library_names(LoadPlan& plan)
+  {
+    std::set<std::string> names;
+    for (auto& library : plan.native_libraries)
+    {
+      const std::filesystem::path declared(library.path);
+      const std::string file_name = declared.has_extension()
+        ? declared.filename().string()
+        :
+#if defined(_WIN32)
+          library.name + ".dll";
+#elif defined(__APPLE__)
+          "lib" + library.name + ".dylib";
+#else
+          "lib" + library.name + ".so";
+#endif
+      if (!names.insert(file_name).second)
+      {
+        throw RooException("Duplicate native library name: " + file_name);
+      }
+      library.path = file_name;
+      library.package_root.clear();
+    }
+  }
 
   namespace
   {

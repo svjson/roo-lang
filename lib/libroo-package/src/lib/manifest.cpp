@@ -1147,6 +1147,86 @@ namespace Roo::Package
     return state.plan;
   }
 
+  std::vector<std::string> resolve_native_artifacts(
+    Roo::FileSystem& fs,
+    const LoadPlan& plan,
+    const std::vector<std::string>& repositories,
+    const std::string& target)
+  {
+    if (target != "android-arm64")
+    {
+      throw RooException("Unsupported native artifact target: " + target);
+    }
+
+    std::vector<std::string> artifacts;
+    artifacts.reserve(plan.native_libraries.size());
+    std::set<std::string> file_names;
+    for (const auto& library : plan.native_libraries)
+    {
+      const auto package = std::find_if(
+        plan.packages.begin(), plan.packages.end(),
+        [&library](const PackageInfo& candidate)
+        { return candidate.package_root == library.package_root; });
+      if (package == plan.packages.end())
+      {
+        throw RooException("Native library has no resolved package: " + library.name);
+      }
+
+      const std::string file_name = "lib" + library.name + ".so";
+      std::filesystem::path relative = file_name;
+      if (!library.path.empty())
+      {
+        relative = std::filesystem::path(library.path).lexically_relative(
+          std::filesystem::path(library.package_root));
+        if (relative.empty() || *relative.begin() == "..")
+        {
+          throw RooException("Native library path escapes its package: " + library.path);
+        }
+      }
+
+      std::string selected;
+      for (const auto& repository : repositories)
+      {
+        const std::filesystem::path root(repository);
+        const std::vector<std::filesystem::path> candidates{
+          root / package->name / package->version,
+          root / package->name,
+        };
+        for (const auto& candidate : candidates)
+        {
+          const auto manifest_file = candidate / "package.edn";
+          if (!fs.is_file(manifest_file.generic_string())) continue;
+          const Manifest manifest = read_manifest(fs, manifest_file.generic_string());
+          if (manifest.name != package->name || manifest.version != package->version)
+          {
+            throw RooException("Target native package identity mismatch: " +
+                               candidate.generic_string());
+          }
+          auto binary = candidate / relative;
+          if (fs.is_directory(binary.generic_string())) binary /= file_name;
+          if (fs.is_file(binary.generic_string()))
+          {
+            selected = binary.generic_string();
+            break;
+          }
+        }
+        if (!selected.empty()) break;
+      }
+      if (selected.empty())
+      {
+        throw RooException("Target native library was not found: " + package->name +
+                           "/" + library.name);
+      }
+      const auto artifact_name = std::filesystem::path(selected).filename().string();
+      if (!file_names.insert(artifact_name).second)
+      {
+        throw RooException("Duplicate target native library name: " + artifact_name);
+      }
+      artifacts.push_back(std::move(selected));
+    }
+    return artifacts;
+  }
+
   std::vector<std::string> merge_load_paths(const LoadPlan& plan,
                                             const std::vector<std::string>& extra_load_paths)
   {

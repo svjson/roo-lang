@@ -12,6 +12,17 @@ namespace Roo
 
 namespace Roo::Package
 {
+  /** Use native library names from the platform loader search path.
+   *
+   * This layout is used by application packages whose native binaries are
+   * installed together in one loader-visible directory, such as Android APKs.
+   * Duplicate library names are rejected.
+   *
+   * Args:
+   *   plan: Resolved package plan to update.
+   */
+  void use_native_library_names(LoadPlan& plan);
+
   /**
    * @brief Records native package generations activated for one Runtime.
    *

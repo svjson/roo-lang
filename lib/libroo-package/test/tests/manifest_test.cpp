@@ -83,6 +83,53 @@ TEST(PackageManifest, parses_current_package_metadata_shape)
   EXPECT_EQ(manifest.run, "proof");
 }
 
+TEST(PackageManifest, resolves_target_native_artifacts_without_using_source_binaries)
+{
+  const auto root = std::filesystem::temp_directory_path() / "roo-target-native-artifact-test";
+  std::filesystem::remove_all(root);
+  const std::string manifest = R"({:name game
+ :version "0.1.0"
+ :native-libraries [{:name "game-native"
+                     :path "native"
+                     :namespaces [game.native]}]})";
+  write_file(root / "source/package.edn", manifest);
+  write_file(root / "source/native/libgame-native.so", "host");
+  write_file(root / "target/game/package.edn", manifest);
+  write_file(root / "target/game/native/libgame-native.so", "android");
+
+  Roo::DirRootFileSystem fs("/");
+  const auto plan = Roo::Package::resolve_load_plan(fs, package_path(root / "source"));
+  const auto binaries = Roo::Package::resolve_native_artifacts(
+    fs, plan, {package_path(root / "target")}, "android-arm64");
+  ASSERT_EQ(binaries.size(), 1u);
+  EXPECT_EQ(binaries.front(), package_path(root / "target/game/native/libgame-native.so"));
+
+  std::filesystem::remove_all(root / "source/native");
+  EXPECT_EQ(Roo::Package::resolve_native_artifacts(
+              fs, plan, {package_path(root / "target")}, "android-arm64"), binaries);
+
+  std::filesystem::remove(root / "target/game/native/libgame-native.so");
+  EXPECT_THROW(Roo::Package::resolve_native_artifacts(
+                 fs, plan, {package_path(root / "target")}, "android-arm64"),
+               Roo::RooException);
+}
+
+TEST(PackageManifest, names_native_libraries_for_flat_package_layout)
+{
+  Roo::Package::LoadPlan plan;
+  plan.native_libraries.push_back(
+    Roo::Package::NativeLibrary{"input-native", "0.1.0", "native", "package", {}});
+  Roo::Package::use_native_library_names(plan);
+#if defined(_WIN32)
+  EXPECT_EQ(plan.native_libraries.front().path, "input-native.dll");
+#elif defined(__APPLE__)
+  EXPECT_EQ(plan.native_libraries.front().path, "libinput-native.dylib");
+#else
+  EXPECT_EQ(plan.native_libraries.front().path, "libinput-native.so");
+#endif
+  EXPECT_TRUE(plan.native_libraries.front().package_root.empty());
+}
+
 TEST(PackageManifest, finds_nearest_package_root_from_a_nested_path)
 {
   const auto root =

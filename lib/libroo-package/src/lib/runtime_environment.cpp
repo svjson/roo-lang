@@ -1,3 +1,4 @@
+#include <filesystem>
 #include <utility>
 
 #include <roo/exception.h>
@@ -116,13 +117,17 @@ namespace Roo::Package
     RuntimeOptions options)
   {
     std::vector<std::string> load_paths = merge_load_paths(plan, extra_load_paths);
+    const std::string working_directory = std::filesystem::current_path().string();
     RuntimeEnvironmentInputsFactory make_directory_inputs =
-      [load_paths = std::move(load_paths)]()
+      [load_paths = std::move(load_paths), working_directory]()
     {
       RuntimeEnvironmentInputs inputs;
-      inputs.file_system = std::make_unique<DirRootFileSystem>(load_paths);
+      inputs.file_system = std::make_unique<DirRootFileSystem>(working_directory);
+      inputs.supporting_file_systems.push_back(
+        std::make_unique<DirRootFileSystem>(load_paths));
       inputs.namespace_source =
-        std::make_unique<FileSystemNamespaceSource>(inputs.file_system.get());
+        std::make_unique<FileSystemNamespaceSource>(
+          inputs.supporting_file_systems.front().get());
       return inputs;
     };
 

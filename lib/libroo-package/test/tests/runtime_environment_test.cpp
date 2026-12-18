@@ -2,6 +2,7 @@
 #include <exception>
 #include <filesystem>
 #include <memory>
+#include <string>
 #include <thread>
 
 #include <roo/exception.h>
@@ -51,6 +52,8 @@ TEST(ApplicationRuntime, replays_package_autoloads_in_application_worker)
 
   Roo::Runtime& runtime = parent.runtime();
   runtime.worker_registry().register_environment("application", environment_factory);
+  const std::string bootstrap_path =
+    (package_root / "src/autoload/bootstrap.roo").generic_string();
 
   ASSERT_EQ(runtime.ns("autoload.worker-only"), nullptr);
   runtime.eval(R"(
@@ -59,11 +62,11 @@ TEST(ApplicationRuntime, replays_package_autoloads_in_application_worker)
        :autoloads ["autoload.worker-only"]})
   )");
   EXPECT_EQ(runtime.ns("autoload.worker-only"), nullptr);
-  Roo::sptr_val execution = runtime.eval(R"(
+  Roo::sptr_val execution = runtime.eval(std::string(R"(
     (roo.worker/execute-let! :test/worker []
       [autoload.bootstrap/value
        autoload.worker-only/value
-       (roo.io/slurp! "autoload/bootstrap.roo")
+       (roo.io/slurp! ")") + bootstrap_path + R"(")
        (package.test.native/answer nil)])
   )");
   wait_until_terminal(runtime.worker_registry(), execution);
@@ -75,6 +78,23 @@ TEST(ApplicationRuntime, replays_package_autoloads_in_application_worker)
   EXPECT_EQ(*result->elements()[1], *Roo::Value::number(84));
   EXPECT_NE(result->elements()[2]->str().find("(def value 42)"), std::string::npos);
   EXPECT_EQ(*result->elements()[3], *Roo::Value::number(42));
+}
+
+TEST(ApplicationRuntime, source_roots_do_not_change_application_file_lookup)
+{
+  const std::filesystem::path package_root =
+    std::filesystem::path(ROO_PACKAGE_TEST_DIR) / "tests/assets/packages/autoload-app";
+  Roo::DirRootFileSystem manifest_fs("/");
+  Roo::Package::LoadPlan plan =
+    Roo::Package::resolve_load_plan(manifest_fs, package_root.string());
+  Roo::Package::ApplicationRuntime application(
+    Roo::Package::make_directory_application_runtime_spec(plan));
+
+  EXPECT_EQ(application.runtime().eval("autoload.bootstrap/value")->to_string(), "42");
+  EXPECT_EQ(application.runtime().file_system().absolute_path("data.txt"),
+            (std::filesystem::current_path() / "data.txt").string());
+  EXPECT_THROW(application.runtime().eval(R"((roo.io/slurp! "autoload/bootstrap.roo"))"),
+               Roo::RooException);
 }
 
 TEST(ApplicationRuntime, serializes_native_activation_per_generation)

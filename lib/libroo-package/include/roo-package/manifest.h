@@ -124,6 +124,29 @@ namespace Roo::Package
                              const std::string& package_root,
                              const ResolveOptions& options = {});
 
+  /** Resolve target native binaries for a source package plan.
+   *
+   * Each result corresponds to the native library at the same index in the
+   * plan. Repositories contain packages by name, optionally under a version
+   * directory, with native binaries at their package-declared paths. Missing
+   * or mismatched target packages are errors; source binaries are never used
+   * as a fallback.
+   *
+   * Args:
+   *   fs: Filesystem containing the target repositories.
+   *   plan: Resolved source package plan.
+   *   repositories: Target package repository roots, in search order.
+   *   target: Target platform identifier.
+   *
+   * Returns:
+   *   Native binary paths in plan order.
+   */
+  std::vector<std::string> resolve_native_artifacts(
+    Roo::FileSystem& fs,
+    const LoadPlan& plan,
+    const std::vector<std::string>& repositories,
+    const std::string& target);
+
   /**
    * Return runtime load paths with host-provided paths first and
    * resolved package source roots appended in dependency-first order.
