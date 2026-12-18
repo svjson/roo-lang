@@ -20,19 +20,16 @@
   (let [metadata (context/metadata-map metadata rest)
         node {:key context-key
               :metadata metadata
-              :start-ms (epoch-ms)
+              :start-ms (monotonic-ms)
               :end-ms nil
               :elapsed-ms nil
               :children []}
-        parent-path (or (head (:stack context/state)) [])
-        node-path (append parent-path
-                          (context/child-count-at-path (:roots context/state)
-                                                       parent-path))]
-    (assoc! context/state
-            :roots
-            (context/add-child-at-path (:roots context/state) parent-path node)
-            :stack
-            (concat [node-path] (:stack context/state)))
+        parent (head (:stack context/state))
+        siblings (if parent (:children (:node parent)) (:roots context/state))
+        node-path (append (:path parent) (count siblings))]
+    (append! siblings node)
+    (assoc! context/state :stack
+            (concat [{:path node-path :node node}] (:stack context/state)))
     node-path))
 
 (defun leave!
@@ -47,24 +44,15 @@
    The closed context's path, or `nil` when no current context matches."
   [context-key & metadata &rest]
   (let [metadata (context/metadata-map metadata rest)
-        path (head (:stack context/state))
-        end-ms (epoch-ms)]
-    (when (and path
-               (= context-key
-                  (:key (context/node-at-path (:roots context/state) path))))
-      (assoc! context/state
-              :roots
-              (context/update-node-at-path
-               (:roots context/state)
-               path
-               (fn [node]
-                 (assoc node :metadata
-                             (merge (:metadata node) metadata)
-                             :end-ms end-ms
-                             :elapsed-ms (- end-ms (:start-ms node)))))
-              :stack
-              (tail (:stack context/state)))
-      path)))
+        current (head (:stack context/state))]
+    (when (and current (= context-key (get-in current [:node :key])))
+      (let [node (:node current)
+            end-ms (monotonic-ms)]
+        (assoc! node :metadata (merge (:metadata node) metadata)
+                     :end-ms end-ms
+                     :elapsed-ms (- end-ms (:start-ms node)))
+        (assoc! context/state :stack (tail (:stack context/state)))
+        (:path current)))))
 
 (defun reset!
   "Discard every recorded and open context.
@@ -125,6 +113,9 @@
 
 (defun report!
   "Return the collected context tree and optionally print it.
+
+   Printed durations round to whole milliseconds by default. An options map
+   may supply `:decimals` from zero through six for finer display.
 
    Args:
    - `report-arg`: Optional print predicate or report options map.

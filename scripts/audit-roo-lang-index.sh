@@ -21,5 +21,6 @@ index_path=$2
   --allow-zero-arity roo.tty/tty? \
   --allow-zero-arity roo.tty/dimensions! \
   --allow-zero-arity roo/epoch-ms \
+  --allow-zero-arity roo/monotonic-ms \
   --fail-on warning \
   "$index_path"

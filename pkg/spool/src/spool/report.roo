@@ -55,6 +55,36 @@
 
 ;; Output
 
+(defun format-duration
+  "Render elapsed milliseconds at the requested decimal precision.
+
+   An absent or invalid `:decimals` option uses integer milliseconds. The
+   supported range is zero through six decimal places.
+
+   Args:
+   - `elapsed-ms`: Non-negative duration in milliseconds, or nil while open.
+   - `options`: Report options with optional `:decimals`.
+
+   Returns:
+   Duration string ending in `ms`, or `open`."
+  [elapsed-ms options]
+  (if (nil? elapsed-ms)
+    "open"
+    (let [requested (:decimals options)
+          decimals (if (and (int? requested) (<= 0 requested) (<= requested 6))
+                     requested
+                     0)
+          scale (pow 10 decimals)
+          rounded (round (* elapsed-ms scale))
+          whole (floor (/ rounded scale))]
+      (case decimals
+        0
+        (str whole "ms")
+        :default (let [fraction (- rounded (* whole scale))
+                       zeroes (apply str (dotimes [index (- decimals (count (str fraction)))]
+                                            "0"))]
+                   (str whole "." zeroes fraction "ms"))))))
+
 (defun append-context-lines!
   "Append rendered context lines depth-first.
 
@@ -62,10 +92,11 @@
    - `lines`: Mutable output line vector.
    - `contexts`: Context nodes at the current tree level.
    - `prefix`: Tree indentation inherited from parent contexts.
+   - `options`: Report rendering options.
 
    Returns:
    `nil` after appending the context lines."
-  [lines contexts prefix]
+  [lines contexts prefix options]
   (let [index 0
         contexts (or contexts [])]
     (while (< index (count contexts))
@@ -76,15 +107,13 @@
                       (if last? "└── " "├── ")
                       (:key context)
                       " "
-                      (if (nil? (:elapsed-ms context))
-                        "open"
-                        (str (:elapsed-ms context) "ms"))
+                      (format-duration (:elapsed-ms context) options)
                       (if (empty? (:metadata context))
                         ""
                         (str " " (:metadata context)))))
         (append-context-lines! lines
                                (:children context)
-                               (str prefix (if last? "    " "│   ")))
+                               (str prefix (if last? "    " "│   ")) options)
         (set! [index] (+ index 1))))))
 
 (defun lines
@@ -92,7 +121,7 @@
 
    Args:
    - `tree`: Report tree containing `:contexts`.
-   - `options`: Optional selection and collapsing options.
+   - `options`: Optional selection, collapsing, and `:decimals` options.
 
    Returns:
    Rendered lines beginning with the `spool` heading."
@@ -101,5 +130,5 @@
                      :contexts
                      [project-contexts (or options {})])
         lines ["spool"]]
-    (append-context-lines! lines (:contexts tree) "")
+    (append-context-lines! lines (:contexts tree) "" (or options {}))
     lines))

@@ -116,7 +116,8 @@ Pass an options map to control which parts of the tree are rendered:
 ```roo
 (spool/report! {:only-keys [:visibility]
                 :collapse-keys [:visibility]
-                :collapse-below-ms 10})
+                :collapse-below-ms 10
+                :decimals 3})
 ```
 
 - `:only-keys` renders matching contexts and their ancestor paths, omitting
@@ -124,6 +125,9 @@ Pass an options map to control which parts of the tree are rendered:
 - `:collapse-keys` renders matching contexts without their children.
 - `:collapse-below-ms` renders closed contexts faster than the threshold as
   leaves.
+- `:decimals` prints elapsed milliseconds with zero to six decimal places.
+  The default rounds to whole milliseconds. The returned report tree retains
+  fractional milliseconds regardless of the display option.
 
 A predicate and rendering options can be supplied together:
 

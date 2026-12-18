@@ -13,46 +13,6 @@
 
 
 
-;; spool.context/add-child-at-path
-
-(deftest add-child-at-path/appends-child-below-selected-context
-  (p/given
-    [{:key :frame :children []}])
-
-  (p/when [contexts]
-    (context/add-child-at-path contexts [0] {:key :visibility :children []}))
-
-  (p/then [contexts]
-    (is (= [{:key :frame
-             :children [{:key :visibility :children []}]}]
-           contexts))))
-
-
-
-;; spool.context/update-node-at-path
-
-(deftest update-node-at-path/updates-selected-context
-  (p/given
-    [{:key :frame
-      :metadata {}
-      :children [{:key :visibility :metadata {} :children []}]}])
-
-  (p/when [contexts]
-    (context/update-node-at-path contexts
-                                 [0 0]
-                                 (fn [node]
-                                   (assoc node :metadata {:cells 3}))))
-
-  (p/then [contexts]
-    (is (= [{:key :frame
-             :metadata {}
-             :children [{:key :visibility
-                         :metadata {:cells 3}
-                         :children []}]}]
-           contexts))))
-
-
-
 ;; spool.context/snapshot
 
 (deftest snapshot/returns-collected-context-tree
@@ -64,4 +24,21 @@
 
   (p/then [tree]
     (is (= {:contexts [{:key :frame :children []}]}
+           tree))))
+
+(deftest snapshot/does-not-change-with-later-context-mutations
+  (p/when []
+    (let [node {:key :frame
+                :metadata {:phase :start}
+                :children []}]
+      (assoc! context/state :roots [node] :stack [])
+      (let [tree (context/snapshot)]
+        (assoc! node :metadata {:phase :end})
+        (append! (:children node) {:key :child})
+        tree)))
+
+  (p/then [tree]
+    (is (= {:contexts [{:key :frame
+                       :metadata {:phase :start}
+                       :children []}]}
            tree))))

@@ -30,6 +30,27 @@
             "    └── messages open {:message-count 2}"]
            lines))))
 
+(deftest lines/rounds-by-default-and-pads-requested-decimals
+  (let [tree {:contexts [{:key :frame
+                          :metadata {}
+                          :elapsed-ms 1.236
+                          :children [{:key :child
+                                      :metadata {}
+                                      :elapsed-ms 0.046
+                                      :children []}]}]}]
+    (is (= ["spool"
+            "└── :frame 1ms"
+            "    └── :child 0ms"]
+           (report/lines tree)))
+    (is (= ["spool"
+            "└── :frame 1.24ms"
+            "    └── :child 0.05ms"]
+           (report/lines tree {:decimals 2})))
+    (is (= ["spool"
+            "└── :frame 1.236ms"
+            "    └── :child 0.046ms"]
+           (report/lines tree {:decimals 3})))))
+
 (deftest lines/collapses-configured-context-children
   (p/given
     {:contexts [{:key :frame
