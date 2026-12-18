@@ -18,19 +18,6 @@ namespace Rooc
   {
     using Fields = std::map<std::string, Roo::sptr_ast_node>;
 
-    std::string platform()
-    {
-#if defined(_WIN32)
-      return "windows";
-#elif defined(__APPLE__)
-      return "macos";
-#elif defined(__linux__)
-      return "linux";
-#else
-      throw Roo::RooException("Unsupported distribution build platform.");
-#endif
-    }
-
     std::string keyword(const Roo::sptr_ast_node& form, const std::string& context)
     {
       if (form->get_type() != Roo::Form::KEYWORD)
@@ -309,10 +296,11 @@ namespace Rooc
 
     Distribution parse_profile(const std::string& name,
                                const Fields& values,
-                               const std::filesystem::path& root)
+                               const std::filesystem::path& root,
+                               const std::string& platform)
     {
       const std::string context = "rooc profile :" + name;
-      known_fields(values, {"build-type", "output-dir", "resources", "platforms"}, context);
+      known_fields(values, {"build-type", "artifact", "output-dir", "resources", "platforms"}, context);
       Fields overrides;
       if (const auto found = values.find("platforms"); found != values.end())
       {
@@ -321,9 +309,9 @@ namespace Rooc
         {
           const auto candidate = fields(form, context + " platform :" + target);
           known_fields(candidate,
-                       {"build-type", "output-dir", "resources"},
+                       {"build-type", "artifact", "output-dir", "resources"},
                        context + " platform :" + target);
-          if (target == platform()) overrides = candidate;
+          if (target == platform) overrides = candidate;
         }
       }
       const auto effective = [&](const std::string& field) -> const Roo::sptr_ast_node&
@@ -346,6 +334,18 @@ namespace Rooc
         throw Roo::RooException("Unsupported build type in " + context + ": " + build_type);
       }
       result.build_type = build_type == "release" ? "Release" : "Debug";
+      if (overrides.count("artifact") || values.count("artifact"))
+      {
+        const std::string artifact = keyword(effective("artifact"), context + " :artifact");
+        if (artifact == "shared-library")
+        {
+          result.artifact = Artifact::SHARED_LIBRARY;
+        }
+        else if (artifact != "executable")
+        {
+          throw Roo::RooException("Unsupported artifact in " + context + ": " + artifact);
+        }
+      }
       result.output_dir =
         package_path(root,
                      string(effective("output-dir"), context + " :output-dir"),
@@ -366,7 +366,7 @@ namespace Rooc
                         found->second,
                         root,
                         result.output_dir,
-                        context + " platform :" + platform());
+                        context + " platform :" + platform);
       }
       std::filesystem::path previous;
       for (const auto& [destination, resource] : selected)
@@ -431,7 +431,8 @@ namespace Rooc
       throw Roo::RooException("Unknown rooc profile :" + name + ".");
     }
     auto selected =
-      parse_profile(name, fields(found->second, "rooc profile :" + name), root);
+      parse_profile(name, fields(found->second, "rooc profile :" + name), root,
+                    target_platform(options));
     const auto build_dir = std::filesystem::weakly_canonical(options.build_dir);
     if (within(selected.output_dir, build_dir) || within(build_dir, selected.output_dir))
     {

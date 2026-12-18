@@ -27,13 +27,17 @@ namespace Rooc
   void generate_linux_distribution_script(
     const std::filesystem::path& build_dir,
     const std::string& executable,
+    bool shared_library,
     const std::vector<std::filesystem::path>& native_modules)
   {
     std::ostringstream script;
-    script << "set(rooc_root \"$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}\")\n"
-              "set(rooc_executable \"${rooc_root}/bin/"
-           << cmake_escaped(executable) << "\")\n"
-           << "set(rooc_modules)\n";
+    script << "set(rooc_root \"$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}\")\n";
+    if (!shared_library)
+    {
+      script << "set(rooc_executable \"${rooc_root}/bin/"
+             << cmake_escaped(executable) << "\")\n";
+    }
+    script << "set(rooc_modules)\n";
     for (const auto& module : native_modules)
     {
       script << "list(APPEND rooc_modules \"${rooc_root}/"
@@ -50,8 +54,12 @@ foreach(rooc_library IN LISTS rooc_staged_libraries)
 endforeach()
 
 file(GET_RUNTIME_DEPENDENCIES
-  EXECUTABLES "${rooc_executable}"
-  LIBRARIES ${rooc_libraries}
+)cmake";
+    if (!shared_library)
+    {
+      script << "  EXECUTABLES \"${rooc_executable}\"\n";
+    }
+    script << R"cmake(  LIBRARIES ${rooc_libraries}
   MODULES ${rooc_modules}
   RESOLVED_DEPENDENCIES_VAR rooc_dependencies
   UNRESOLVED_DEPENDENCIES_VAR rooc_unresolved

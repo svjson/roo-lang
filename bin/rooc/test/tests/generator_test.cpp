@@ -60,7 +60,7 @@ namespace
     options.command = "generate";
     options.package_dir = test_root() / "assets/packages/cafe-register";
     options.build_dir = build_dir;
-    options.executable_name = "test_generated_cafe";
+    options.target_name = "test_generated_cafe";
     return options;
   }
 
@@ -90,7 +90,7 @@ namespace
     options.package_dir =
       staged_package_repository_root() / "proof/test/assets/dynamic-smoke";
     options.build_dir = build_dir;
-    options.executable_name = "dynamic_smoke_compiled";
+    options.target_name = "dynamic_smoke_compiled";
     options.package_repository_roots.push_back(staged_package_repository_root().string());
     return options;
   }
@@ -207,7 +207,7 @@ namespace
   {
     const auto executable =
       build_dir / "build" /
-      (project.executable_name + std::string(ROOC_TEST_EXECUTABLE_SUFFIX));
+      (project.target_name + std::string(ROOC_TEST_EXECUTABLE_SUFFIX));
     std::string command = shell_arg(std::string(ROOC_TEST_CMAKE_COMMAND)) + " -E chdir " +
                           shell_arg(run_dir) + " " + shell_arg(executable);
     for (const auto& arg : args)
@@ -491,6 +491,118 @@ TEST(RoocGenerator, generated_executable_reports_native_failure_without_teardown
 }
 
 #if defined(__linux__)
+TEST(RoocGenerator, generates_android_shared_library_with_target_native_artifacts)
+{
+  const auto root = build_root() / "rooc-gtest-android-generation";
+  const auto package_dir = root / "source";
+  const auto repository = root / "target";
+  const auto build_dir = root / "generated";
+  std::filesystem::remove_all(root);
+  const std::string manifest = R"({:name android-app
+ :version "0.1.0"
+ :load-roots ["src"]
+ :native-libraries [{:name "android-native"
+                     :path "native"
+                     :namespaces [android.native]}]
+ :main android.app/main
+ :config {rooc {:profiles {:release {:output-dir "dist"
+                                    :resources []
+                                    :platforms {:android {:artifact :shared-library
+                                                          :output-dir "dist/android"}}}}}}})";
+  write_file(package_dir / "package.edn", manifest);
+  write_file(package_dir / "src/android/app.roo", "(ns android.app)\n(defun main [] 0)\n");
+  write_file(package_dir / "native/libandroid-native.so", "host");
+  write_file(repository / "android-app/package.edn", manifest);
+  write_file(repository / "android-app/native/libandroid-native.so", "target");
+  auto options = main_app_options_for(build_dir, package_dir);
+  options.profile = "release";
+  options.target = "android-arm64";
+  options.roo_sdk = root / "roo-sdk";
+  options.toolchain = root / "toolchain.cmake";
+  options.android_api = 24;
+  options.native_repository_roots.push_back(repository.string());
+
+  const auto project = Rooc::prepare_project(options);
+  Rooc::generate_project(options, project);
+
+  const std::string cmake = read_file(build_dir / "CMakeLists.txt");
+  EXPECT_THAT(cmake, HasSubstr("add_library(android_app SHARED"));
+  EXPECT_THAT(cmake, HasSubstr((root / "roo-sdk/lib/libroo.so").string()));
+  EXPECT_THAT(cmake, HasSubstr(
+    (repository / "android-app/native/libandroid-native.so").string()));
+  EXPECT_THAT(cmake, HasSubstr("DESTINATION \"lib\""));
+  EXPECT_THAT(read_file(build_dir / "src/main.cpp"),
+              HasSubstr("Roo::Package::use_native_library_names(package_plan)"));
+}
+
+TEST(RoocGenerator, loads_relocated_shared_library_distribution)
+{
+  const auto package_dir = build_root() / "rooc-gtest-shared-package";
+  const auto build_dir = build_root() / "rooc-gtest-shared-build";
+  const auto relocated = build_root() / "rooc-gtest-shared-relocated";
+  std::filesystem::remove_all(package_dir);
+  std::filesystem::remove_all(relocated);
+  const std::filesystem::path native_library = ROOC_TEST_NATIVE_LIBRARY;
+  std::filesystem::create_directories(package_dir / "native");
+  std::filesystem::copy_file(native_library,
+                             package_dir / "native" / native_library.filename());
+  write_file(package_dir / "package.edn",
+             R"({:name shared-app
+ :version "0.1.0"
+ :load-roots ["src"]
+ :native-libraries [{:name "rooc-test-native"
+                     :version "0.1.0"
+                     :path "native"
+                     :namespaces [rooc.test.native]}]
+ :main shared.app/main
+ :config {rooc {:profiles {:release {:artifact :shared-library
+                                    :output-dir "dist"
+                                    :resources [{:path "assets/message.txt"
+                                                 :storage :disk}]}}}}})");
+  write_file(package_dir / "src/shared/app.roo",
+             R"((ns shared.app
+  (:require [roo.io :as io]
+            rooc.test.native))
+
+(defun main [args]
+  (if (= (count args) 1)
+    (rooc.test.native/fail nil)
+    (if (= (io/slurp! "assets/message.txt") "from shared") 7 9)))
+)");
+  write_file(package_dir / "assets/message.txt", "from shared");
+  auto options = main_app_options_for(build_dir, package_dir);
+  auto project = Rooc::prepare_project(options);
+
+  Rooc::generate_project(options, project);
+  const std::string cmake = read_file(build_dir / "CMakeLists.txt");
+  EXPECT_THAT(cmake, HasSubstr("add_library(shared_app SHARED"));
+  EXPECT_THAT(cmake, HasSubstr("LIBRARY DESTINATION lib"));
+  EXPECT_THAT(read_file(build_dir / "src/main.cpp"),
+              HasSubstr("int roo_application_run(int argc, char** argv)"));
+  Rooc::build_project(options, project);
+
+  const auto output = package_dir / "dist";
+  ASSERT_TRUE(std::filesystem::is_regular_file(output / "lib/libshared_app.so"));
+  ASSERT_TRUE(std::filesystem::is_regular_file(output / "assets/message.txt"));
+  ASSERT_TRUE(std::filesystem::is_regular_file(
+    output / "share/roo/pkg/shared-app/0.1.0/native/librooc-test-native.so"));
+  ASSERT_TRUE(std::filesystem::is_regular_file(
+    output / "lib/librooc-test-native-dependency.so.1.0.0"));
+  std::filesystem::rename(output, relocated);
+  std::filesystem::remove_all(package_dir);
+
+  const auto run_dir = build_root() / "rooc-gtest-shared-run";
+  std::filesystem::create_directories(run_dir);
+  const auto log = run_dir / "shared-host.log";
+  const std::string command =
+    shell_arg(std::string(ROOC_TEST_CMAKE_COMMAND)) + " -E chdir " + shell_arg(run_dir) +
+    " " + shell_arg(std::string(ROOC_TEST_APPLICATION_HOST)) + " " +
+    shell_arg(relocated / "lib/libshared_app.so");
+  EXPECT_EQ(command_exit_code(command + " > " + shell_arg(log) + " 2>&1"), 7);
+  EXPECT_EQ(command_exit_code(command + " fail > " + shell_arg(log) + " 2>&1"), 1);
+  EXPECT_THAT(read_file(log), HasSubstr("native test failure"));
+}
+
 TEST(RoocGenerator, built_distribution_relocates_native_package_libraries)
 {
   const auto package_dir = build_root() / "rooc-gtest-native-distribution-package";

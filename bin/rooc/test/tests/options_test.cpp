@@ -28,7 +28,7 @@ TEST(RoocOptions, parses_generate_command_with_defaults)
   EXPECT_EQ(options.command, "generate");
   EXPECT_EQ(options.package_dir.generic_string(), "pkg/app");
   EXPECT_EQ(options.build_dir.generic_string(), ".rooc");
-  EXPECT_TRUE(options.executable_name.empty());
+  EXPECT_TRUE(options.target_name.empty());
 }
 
 TEST(RoocOptions, parses_build_dir_and_name)
@@ -41,7 +41,7 @@ TEST(RoocOptions, parses_build_dir_and_name)
   EXPECT_EQ(options.command, "build");
   EXPECT_EQ(options.package_dir.generic_string(), "pkg/app");
   EXPECT_EQ(options.build_dir.generic_string(), "out/rooc");
-  EXPECT_EQ(options.executable_name, "app");
+  EXPECT_EQ(options.target_name, "app");
 }
 
 TEST(RoocOptions, parses_equals_form_options)
@@ -51,7 +51,7 @@ TEST(RoocOptions, parses_equals_form_options)
 
   // Then
   EXPECT_EQ(options.build_dir.generic_string(), "out/rooc");
-  EXPECT_EQ(options.executable_name, "app");
+  EXPECT_EQ(options.target_name, "app");
 }
 
 TEST(RoocOptions, parses_package_repository_roots)
@@ -78,6 +78,34 @@ TEST(RoocOptions, parses_profile_short_and_long_forms)
   EXPECT_THROW(parse({"rooc", "build", "pkg/app", "--profile"}),
                Roo::RooException);
   EXPECT_THROW(parse({"rooc", "build", "pkg/app", "--profile="}),
+               Roo::RooException);
+}
+
+TEST(RoocOptions, parses_android_target_inputs)
+{
+  auto options = parse({"rooc", "build", "pkg/app", "--target=android-arm64",
+                        "--roo-sdk", "out/roo-android", "--toolchain=ndk/toolchain.cmake",
+                        "--android-api", "24", "--native-repository", "out/pixils",
+                        "--native-repository=out/stagecraft"});
+
+  EXPECT_EQ(options.target, "android-arm64");
+  EXPECT_EQ(Rooc::target_platform(options), "android");
+  EXPECT_EQ(options.roo_sdk, "out/roo-android");
+  EXPECT_EQ(options.toolchain, "ndk/toolchain.cmake");
+  EXPECT_EQ(options.android_api, 24);
+  EXPECT_EQ(options.native_repository_roots,
+            (std::vector<std::string>{"out/pixils", "out/stagecraft"}));
+}
+
+TEST(RoocOptions, requires_android_target_inputs)
+{
+  EXPECT_THROW(parse({"rooc", "build", "pkg/app", "--target", "android-arm64"}),
+               Roo::RooException);
+  EXPECT_THROW(parse({"rooc", "build", "pkg/app", "--target", "android-arm64",
+                      "--roo-sdk", "sdk", "--toolchain", "toolchain",
+                      "--android-api", "not-a-number"}),
+               Roo::RooException);
+  EXPECT_THROW(parse({"rooc", "build", "pkg/app", "--target", "unknown"}),
                Roo::RooException);
 }
 

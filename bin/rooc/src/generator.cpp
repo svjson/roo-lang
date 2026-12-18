@@ -1,3 +1,6 @@
+#include <algorithm>
+#include <array>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -15,12 +18,45 @@ namespace Rooc
     void write_file(const std::filesystem::path& path, const std::string& contents)
     {
       std::filesystem::create_directories(path.parent_path());
+      if (std::filesystem::is_regular_file(path) &&
+          std::filesystem::file_size(path) == contents.size())
+      {
+        std::ifstream existing(path, std::ios::binary);
+        if (!existing)
+        {
+          throw Roo::RooException("Could not read generated file: " + path.string());
+        }
+        std::array<char, 64 * 1024> buffer;
+        size_t offset = 0;
+        bool unchanged = true;
+        while (offset < contents.size())
+        {
+          const auto count = std::min(buffer.size(), contents.size() - offset);
+          existing.read(buffer.data(), static_cast<std::streamsize>(count));
+          if (existing.bad())
+          {
+            throw Roo::RooException("Could not read generated file: " + path.string());
+          }
+          if (existing.gcount() != static_cast<std::streamsize>(count) ||
+              std::memcmp(buffer.data(), contents.data() + offset, count) != 0)
+          {
+            unchanged = false;
+            break;
+          }
+          offset += count;
+        }
+        if (unchanged) return;
+      }
       std::ofstream file(path, std::ios::binary);
       if (!file)
       {
         throw Roo::RooException("Could not write file: " + path.string());
       }
       file << contents;
+      if (!file)
+      {
+        throw Roo::RooException("Could not write generated file: " + path.string());
+      }
     }
 
     std::string cpp_string_literal(const std::string& value)
@@ -161,6 +197,15 @@ namespace Rooc
       return std::filesystem::path(library.package_root) / file_name;
     }
 
+    std::filesystem::path native_artifact_path(const GeneratedProject& project, size_t index)
+    {
+      if (index < project.native_artifacts.size())
+      {
+        return project.native_artifacts[index];
+      }
+      return native_library_path(project.plan.native_libraries[index]);
+    }
+
     std::string sanitize_target_name(std::string value)
     {
       if (value.empty())
@@ -225,8 +270,11 @@ namespace Rooc
 
     std::filesystem::path staged_native_library_path(
       const Roo::Package::LoadPlan& plan,
-      const Roo::Package::NativeLibrary& library)
+      const Roo::Package::NativeLibrary& library,
+      const std::filesystem::path& artifact,
+      bool android)
     {
+      if (android) return std::filesystem::path("lib") / artifact.filename();
       const auto source = native_library_path(library);
       const auto logical = logical_plan_path(plan, source.string());
       return std::filesystem::path("share/roo/pkg") /
@@ -605,7 +653,7 @@ namespace Rooc
       return out.str();
     }
 
-    std::string generated_main_cpp()
+    std::string generated_application_cpp(bool shared_library, bool android)
     {
       std::ostringstream out;
       out
@@ -618,6 +666,11 @@ namespace Rooc
            "#include <string>\n"
            "#include <utility>\n"
            "#include <vector>\n\n"
+           "#if defined(_WIN32)\n"
+           "#include <windows.h>\n"
+           "#else\n"
+           "#include <dlfcn.h>\n"
+           "#endif\n\n"
            "#include <roo/exception.h>\n"
            "#include <roo/io/dir_root_file_system.h>\n"
            "#include <roo/io/embedded_file_system.h>\n"
@@ -625,6 +678,7 @@ namespace Rooc
            "#include <roo/io/packaged_file_system.h>\n"
            "#include <roo/runtime.h>\n"
            "#include <roo-package/application.h>\n"
+           "#include <roo-package/native_loader.h>\n"
            "#include <roo-package/runtime_environment.h>\n\n"
            "#include \"embedded_resources.h\"\n"
            "#include \"embedded_sources.h\"\n\n"
@@ -672,15 +726,14 @@ namespace Rooc
            "    return std::filesystem::absolute(requested);\n"
            "  }\n\n"
            "  void relocate_native_libraries(Roo::Package::LoadPlan& plan,\n"
-           "                                 const char* argv0)\n"
+           "                                 const std::filesystem::path& artifact)\n"
            "  {\n"
-           "    const std::filesystem::path executable = executable_path(argv0);\n"
-           "    if (executable.empty())\n"
+           "    if (artifact.empty())\n"
            "    {\n"
            "      return;\n"
            "    }\n"
            "    const std::filesystem::path repository =\n"
-           "      executable.parent_path().parent_path() / \"share/roo/pkg\";\n"
+           "      artifact.parent_path().parent_path() / \"share/roo/pkg\";\n"
            "    for (auto& library : plan.native_libraries)\n"
            "    {\n"
            "      const auto package = std::find_if(\n"
@@ -721,7 +774,7 @@ namespace Rooc
            "        repository / package->name / package->version;\n"
            "      if (!relocate_to(installed_root))\n"
            "      {\n"
-           "        relocate_to(executable.parent_path() / package->package_root);\n"
+           "        relocate_to(artifact.parent_path() / package->package_root);\n"
            "      }\n"
            "    }\n"
            "  }\n\n"
@@ -737,18 +790,21 @@ namespace Rooc
            "    }\n"
            "  }\n\n"
            "} // namespace\n\n"
-           "int main(int argc, char** argv)\n"
+           "static int run_application(int argc, char** argv,\n"
+           "                    const std::filesystem::path& artifact)\n"
            "{\n"
            "  try\n"
            "  {\n"
            "    Roo::Package::LoadPlan package_plan =\n"
            "      RoocGenerated::embedded_load_plan();\n"
-           "    relocate_native_libraries(package_plan, argc > 0 ? argv[0] : nullptr);\n"
+        << (android
+              ? "    Roo::Package::use_native_library_names(package_plan);\n"
+              : "    relocate_native_libraries(package_plan, artifact);\n")
+        <<
            "    Roo::Package::ApplicationRuntimeSpec runtime_spec;\n"
            "    runtime_spec.load_plan = package_plan;\n"
            "    const std::filesystem::path distribution_root =\n"
-           "      executable_path(argc > 0 ? argv[0] : "
-           "nullptr).parent_path().parent_path();\n"
+           "      artifact.parent_path().parent_path();\n"
            "    runtime_spec.resource_root = distribution_root;\n"
            "    const auto resources = RoocGenerated::packaged_resources();\n"
            "    const auto embedded_resources = RoocGenerated::embedded_resources();\n"
@@ -828,13 +884,95 @@ namespace Rooc
            "  return 0;\n"
            "}\n";
 
+      if (shared_library)
+      {
+        out << R"cpp(
+namespace
+{
+  std::filesystem::path module_path(const void* address)
+  {
+#if defined(_WIN32)
+    HMODULE module = nullptr;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                             GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<LPCWSTR>(address), &module))
+    {
+      throw Roo::RooException("Could not locate application library.");
+    }
+    std::vector<wchar_t> buffer(256);
+    for (;;)
+    {
+      const DWORD length = GetModuleFileNameW(module, buffer.data(),
+                                              static_cast<DWORD>(buffer.size()));
+      if (length == 0)
+      {
+        throw Roo::RooException("Could not locate application library.");
+      }
+      if (length < buffer.size())
+      {
+        return std::filesystem::weakly_canonical(
+          std::filesystem::path(std::wstring(buffer.data(), length)));
+      }
+      buffer.resize(buffer.size() * 2);
+    }
+#else
+    Dl_info module{};
+    if (dladdr(address, &module) == 0 || !module.dli_fname)
+    {
+      throw Roo::RooException("Could not locate application library.");
+    }
+    return std::filesystem::weakly_canonical(module.dli_fname);
+#endif
+  }
+} // namespace
+
+extern "C"
+#if defined(_WIN32)
+__declspec(dllexport)
+#endif
+int roo_application_run(int argc, char** argv)
+{
+  try
+  {
+    return run_application(
+      argc, argv, module_path(reinterpret_cast<const void*>(&roo_application_run)));
+  }
+  catch (const std::exception& e)
+  {
+    std::cerr << e.what() << std::endl;
+    return 1;
+  }
+}
+)cpp";
+      }
+      else
+      {
+        out << "\nint main(int argc, char** argv)\n"
+               "{\n"
+               "  try\n"
+               "  {\n"
+               "    return run_application(argc, argv,\n"
+               "                           executable_path(argc > 0 ? argv[0] : nullptr));\n"
+               "  }\n"
+               "  catch (const std::exception& e)\n"
+               "  {\n"
+               "    std::cerr << e.what() << std::endl;\n"
+               "    return 1;\n"
+               "  }\n"
+               "}\n";
+      }
+
       return out.str();
     }
 
     std::string generated_cmake(const Options& options, const GeneratedProject& project)
     {
-      const auto prefix = rooc_prefix(options);
-      const bool installed = is_installed_rooc(options);
+      const bool android = options.target == "android-arm64";
+      const bool shared_library = project.distribution &&
+        project.distribution->artifact == Artifact::SHARED_LIBRARY;
+      const auto prefix = android ? std::filesystem::absolute(options.roo_sdk).lexically_normal()
+                                  : rooc_prefix(options);
+      const bool installed = android || is_installed_rooc(options);
       const auto roo_lib = installed ? installed_shared_library_path(prefix, "roo")
                                      : build_shared_library_path("lib/libroo", "roo");
       [[maybe_unused]] const auto roo_import_lib =
@@ -853,22 +991,28 @@ namespace Rooc
       std::ostringstream out;
       out << "cmake_minimum_required(VERSION 3.20)\n\n"
              "project("
-          << project.executable_name
+          << project.target_name
           << " VERSION 0.1 LANGUAGES CXX)\n\n"
              "set(CMAKE_CXX_STANDARD 20)\n"
              "set(CMAKE_CXX_STANDARD_REQUIRED ON)\n"
              "set(CMAKE_CXX_EXTENSIONS OFF)\n\n"
-             "if(APPLE)\n"
-             "  set(ROOC_INSTALL_RPATH \"@loader_path/../lib\")\n"
+             "if(ANDROID)\n"
+             "  set(ROOC_INSTALL_RPATH \"\")\n"
+             "elseif(APPLE)\n"
+             "  set(ROOC_INSTALL_RPATH \"@loader_path"
+          << (shared_library ? "" : "/../lib")
+          << "\")\n"
              "elseif(UNIX)\n"
-             "  set(ROOC_INSTALL_RPATH \"$ORIGIN/../lib\")\n"
+             "  set(ROOC_INSTALL_RPATH \"$ORIGIN"
+          << (shared_library ? "" : "/../lib")
+          << "\")\n"
              "else()\n"
              "  set(ROOC_INSTALL_RPATH \"\")\n"
              "endif()\n\n"
-             "add_executable("
-          << project.executable_name
-          << "\n"
-             "  src/main.cpp\n"
+          << (shared_library ? "add_library(" : "add_executable(")
+          << project.target_name
+          << (shared_library ? " SHARED\n" : "\n")
+          << "  src/main.cpp\n"
              "  src/embedded_sources.cpp\n"
              "  src/embedded_resources.cpp\n"
              ")\n\n"
@@ -906,7 +1050,7 @@ namespace Rooc
         const auto& library = project.plan.native_libraries[i];
         const auto target_name =
           "native_library_" + std::to_string(i) + "_" + sanitize_target_name(library.name);
-        const auto path = native_library_path(library);
+        const auto path = native_artifact_path(project, i);
         out << "add_library(" << target_name
             << " SHARED IMPORTED)\n"
                "set_target_properties("
@@ -916,51 +1060,57 @@ namespace Rooc
             << cpp_string_literal(cmake_path(path))
             << "\n"
                "  )\n\n";
-        const auto build_local_path = logical_plan_path(project.plan, path.string());
-        out << "add_custom_command(TARGET " << project.executable_name
-            << " POST_BUILD\n"
-               "  COMMAND ${CMAKE_COMMAND} -E make_directory\n"
-               "          \"$<TARGET_FILE_DIR:"
-            << project.executable_name << ">/" << cmake_path(build_local_path.parent_path())
-            << "\"\n"
-               "  COMMAND ${CMAKE_COMMAND} -E copy_if_different\n"
-               "          "
-            << cpp_string_literal(cmake_path(path))
-            << "\n"
-               "          \"$<TARGET_FILE_DIR:"
-            << project.executable_name << ">/" << cmake_path(build_local_path)
-            << "\"\n"
-               ")\n\n";
+        if (!android)
+        {
+          const auto build_local_path = logical_plan_path(project.plan, path.string());
+          out << "add_custom_command(TARGET " << project.target_name
+              << " POST_BUILD\n"
+                 "  COMMAND ${CMAKE_COMMAND} -E make_directory\n"
+                 "          \"$<TARGET_FILE_DIR:"
+              << project.target_name << ">/" << cmake_path(build_local_path.parent_path())
+              << "\"\n"
+                 "  COMMAND ${CMAKE_COMMAND} -E copy_if_different\n"
+                 "          "
+              << cpp_string_literal(cmake_path(path))
+              << "\n"
+                 "          \"$<TARGET_FILE_DIR:"
+              << project.target_name << ">/" << cmake_path(build_local_path)
+              << "\"\n"
+                 ")\n\n";
+        }
       }
-      out << "  target_link_libraries(" << project.executable_name
-          << " PRIVATE roo_shared_imported roo_package_shared_imported)\n"
+      out << "  target_link_libraries(" << project.target_name
+          << " PRIVATE roo_shared_imported roo_package_shared_imported"
+          << (shared_library ? " ${CMAKE_DL_LIBS}" : "") << ")\n"
              "\n"
 #if defined(_WIN32)
              "add_custom_command(TARGET "
-          << project.executable_name
+          << project.target_name
           << " POST_BUILD\n"
              "  COMMAND ${CMAKE_COMMAND} -E copy_if_different\n"
              "          $<TARGET_FILE:roo_shared_imported>\n"
              "          $<TARGET_FILE:roo_package_shared_imported>\n"
              "          $<TARGET_FILE_DIR:"
-          << project.executable_name
+          << project.target_name
           << ">\n"
              ")\n\n"
 #endif
              "set_target_properties("
-          << project.executable_name
+          << project.target_name
           << " PROPERTIES\n"
              "  RUNTIME_OUTPUT_DIRECTORY \"${CMAKE_BINARY_DIR}\"\n"
              "  RUNTIME_OUTPUT_DIRECTORY_RELEASE \"${CMAKE_BINARY_DIR}\"\n"
+             "  LIBRARY_OUTPUT_DIRECTORY \"${CMAKE_BINARY_DIR}\"\n"
+             "  LIBRARY_OUTPUT_DIRECTORY_RELEASE \"${CMAKE_BINARY_DIR}\"\n"
              "  BUILD_RPATH "
           << cpp_string_literal(
                [&]()
                {
                  std::string rpath = cmake_path(roo_lib.parent_path()) + ";" +
                                      cmake_path(package_lib.parent_path());
-                 for (const auto& library : project.plan.native_libraries)
+                 for (size_t i = 0; i < project.plan.native_libraries.size(); ++i)
                  {
-                   rpath += ";" + cmake_path(native_library_path(library).parent_path());
+                   rpath += ";" + cmake_path(native_artifact_path(project, i).parent_path());
                  }
                  return rpath;
                }())
@@ -968,9 +1118,11 @@ namespace Rooc
              "  INSTALL_RPATH \"${ROOC_INSTALL_RPATH}\"\n"
              ")\n\n"
              "install(TARGETS "
-          << project.executable_name
+          << project.target_name
           << "\n"
              "  RUNTIME DESTINATION bin\n"
+             "  LIBRARY DESTINATION lib\n"
+             "  ARCHIVE DESTINATION lib\n"
              ")\n";
       if (project.distribution)
       {
@@ -978,19 +1130,27 @@ namespace Rooc
         {
           out << "\n";
         }
-        out << "file(GLOB ROOC_ROO_LIBRARIES "
+        out << "if(WIN32)\n"
+               "  set(ROOC_PRIVATE_LIBRARY_DESTINATION bin)\n"
+               "else()\n"
+               "  set(ROOC_PRIVATE_LIBRARY_DESTINATION lib)\n"
+               "endif()\n"
+               "file(GLOB ROOC_ROO_LIBRARIES "
             << cpp_string_literal(cmake_path(roo_lib) + "*")
-            << ")\ninstall(FILES ${ROOC_ROO_LIBRARIES} DESTINATION lib)\n"
+            << ")\ninstall(FILES ${ROOC_ROO_LIBRARIES} "
+               "DESTINATION ${ROOC_PRIVATE_LIBRARY_DESTINATION})\n"
                "file(GLOB ROOC_PACKAGE_LIBRARIES "
             << cpp_string_literal(cmake_path(package_lib) + "*")
-            << ")\ninstall(FILES ${ROOC_PACKAGE_LIBRARIES} DESTINATION lib)\n";
-        for (const auto& library : project.plan.native_libraries)
+            << ")\ninstall(FILES ${ROOC_PACKAGE_LIBRARIES} "
+               "DESTINATION ${ROOC_PRIVATE_LIBRARY_DESTINATION})\n";
+        for (size_t i = 0; i < project.plan.native_libraries.size(); ++i)
         {
-          const auto source = native_library_path(library);
+          const auto& library = project.plan.native_libraries[i];
+          const auto source = native_artifact_path(project, i);
           out << "install(FILES " << cpp_string_literal(cmake_path(source))
               << " DESTINATION "
               << cpp_string_literal(cmake_path(
-                   staged_native_library_path(project.plan, library).parent_path()))
+                   staged_native_library_path(project.plan, library, source, android).parent_path()))
               << ")\n";
         }
         for (const auto& resource : project.distribution->resources)
@@ -1012,19 +1172,26 @@ namespace Rooc
 
   void generate_project(const Options& options, const GeneratedProject& project)
   {
+    const bool android = options.target == "android-arm64";
     const GeneratedProject embedded_project = logical_embedded_project(project);
-    if (project.distribution)
+    if (project.distribution && !android)
     {
       std::vector<std::filesystem::path> native_modules;
-      for (const auto& library : project.plan.native_libraries)
+      for (size_t i = 0; i < project.plan.native_libraries.size(); ++i)
       {
-        native_modules.push_back(staged_native_library_path(project.plan, library));
+        native_modules.push_back(staged_native_library_path(
+          project.plan, project.plan.native_libraries[i],
+          native_artifact_path(project, i), false));
       }
-      generate_linux_distribution_script(options.build_dir, project.executable_name,
+      generate_linux_distribution_script(options.build_dir, project.target_name,
+                                         project.distribution->artifact == Artifact::SHARED_LIBRARY,
                                          native_modules);
     }
     write_file(options.build_dir / "CMakeLists.txt", generated_cmake(options, project));
-    write_file(options.build_dir / "src/main.cpp", generated_main_cpp());
+    write_file(options.build_dir / "src/main.cpp",
+               generated_application_cpp(project.distribution &&
+                 project.distribution->artifact == Artifact::SHARED_LIBRARY,
+                 android));
     write_file(options.build_dir / "src/embedded_sources.h", generated_embedded_sources_h());
     write_file(options.build_dir / "src/embedded_sources.cpp",
                generated_embedded_sources_cpp(embedded_project));

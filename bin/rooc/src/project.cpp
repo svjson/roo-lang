@@ -105,7 +105,7 @@ namespace Rooc
       return files;
     }
 
-    std::string default_executable_name(const Roo::Package::LoadPlan& plan)
+    std::string default_target_name(const Roo::Package::LoadPlan& plan)
     {
       const auto root_package = std::find_if(
         plan.packages.begin(),
@@ -125,16 +125,34 @@ namespace Rooc
       package_dir.string(),
       Roo::Package::ResolveOptions{options.package_repository_roots});
 
-    std::string executable_name = options.executable_name.empty()
-                                    ? default_executable_name(plan)
-                                    : options.executable_name;
+    std::string target_name = options.target_name.empty()
+                                ? default_target_name(plan)
+                                : options.target_name;
     auto files = collect_sources(plan);
     auto distribution = plan_distribution(options, plan);
+    if (options.target == "android-arm64" &&
+        (!distribution || distribution->artifact != Artifact::SHARED_LIBRARY))
+    {
+      throw Roo::RooException("Android application artifact must be a shared library.");
+    }
+    std::vector<std::string> native_artifacts;
+    if (options.target == "android-arm64")
+    {
+      std::vector<std::string> repositories;
+      repositories.reserve(options.native_repository_roots.size());
+      for (const auto& root : options.native_repository_roots)
+      {
+        repositories.push_back(std::filesystem::absolute(root).lexically_normal().string());
+      }
+      native_artifacts = Roo::Package::resolve_native_artifacts(
+        manifest_fs, plan, repositories, options.target);
+    }
     return GeneratedProject{
-      sanitize_target_name(executable_name),
+      sanitize_target_name(target_name),
       std::move(plan),
       std::move(files),
       std::move(distribution),
+      std::move(native_artifacts),
     };
   }
 } // namespace Rooc

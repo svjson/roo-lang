@@ -19,7 +19,7 @@ int main(int argc, char** argv)
       Rooc::build_project(options, project);
     }
 
-    std::cout << "Generated " << project.executable_name << " in "
+    std::cout << "Generated " << project.target_name << " in "
               << options.build_dir.string() << "\n";
   }
   catch (const std::exception& e)

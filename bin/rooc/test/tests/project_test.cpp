@@ -48,7 +48,7 @@ TEST(RoocProject, prepares_pure_package_with_file_dependency)
   auto project = Rooc::prepare_project(options);
 
   // Then
-  EXPECT_EQ(project.executable_name, "cafe_register");
+  EXPECT_EQ(project.target_name, "cafe_register");
   EXPECT_THAT(project.plan.entry_points, Contains("cafe.run"));
   EXPECT_THAT(project.files, Contains(Field(&Rooc::EmbeddedFile::key, "cafe/run.roo")));
   EXPECT_THAT(project.files, Contains(Field(&Rooc::EmbeddedFile::key, "recipe/book.roo")));
@@ -100,17 +100,17 @@ TEST(RoocProject, resolves_versioned_dependency_from_explicit_repository)
               Contains((root / "repository/util/1.0.0").generic_string()));
 }
 
-TEST(RoocProject, sanitizes_explicit_executable_name)
+TEST(RoocProject, sanitizes_explicit_target_name)
 {
   // Given
   auto options = options_for(test_root() / "assets/packages/cafe-register");
-  options.executable_name = "123 cafe-register";
+  options.target_name = "123 cafe-register";
 
   // When
   auto project = Rooc::prepare_project(options);
 
   // Then
-  EXPECT_EQ(project.executable_name, "_123_cafe_register");
+  EXPECT_EQ(project.target_name, "_123_cafe_register");
 }
 
 // This test intentionally consumes Proof and its dependencies from the repository package
@@ -148,10 +148,14 @@ TEST(RoocProject, selects_profile_with_platform_output_and_declared_files)
                                   :output-dir "dist/debug"
                                   :resources []}
                           :release {:build-type :release
+                                    :artifact :executable
                                     :output-dir "dist"
                                     :resources [{:path "assets"
                                                  :storage :disk}]
-                                    :platforms {:linux {:output-dir "dist/linux"}}}}}}})");
+                                    :platforms {:linux {:artifact :shared-library
+                                                        :output-dir "dist/linux"}
+                                                :android {:artifact :shared-library
+                                                          :output-dir "dist/android"}}}}}}})");
   write_file(root / "src/main/app.roo", "(ns main.app)\n(defun main [] 0)\n");
   write_file(root / "assets/message.txt", "from package");
   auto options = options_for(root / ".");
@@ -160,9 +164,39 @@ TEST(RoocProject, selects_profile_with_platform_output_and_declared_files)
 
   ASSERT_TRUE(project.distribution);
   EXPECT_EQ(project.distribution->profile, "release");
+  EXPECT_EQ(project.distribution->artifact, Rooc::Artifact::SHARED_LIBRARY);
   EXPECT_EQ(project.distribution->output_dir, root / "dist/linux");
   ASSERT_EQ(project.distribution->resources.size(), 1u);
   EXPECT_EQ(project.distribution->resources[0].path, "assets/message.txt");
+
+  options.target = "android-arm64";
+  project = Rooc::prepare_project(options);
+  ASSERT_TRUE(project.distribution);
+  EXPECT_EQ(project.distribution->artifact, Rooc::Artifact::SHARED_LIBRARY);
+  EXPECT_EQ(project.distribution->output_dir, root / "dist/android");
+  options.target.clear();
+
+  options.profile = "debug";
+  project = Rooc::prepare_project(options);
+  ASSERT_TRUE(project.distribution);
+  EXPECT_EQ(project.distribution->artifact, Rooc::Artifact::EXECUTABLE);
+}
+
+TEST(RoocProject, rejects_unknown_artifact)
+{
+  const auto root = std::filesystem::temp_directory_path() / "rooc-project-artifact-test";
+  std::filesystem::remove_all(root);
+  write_file(root / "package.edn",
+             R"({:name artifact-app
+ :version "0.1.0"
+ :load-roots ["src"]
+ :main main.app/main
+ :config {rooc {:profiles {:release {:artifact :archive
+                                    :output-dir "dist"
+                                    :resources []}}}}})");
+  write_file(root / "src/main/app.roo", "(ns main.app)\n(defun main [] 0)\n");
+
+  EXPECT_THROW(Rooc::prepare_project(options_for(root)), Roo::RooException);
 }
 
 TEST(RoocProject, requires_profile_when_multiple_are_declared)

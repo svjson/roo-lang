@@ -19,10 +19,11 @@ namespace Rooc
 
   struct GeneratedProject
   {
-    std::string executable_name;
+    std::string target_name;
     Roo::Package::LoadPlan plan;
     std::vector<EmbeddedFile> files;
     std::optional<Distribution> distribution;
+    std::vector<std::string> native_artifacts;
   };
 
   GeneratedProject prepare_project(const Options& options);

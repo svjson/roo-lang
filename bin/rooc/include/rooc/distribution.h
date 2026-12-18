@@ -17,6 +17,12 @@ namespace Rooc
     NATIVE
   };
 
+  enum class Artifact
+  {
+    EXECUTABLE,
+    SHARED_LIBRARY
+  };
+
   struct DistributionResource
   {
     std::filesystem::path source;
@@ -28,6 +34,7 @@ namespace Rooc
   {
     std::string profile;
     std::string build_type;
+    Artifact artifact = Artifact::EXECUTABLE;
     std::filesystem::path output_dir;
     std::vector<DistributionResource> resources;
   };

@@ -135,15 +135,44 @@ namespace Rooc
 
   void build_project(const Options& options, const GeneratedProject& project)
   {
+    const bool android = options.target == "android-arm64";
+    if (android)
+    {
+      if (!project.distribution ||
+          project.distribution->artifact != Artifact::SHARED_LIBRARY)
+      {
+        throw Roo::RooException("Android application artifact must be a shared library.");
+      }
+      if (!std::filesystem::is_regular_file(options.toolchain) ||
+          !std::filesystem::is_regular_file(options.roo_sdk / "lib/libroo.so"))
+      {
+        throw Roo::RooException("Android toolchain or Roo SDK is missing.");
+      }
+    }
     const auto cmake_build_dir = options.build_dir / "build";
     const std::string build_type =
       project.distribution ? project.distribution->build_type : "Release";
-    const std::string configure = "cmake -S " + shell_arg(cmake_path(options.build_dir)) +
-                                  " -B " + shell_arg(cmake_path(cmake_build_dir)) +
-                                  " -DCMAKE_BUILD_TYPE=" + shell_arg(build_type);
+    std::string configure = "cmake -S " + shell_arg(cmake_path(options.build_dir)) +
+                            " -B " + shell_arg(cmake_path(cmake_build_dir)) +
+                            " -DCMAKE_BUILD_TYPE=" + shell_arg(build_type);
+    if (android)
+    {
+      configure += " -DCMAKE_TOOLCHAIN_FILE=" +
+                   shell_arg(cmake_path(std::filesystem::absolute(options.toolchain))) +
+                   " -DANDROID_ABI=" + shell_arg("arm64-v8a") +
+                   " -DANDROID_PLATFORM=" +
+                   shell_arg("android-" + std::to_string(options.android_api)) +
+                   " -DANDROID_STL=" + shell_arg("c++_shared") +
+                   " -DCMAKE_PREFIX_PATH=" +
+                   shell_arg(cmake_path(std::filesystem::absolute(options.roo_sdk))) +
+                   " -DCMAKE_FIND_ROOT_PATH=" +
+                   shell_arg(cmake_path(std::filesystem::absolute(options.roo_sdk))) +
+                   " -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=" + shell_arg("ONLY");
+    }
     const std::string build = "cmake --build " + shell_arg(cmake_path(cmake_build_dir)) +
                               " --config " + shell_arg(build_type) +
-                              " --target " + shell_arg(project.executable_name);
+                              " --target " + shell_arg(project.target_name) +
+                              (android ? " --parallel 1" : "");
     run_command(configure);
     run_command(build);
     if (project.distribution)

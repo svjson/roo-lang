@@ -11,6 +11,33 @@ namespace Rooc
 {
   namespace
   {
+    std::string host_platform()
+    {
+#if defined(_WIN32)
+      return "windows";
+#elif defined(__APPLE__)
+      return "macos";
+#elif defined(__linux__)
+      return "linux";
+#else
+      throw Roo::RooException("Unsupported host platform.");
+#endif
+    }
+
+    int parse_android_api(const std::string& value)
+    {
+      try
+      {
+        std::size_t end = 0;
+        const int api = std::stoi(value, &end);
+        if (end == value.size() && api > 0) return api;
+      }
+      catch (const std::exception&)
+      {
+      }
+      throw Roo::RooException("Android API must be a positive integer.");
+    }
+
     char path_separator()
     {
 #if defined(_WIN32)
@@ -79,19 +106,19 @@ namespace Rooc
   {
     std::cout << "Usage: rooc <generate|build> <package-dir> "
                  "[--build-dir <dir>] [--name <name>] [-p|--profile <name>] "
-                 "[-R|--package-repository <dir>]...\n";
+                 "[-R|--package-repository <dir>]... [--target <target>]\n";
   }
 
   void print_help()
   {
-    std::cout << "rooc: generate and build a native Roo executable project\n"
+    std::cout << "rooc: generate and build a native Roo application project\n"
                  "Usage:\n"
                  "  rooc generate <package-dir> [--build-dir <dir>] [--name <name>] "
                  "[-p|--profile <name>] "
-                 "[-R|--package-repository <dir>]...\n"
+                 "[-R|--package-repository <dir>]... [--target <target>]\n"
                  "  rooc build <package-dir> [--build-dir <dir>] [--name <name>] "
                  "[-p|--profile <name>] "
-                 "[-R|--package-repository <dir>]...\n"
+                 "[-R|--package-repository <dir>]... [--target <target>]\n"
                  "  rooc --help\n"
                  "  rooc --version\n"
                  "\n"
@@ -100,12 +127,32 @@ namespace Rooc
                  "      Select a named build profile from package.edn.\n"
                  "  -R, --package-repository <dir>\n"
                  "      Search this versioned package repository before sibling packages "
-                 "and the user-local repository. Repeatable.\n";
+                 "and the user-local repository. Repeatable.\n"
+                 "  --target <target>\n"
+                 "      Build for the host by default, or select android-arm64.\n"
+                 "  --roo-sdk <dir>\n"
+                 "      Roo target SDK root for cross-building.\n"
+                 "  --toolchain <file>\n"
+                 "      CMake toolchain file for cross-building.\n"
+                 "  --android-api <level>\n"
+                 "      Android API level for the target.\n"
+                 "  --native-repository <dir>\n"
+                 "      Find target native package libraries here. Repeatable.\n";
   }
 
   void print_version()
   {
     std::cout << "rooc " << ROO_VERSION << "\n";
+  }
+
+  std::string target_platform(const Options& options)
+  {
+    if (options.target.empty() || options.target == host_platform())
+    {
+      return host_platform();
+    }
+    if (options.target == "android-arm64") return "android";
+    throw Roo::RooException("Unsupported build target: " + options.target);
   }
 
   Options parse_args(int argc, char** argv)
@@ -159,12 +206,12 @@ namespace Rooc
         {
           throw Roo::RooException("Missing value for --name.");
         }
-        options.executable_name = argv[++i];
+        options.target_name = argv[++i];
         continue;
       }
       if (arg.rfind("--name=", 0) == 0)
       {
-        options.executable_name = arg.substr(std::string("--name=").size());
+        options.target_name = arg.substr(std::string("--name=").size());
         continue;
       }
 
@@ -188,6 +235,47 @@ namespace Rooc
         {
           throw Roo::RooException("Profile name must not be empty.");
         }
+        continue;
+      }
+
+      if (arg == "--target" || arg == "--roo-sdk" || arg == "--toolchain" ||
+          arg == "--android-api" || arg == "--native-repository")
+      {
+        if (i + 1 >= argc || argv[i + 1][0] == '-')
+        {
+          throw Roo::RooException("Missing value for " + arg + ".");
+        }
+        const std::string value = argv[++i];
+        if (arg == "--target") options.target = value;
+        else if (arg == "--roo-sdk") options.roo_sdk = value;
+        else if (arg == "--toolchain") options.toolchain = value;
+        else if (arg == "--android-api") options.android_api = parse_android_api(value);
+        else options.native_repository_roots.push_back(value);
+        continue;
+      }
+      if (arg.rfind("--target=", 0) == 0)
+      {
+        options.target = arg.substr(9);
+        continue;
+      }
+      if (arg.rfind("--roo-sdk=", 0) == 0)
+      {
+        options.roo_sdk = arg.substr(10);
+        continue;
+      }
+      if (arg.rfind("--toolchain=", 0) == 0)
+      {
+        options.toolchain = arg.substr(12);
+        continue;
+      }
+      if (arg.rfind("--android-api=", 0) == 0)
+      {
+        options.android_api = parse_android_api(arg.substr(14));
+        continue;
+      }
+      if (arg.rfind("--native-repository=", 0) == 0)
+      {
+        options.native_repository_roots.push_back(arg.substr(20));
         continue;
       }
 
@@ -230,6 +318,14 @@ namespace Rooc
     if (options.build_dir.empty())
     {
       options.build_dir = ".rooc";
+    }
+
+    (void)target_platform(options);
+    if (options.target == "android-arm64" &&
+        (options.roo_sdk.empty() || options.toolchain.empty() || options.android_api == 0))
+    {
+      throw Roo::RooException(
+        "Android cross-build requires --roo-sdk, --toolchain, and --android-api.");
     }
 
     return options;

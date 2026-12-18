@@ -60,6 +60,14 @@ target_compile_definitions(testrooc
     ROOC_TEST_NATIVE_LIBRARY="$<TARGET_FILE:rooc-test-native>"
 )
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  add_executable(rooc-test-application-host application_host.cpp)
+  target_link_libraries(rooc-test-application-host PRIVATE ${CMAKE_DL_LIBS})
+  add_dependencies(testrooc rooc-test-application-host)
+  target_compile_definitions(testrooc PRIVATE
+    ROOC_TEST_APPLICATION_HOST="$<TARGET_FILE:rooc-test-application-host>")
+endif()
+
 add_test(
   NAME rooc_cli_generates_cafe_register
   COMMAND $<TARGET_FILE:rooc_cli>
