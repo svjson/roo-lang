@@ -23,7 +23,7 @@ BOOTSTRAP_LOOM = $(CURDIR)/build/loom-bootstrap/build/$(LOOM_BINARY)
 
 ROO_BUILD_TARGETS := configure configure-server-tests build bootstrap-loom package-artifacts relink dev-native-packages dev-native-package-links stage-packages install install-packages install-package-commands build-proof build-proof-command build-lookup build-roopl build-roo-lang-index audit-roo-lang-index build-proofread build-boodle build-github-pages-docs install-loom install-proof install-inpoots install-lookup install-roopl install-roo-lang-index install-proofread install-boodle install-i18n install-moordown install-spool install-workbook install-footsteps install-zoology install-soot install-voodoo install-wraparoo install-cli-trooper release test test\:all test\:support test\:lang test\:package test\:proof test\:inpoots test\:roopl test\:proofread test\:boodle test\:moordown test\:workbook test\:footsteps test\:soot test\:voodoo test\:wraparoo test\:i18n test\:spool test\:zoology test\:lookup test\:loom test\:cli-trooper test\:rooc test\:cli test\:roo-cli test\:loom-cli test\:lookup-cli test\:boodle-cli test\:benchmark test\:server clean
 ROO_PACKAGE_COMMAND_INSTALL_TARGETS := $(addprefix install-command-,$(ROO_PACKAGE_COMMANDS))
-ROO_BUILD_TARGETS += build-android-libroo build-android-libroo-package build-android-x86_64-tests test-android-x86_64 package-android-sdk smoke-android-sdk
+ROO_BUILD_TARGETS += build-android-libroo build-android-libroo-package build-android-x86_64-tests test-android-x86_64 package-android-sdk package-android-arm64-sdk smoke-android-sdk
 .PHONY: $(ROO_BUILD_TARGETS)
 .PHONY: $(ROO_PACKAGE_COMMAND_INSTALL_TARGETS)
 
@@ -135,6 +135,7 @@ RELINK_ARTIFACTS := \
 
 ifeq ($(ROO_BUILD_LOCKED),1)
 
+ANDROID_HOME ?= $(HOME)/Android/Sdk
 ANDROID_NDK_VERSION ?= 29.0.14206865
 ANDROID_API ?= 24
 ANDROID_NDK_DIR ?= $(ANDROID_HOME)/ndk/$(ANDROID_NDK_VERSION)
@@ -177,6 +178,16 @@ test-android-x86_64:
 	sh tools/ci/run-android-tests.sh \
 		"$(CURDIR)/$(ANDROID_BUILD_DIR)" "$(ANDROID_NDK_DIR)" \
 		"$(ANDROID_TEST_TARGET)" "$(ANDROID_TEST_DEVICE_DIR)"
+
+package-android-arm64-sdk:
+	$(MAKE) -f "$(ROO_BUILD_MAKEFILE)" --no-print-directory -j1 \
+		ROO_BUILD_LOCKED=1 \
+		ANDROID_HOME="$(ANDROID_HOME)" \
+		ANDROID_ABI=arm64-v8a \
+		ANDROID_RELEASE_PLATFORM=android-arm64 \
+		ANDROID_BUILD_DIR=build-android-arm64 \
+		CMAKE_BUILD_PARALLEL_LEVEL=1 \
+		package-android-sdk
 
 package-android-sdk: ANDROID_BUILD_TESTS = OFF
 package-android-sdk: build-android-libroo build-android-libroo-package
