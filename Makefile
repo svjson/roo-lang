@@ -192,9 +192,20 @@ package-android-arm64-sdk:
 package-android-sdk: ANDROID_BUILD_TESTS = OFF
 package-android-sdk: build-android-libroo build-android-libroo-package
 	test -n "$(ANDROID_RELEASE_PLATFORM)"
-	cmake -E rm -rf "$(ANDROID_SDK_STAGE_DIR)"
+	@if test -f "$(ANDROID_BUILD_DIR)/install_manifest_RooAndroidSDK.txt"; then \
+		cp "$(ANDROID_BUILD_DIR)/install_manifest_RooAndroidSDK.txt" \
+		   "$(ANDROID_BUILD_DIR)/previous-android-sdk-install.txt"; \
+	else \
+		: > "$(ANDROID_BUILD_DIR)/previous-android-sdk-install.txt"; \
+		cmake -E rm -rf "$(ANDROID_SDK_STAGE_DIR)"; \
+	fi
 	cmake --install "$(ANDROID_BUILD_DIR)" --component RooAndroidSDK \
 		--prefix "$(ANDROID_SDK_STAGE_DIR)"
+	python3 tools/release/prune-android-sdk.py \
+		"$(ANDROID_SDK_STAGE_DIR)" \
+		"$(ANDROID_BUILD_DIR)/previous-android-sdk-install.txt" \
+		"$(ANDROID_BUILD_DIR)/install_manifest_RooAndroidSDK.txt"
+	cmake -E rm -f "$(ANDROID_BUILD_DIR)/previous-android-sdk-install.txt"
 	sh tools/release/package-android-sdk.sh \
 		"$(ANDROID_SDK_STAGE_DIR)" "$(ANDROID_RELEASE_PLATFORM)" \
 		"$(ANDROID_ABI)" "$(ANDROID_API)" "$(ANDROID_NDK_VERSION)"
