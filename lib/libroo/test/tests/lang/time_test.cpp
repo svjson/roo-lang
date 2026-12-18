@@ -27,3 +27,10 @@ TEST_F(RuntimeTestFixture, sleep_rejects_invalid_durations)
   EXPECT_THROW(runtime.eval("(sleep! 1.5)"), Roo::RooException);
   EXPECT_THROW(runtime.eval("(sleep! \"1\")"), Roo::RooException);
 }
+
+TEST_F(RuntimeTestFixture, monotonic_ms_measures_elapsed_time)
+{
+  EXPECT_EQ(runtime.eval("(number? (monotonic-ms))"), Roo::Constant::BOOL_TRUE);
+  EXPECT_EQ(runtime.eval("(let [started (monotonic-ms)] (sleep! 2) (> (monotonic-ms) started))"),
+            Roo::Constant::BOOL_TRUE);
+}

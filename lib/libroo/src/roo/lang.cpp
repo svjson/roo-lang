@@ -108,6 +108,7 @@ namespace Roo
     lang_symbols.emplace("drop", DropFunction::make());
     lang_symbols.emplace("empty?", EmptyPFunction::make());
     lang_symbols.emplace("epoch-ms", EpochMsFunction::make());
+    lang_symbols.emplace("monotonic-ms", MonotonicMsFunction::make());
     lang_symbols.emplace("eval", EvalFunction::make());
     lang_symbols.emplace("even?", EvenPFunction::make());
     lang_symbols.emplace("every?", EveryFunction::make());

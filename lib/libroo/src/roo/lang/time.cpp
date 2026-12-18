@@ -18,6 +18,17 @@ namespace Roo
     return Roo::Value::number(ms);
   }
 
+  /** MonotonicMsFunction - roo/monotonic-ms */
+  FUNC_IMPL(MonotonicMsFunction,
+            SIG((NO_ARGS, EXEC_DISPATCH(&MonotonicMsFunction::exec_monotonic_ms))));
+
+  EXEC_BODY(MonotonicMsFunction, exec_monotonic_ms)
+  {
+    const auto now = std::chrono::steady_clock::now().time_since_epoch();
+    const auto ms = std::chrono::duration<double, std::milli>(now).count();
+    return Roo::Value::number(ms);
+  }
+
   /** SleepBangFunction - roo/sleep! */
   FUNC_IMPL(SleepBangFunction,
             SIG((FN_ARGS((&Type::NUMBER)),

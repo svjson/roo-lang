@@ -18,6 +18,18 @@ namespace Roo
   FUNC(EpochMsFunction, epoch_ms);
 
   /**
+   * @brief Get monotonic time as fractional milliseconds.
+   *
+   * The origin is unspecified; compare two readings to measure elapsed time.
+   *
+   * Usage:
+   * @code
+   * (monotonic-ms) => 1823456.789
+   * @endcode
+   */
+  FUNC(MonotonicMsFunction, monotonic_ms);
+
+  /**
    * @brief Suspend the current runtime thread for a duration.
    * @since 0.1.0
    *
