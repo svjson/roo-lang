@@ -33,6 +33,13 @@ namespace Roo::Package
 
   using RuntimeEnvironmentInputsFactory = std::function<RuntimeEnvironmentInputs()>;
 
+  /** Filesystems supplied by a native host to a compiled application. */
+  struct ApplicationFileSystems
+  {
+    std::function<std::unique_ptr<FileSystem>()> make_distribution;
+    std::function<std::unique_ptr<FileSystem>()> make_ordinary;
+  };
+
   /**
    * @brief Replayable specification for a package-configured Runtime.
    *
