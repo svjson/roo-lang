@@ -14,6 +14,63 @@
 
 #include <gtest/gtest.h>
 
+namespace
+{
+  class ReadOnlyDistribution : public Roo::FileSystem
+  {
+   public:
+    explicit ReadOnlyDistribution(const std::filesystem::path& root)
+      : files(root.string())
+    {
+    }
+
+    const std::string read(const std::string& path) override { return files.read(path); }
+    std::unique_ptr<Roo::ReadStream> open_read(const std::string& path) override
+    {
+      return files.open_read(path);
+    }
+    Roo::FileSystemStat stat(const std::string& path) override { return files.stat(path); }
+    std::vector<Roo::DirectoryEntry> list_directory(const std::string& path) override
+    {
+      return files.list_directory(path);
+    }
+
+   private:
+    Roo::DirRootFileSystem files;
+  };
+}
+
+TEST(PackagedFileSystem, uses_host_distribution_without_writing_to_it)
+{
+  const auto root = std::filesystem::temp_directory_path() /
+                    ("roo-host-distribution-" + std::to_string(std::random_device{}()));
+  const auto packaged = root / "distribution";
+  const auto ordinary = root / "ordinary";
+  std::filesystem::create_directories(packaged / "assets");
+  std::filesystem::create_directories(ordinary / "assets");
+  std::ofstream(packaged / "assets/data.txt") << "packaged";
+  std::ofstream(ordinary / "assets/data.txt") << "shadow";
+  Roo::PackagedFileSystem fs(std::make_unique<ReadOnlyDistribution>(packaged),
+                             {"assets/data.txt"}, {},
+                             std::make_unique<Roo::DirRootFileSystem>(ordinary.string()));
+
+  EXPECT_EQ(fs.read("assets/data.txt"), "packaged");
+  EXPECT_EQ(fs.read("assets/../assets/data.txt"), "packaged");
+  EXPECT_EQ(fs.open_read("assets/data.txt")->size(), 8u);
+  EXPECT_TRUE(fs.is_file("assets/data.txt"));
+  EXPECT_TRUE(fs.exists("assets/../assets/data.txt"));
+  EXPECT_TRUE(fs.is_directory("assets"));
+  EXPECT_EQ(fs.list_directory("assets").size(), 1u);
+  EXPECT_THROW(fs.write("assets/data.txt", "changed"), Roo::IOException);
+  EXPECT_THROW(fs.absolute_path("assets/data.txt"), Roo::IOException);
+  fs.write("assets/save.txt", "progress");
+  EXPECT_EQ(fs.read("assets/save.txt"), "progress");
+  std::filesystem::remove(packaged / "assets/data.txt");
+  EXPECT_THROW(fs.read("assets/data.txt"), Roo::IOException);
+  EXPECT_EQ(fs.read("assets/save.txt"), "progress");
+  std::filesystem::remove_all(root);
+}
+
 TEST(PackagedFileSystem, reads_declared_binary_file_and_never_uses_cwd_fallback)
 {
   const auto root = std::filesystem::temp_directory_path() /

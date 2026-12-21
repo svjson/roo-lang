@@ -14,15 +14,16 @@
 namespace Roo
 {
   /**
-   * Resolve declared application files from an installed distribution or
+   * Resolve declared application files from a distribution filesystem or
    * embedded binary data.
    *
    * Relative operations on declared files and their parent directories use the
-   * distribution or embedded data. Missing declared disk paths never fall
-   * through to the ordinary filesystem. Embedded paths are read-only and have
-   * no physical absolute path. Undeclared relative paths and absolute paths
-   * use the ordinary filesystem. Embedded byte views must outlive this
-   * filesystem.
+   * distribution or embedded data. Missing declared distribution paths never
+   * fall through to the ordinary filesystem. The distribution filesystem
+   * determines whether its files support writing or physical absolute paths.
+   * Embedded paths are read-only and have no physical absolute path.
+   * Undeclared relative paths and absolute paths use the ordinary filesystem.
+   * Embedded byte views must outlive this filesystem.
    */
   class PackagedFileSystem : public FileSystem
   {
@@ -32,6 +33,10 @@ namespace Roo
                        std::unique_ptr<FileSystem> ordinary);
     PackagedFileSystem(std::filesystem::path root,
                        std::vector<std::string> disk_files,
+                       std::span<const EmbeddedFile> embedded_files,
+                       std::unique_ptr<FileSystem> ordinary);
+    PackagedFileSystem(std::unique_ptr<FileSystem> distribution,
+                       std::vector<std::string> files,
                        std::span<const EmbeddedFile> embedded_files,
                        std::unique_ptr<FileSystem> ordinary);
 
@@ -74,10 +79,11 @@ namespace Roo
       bool embedded = false;
     };
 
-    std::string resolve(const std::string& path) const;
+    bool is_distribution_path(const std::string& path) const;
     bool is_embedded_path(const std::string& path) const;
+    FileSystem& storage_for(const std::string& path) const;
 
-    std::filesystem::path root;
+    std::unique_ptr<FileSystem> distribution;
     std::map<std::string, Resource> files;
     std::map<std::string, Directory> directories;
     EmbeddedFileSystem embedded;

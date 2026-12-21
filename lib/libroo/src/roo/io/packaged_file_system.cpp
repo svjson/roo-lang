@@ -2,8 +2,6 @@
 
 #include <algorithm>
 #include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <map>
 #include <string>
 #include <utility>
@@ -30,6 +28,11 @@ namespace Roo
     {
       return std::filesystem::path(name).parent_path().generic_string();
     }
+
+    std::string storage_path(const std::string& path, bool distribution)
+    {
+      return distribution ? relative_name(path) : path;
+    }
   } // namespace
 
   PackagedFileSystem::PackagedFileSystem(std::filesystem::path root,
@@ -43,13 +46,22 @@ namespace Roo
                                          std::vector<std::string> disk_files,
                                          std::span<const EmbeddedFile> embedded_files,
                                          std::unique_ptr<FileSystem> ordinary)
-    : root(std::move(root))
+    : PackagedFileSystem(std::make_unique<DirRootFileSystem>(root.string()),
+                         std::move(disk_files), embedded_files, std::move(ordinary))
+  {
+  }
+
+  PackagedFileSystem::PackagedFileSystem(std::unique_ptr<FileSystem> distribution,
+                                         std::vector<std::string> disk_files,
+                                         std::span<const EmbeddedFile> embedded_files,
+                                         std::unique_ptr<FileSystem> ordinary)
+    : distribution(std::move(distribution))
     , embedded(embedded_files)
     , ordinary(std::move(ordinary))
   {
-    if (!this->ordinary)
+    if (!this->distribution || !this->ordinary)
     {
-      throw RooException("Packaged filesystem requires an ordinary filesystem.");
+      throw RooException("Packaged filesystem requires distribution and ordinary filesystems.");
     }
     directories.emplace("", Directory{});
     for (const auto& file : disk_files)
@@ -89,7 +101,7 @@ namespace Roo
     }
   }
 
-  std::string PackagedFileSystem::resolve(const std::string& path) const
+  bool PackagedFileSystem::is_distribution_path(const std::string& path) const
   {
     const std::string name = relative_name(path);
     if (!name.empty() && (files.count(name) || directories.count(name)))
@@ -97,10 +109,15 @@ namespace Roo
       if (const auto file = files.find(name);
           file == files.end() || file->second.storage == Storage::DISK)
       {
-        return (root / name).lexically_normal().string();
+        return true;
       }
     }
-    return path;
+    return false;
+  }
+
+  FileSystem& PackagedFileSystem::storage_for(const std::string& path) const
+  {
+    return is_distribution_path(path) ? *distribution : *ordinary;
   }
 
   bool PackagedFileSystem::is_embedded_path(const std::string& path) const
@@ -129,13 +146,7 @@ namespace Roo
     if (const auto file = files.find(name); file != files.end())
     {
       if (file->second.storage == Storage::EMBEDDED) return embedded.read(name);
-      std::ifstream stream(root / name, std::ios::binary);
-      if (!stream)
-      {
-        throw IOException("Packaged file missing: '" + path + "'");
-      }
-      return std::string(std::istreambuf_iterator<char>(stream),
-                         std::istreambuf_iterator<char>());
+      return distribution->read(name);
     }
     return ordinary->read(path);
   }
@@ -146,10 +157,9 @@ namespace Roo
     if (const auto file = files.find(name); file != files.end())
     {
       if (file->second.storage == Storage::EMBEDDED) return embedded.open_read(name);
-      DirRootFileSystem distribution(root.string());
       try
       {
-        return distribution.open_read(name);
+        return distribution->open_read(name);
       }
       catch (const IOException&)
       {
@@ -165,7 +175,7 @@ namespace Roo
     {
       throw IOException("Cannot write embedded resource: '" + path + "'");
     }
-    ordinary->write(resolve(path), contents);
+    storage_for(path).write(storage_path(path, is_distribution_path(path)), contents);
   }
 
   void PackagedFileSystem::write_atomically(const std::string& path,
@@ -175,7 +185,7 @@ namespace Roo
     {
       throw IOException("Cannot write embedded resource: '" + path + "'");
     }
-    ordinary->write_atomically(resolve(path), contents);
+    storage_for(path).write_atomically(storage_path(path, is_distribution_path(path)), contents);
   }
 
   void PackagedFileSystem::copy_file(const std::string& source,
@@ -193,10 +203,23 @@ namespace Roo
       {
         throw IOException("Cannot copy embedded resource directory: '" + source + "'");
       }
-      ordinary->write(resolve(destination), read(source));
+      storage_for(destination).write(
+        storage_path(destination, is_distribution_path(destination)), read(source));
       return;
     }
-    ordinary->copy_file(resolve(source), resolve(destination));
+    FileSystem& source_storage = storage_for(source);
+    FileSystem& destination_storage = storage_for(destination);
+    if (&source_storage == &destination_storage)
+    {
+      source_storage.copy_file(storage_path(source, is_distribution_path(source)),
+                               storage_path(destination, is_distribution_path(destination)));
+    }
+    else
+    {
+      destination_storage.write(
+        storage_path(destination, is_distribution_path(destination)),
+        source_storage.read(storage_path(source, is_distribution_path(source))));
+    }
   }
 
   std::string PackagedFileSystem::create_directory(const std::string& path, bool parents)
@@ -205,7 +228,8 @@ namespace Roo
     {
       throw IOException("Cannot create embedded resource directory: '" + path + "'");
     }
-    return ordinary->create_directory(resolve(path), parents);
+    return storage_for(path).create_directory(
+      storage_path(path, is_distribution_path(path)), parents);
   }
 
   void PackagedFileSystem::remove_tree(const std::string& path)
@@ -214,7 +238,7 @@ namespace Roo
     {
       throw IOException("Cannot remove embedded resource: '" + path + "'");
     }
-    ordinary->remove_tree(resolve(path));
+    storage_for(path).remove_tree(storage_path(path, is_distribution_path(path)));
   }
 
   void PackagedFileSystem::create_symlink(const std::string& source, const std::string& link)
@@ -223,13 +247,17 @@ namespace Roo
     {
       throw IOException("Cannot link an embedded resource: '" + link + "'");
     }
-    ordinary->create_symlink(resolve(source), resolve(link));
+    FileSystem& source_storage = storage_for(source);
+    FileSystem& link_storage = storage_for(link);
+    link_storage.create_symlink(
+      source_storage.absolute_path(storage_path(source, is_distribution_path(source))),
+      storage_path(link, is_distribution_path(link)));
   }
 
   bool PackagedFileSystem::is_symlink(const std::string& path)
   {
     if (is_embedded_path(path)) return false;
-    return ordinary->is_symlink(resolve(path));
+    return storage_for(path).is_symlink(storage_path(path, is_distribution_path(path)));
   }
 
   std::string PackagedFileSystem::read_symlink(const std::string& path)
@@ -238,7 +266,7 @@ namespace Roo
     {
       throw IOException("Embedded resource is not a symlink: '" + path + "'");
     }
-    return ordinary->read_symlink(resolve(path));
+    return storage_for(path).read_symlink(storage_path(path, is_distribution_path(path)));
   }
 
   std::vector<DirectoryEntry> PackagedFileSystem::list_directory(const std::string& path)
@@ -252,7 +280,7 @@ namespace Roo
     }
     const auto directory = directories.find(name);
     const bool packaged = directory != directories.end();
-    const bool physical_exists = packaged && std::filesystem::is_directory(root / name);
+    const bool physical_exists = packaged && distribution->is_directory(name);
     const bool packaged_exists = physical_exists || (packaged && directory->second.embedded);
     std::map<std::string, DirectoryEntry> entries;
     try
@@ -285,8 +313,7 @@ namespace Roo
       }
       if (physical_exists)
       {
-        DirRootFileSystem distribution(root.string());
-        for (auto& entry : distribution.list_directory(name))
+        for (auto& entry : distribution->list_directory(name))
         {
           const auto file = files.find(entry.path);
           if ((file != files.end() && file->second.storage == Storage::DISK) ||
@@ -344,11 +371,11 @@ namespace Roo
     }
     if (const auto directory = directories.find(name);
         directory != directories.end() && directory->second.embedded &&
-        !std::filesystem::is_directory(root / name))
+        !distribution->is_directory(name))
     {
       return FileSystemStat{true, FileSystemEntryType::DIRECTORY};
     }
-    return ordinary->stat(resolve(path));
+    return storage_for(path).stat(storage_path(path, is_distribution_path(path)));
   }
 
   bool PackagedFileSystem::exists(const std::string& path)
@@ -374,7 +401,7 @@ namespace Roo
     {
       throw IOException("Embedded resource has no physical path: '" + path + "'");
     }
-    return ordinary->absolute_path(resolve(path));
+    return storage_for(path).absolute_path(storage_path(path, is_distribution_path(path)));
   }
 
   std::string PackagedFileSystem::current_directory()
