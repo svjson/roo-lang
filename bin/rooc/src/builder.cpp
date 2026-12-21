@@ -96,6 +96,23 @@ namespace Rooc
         {
           throw Roo::RooException("Could not finish staged distribution marker.");
         }
+        std::ofstream resources(staging / ".rooc-resources", std::ios::binary);
+        if (!resources)
+        {
+          throw Roo::RooException("Could not create distribution resource list.");
+        }
+        for (const auto& resource : distribution.resources)
+        {
+          if (resource.storage == ResourceStorage::DISK)
+          {
+            resources << resource.path.generic_string() << '\0';
+          }
+        }
+        resources.close();
+        if (!resources)
+        {
+          throw Roo::RooException("Could not finish distribution resource list.");
+        }
         if (std::filesystem::exists(output))
         {
           const auto backup = unused_sibling(output, "backup");

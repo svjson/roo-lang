@@ -62,7 +62,8 @@ target_compile_definitions(testrooc
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   add_executable(rooc-test-application-host application_host.cpp)
-  target_link_libraries(rooc-test-application-host PRIVATE ${CMAKE_DL_LIBS})
+  target_link_libraries(rooc-test-application-host PRIVATE roo_shared
+                                                       roo-package_shared ${CMAKE_DL_LIBS})
   add_dependencies(testrooc rooc-test-application-host)
   target_compile_definitions(testrooc PRIVATE
     ROOC_TEST_APPLICATION_HOST="$<TARGET_FILE:rooc-test-application-host>")

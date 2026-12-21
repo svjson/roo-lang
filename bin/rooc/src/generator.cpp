@@ -790,8 +790,9 @@ namespace Rooc
            "    }\n"
            "  }\n\n"
            "} // namespace\n\n"
-           "static int run_application(int argc, char** argv,\n"
-           "                    const std::filesystem::path& artifact)\n"
+           "static int run_application(\n"
+           "  int argc, char** argv, const std::filesystem::path& artifact,\n"
+           "  const Roo::Package::ApplicationFileSystems* host)\n"
            "{\n"
            "  try\n"
            "  {\n"
@@ -808,12 +809,16 @@ namespace Rooc
            "    runtime_spec.resource_root = distribution_root;\n"
            "    const auto resources = RoocGenerated::packaged_resources();\n"
            "    const auto embedded_resources = RoocGenerated::embedded_resources();\n"
+           "    const Roo::Package::ApplicationFileSystems file_systems =\n"
+           "      host ? *host : Roo::Package::ApplicationFileSystems{};\n"
            "    runtime_spec.make_inputs = [distribution_root, resources, "
-           "embedded_resources]()\n"
+           "embedded_resources, file_systems]()\n"
            "    {\n"
            "      Roo::Package::RuntimeEnvironmentInputs inputs;\n"
-           "      auto ordinary = std::make_unique<Roo::DirRootFileSystem>(\n"
-           "        std::vector<std::string>{std::filesystem::current_path().string(), "
+           "      std::unique_ptr<Roo::FileSystem> ordinary =\n"
+           "        file_systems.make_ordinary ? file_systems.make_ordinary() :\n"
+           "        std::make_unique<Roo::DirRootFileSystem>(\n"
+           "          std::vector<std::string>{std::filesystem::current_path().string(), "
            "\"/\"});\n"
            "      if (resources.empty() && embedded_resources.empty())\n"
            "      {\n"
@@ -821,8 +826,12 @@ namespace Rooc
            "      }\n"
            "      else\n"
            "      {\n"
+           "        std::unique_ptr<Roo::FileSystem> distribution =\n"
+           "          file_systems.make_distribution ?\n"
+           "          file_systems.make_distribution() :\n"
+           "          std::make_unique<Roo::DirRootFileSystem>(distribution_root.string());\n"
            "        inputs.file_system = std::make_unique<Roo::PackagedFileSystem>(\n"
-           "          distribution_root, resources, embedded_resources, "
+           "          std::move(distribution), resources, embedded_resources, "
            "std::move(ordinary));\n"
            "      }\n"
            "      auto namespace_fs = std::make_unique<Roo::EmbeddedFileSystem>(\n"
@@ -935,7 +944,28 @@ int roo_application_run(int argc, char** argv)
   try
   {
     return run_application(
-      argc, argv, module_path(reinterpret_cast<const void*>(&roo_application_run)));
+      argc, argv, module_path(reinterpret_cast<const void*>(&roo_application_run)), nullptr);
+  }
+  catch (const std::exception& e)
+  {
+    std::cerr << e.what() << std::endl;
+    return 1;
+  }
+}
+
+extern "C"
+#if defined(_WIN32)
+__declspec(dllexport)
+#endif
+int roo_application_run_with_file_systems(
+  int argc, char** argv, const Roo::Package::ApplicationFileSystems* host)
+{
+  try
+  {
+    return run_application(
+      argc, argv,
+      module_path(reinterpret_cast<const void*>(&roo_application_run_with_file_systems)),
+      host);
   }
   catch (const std::exception& e)
   {
@@ -952,7 +982,8 @@ int roo_application_run(int argc, char** argv)
                "  try\n"
                "  {\n"
                "    return run_application(argc, argv,\n"
-               "                           executable_path(argc > 0 ? argv[0] : nullptr));\n"
+               "                           executable_path(argc > 0 ? argv[0] : nullptr),\n"
+               "                           nullptr);\n"
                "  }\n"
                "  catch (const std::exception& e)\n"
                "  {\n"

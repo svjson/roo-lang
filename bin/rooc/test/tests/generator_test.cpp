@@ -579,11 +579,15 @@ TEST(RoocGenerator, loads_relocated_shared_library_distribution)
   EXPECT_THAT(cmake, HasSubstr("LIBRARY DESTINATION lib"));
   EXPECT_THAT(read_file(build_dir / "src/main.cpp"),
               HasSubstr("int roo_application_run(int argc, char** argv)"));
+  EXPECT_THAT(read_file(build_dir / "src/main.cpp"),
+              HasSubstr("int roo_application_run_with_file_systems("));
   Rooc::build_project(options, project);
 
   const auto output = package_dir / "dist";
   ASSERT_TRUE(std::filesystem::is_regular_file(output / "lib/libshared_app.so"));
   ASSERT_TRUE(std::filesystem::is_regular_file(output / "assets/message.txt"));
+  EXPECT_EQ(read_file(output / ".rooc-resources"),
+            std::string("assets/message.txt\0", 19));
   ASSERT_TRUE(std::filesystem::is_regular_file(
     output / "share/roo/pkg/shared-app/0.1.0/native/librooc-test-native.so"));
   ASSERT_TRUE(std::filesystem::is_regular_file(
@@ -601,6 +605,12 @@ TEST(RoocGenerator, loads_relocated_shared_library_distribution)
   EXPECT_EQ(command_exit_code(command + " > " + shell_arg(log) + " 2>&1"), 7);
   EXPECT_EQ(command_exit_code(command + " fail > " + shell_arg(log) + " 2>&1"), 1);
   EXPECT_THAT(read_file(log), HasSubstr("native test failure"));
+
+  const auto host_resources = build_root() / "rooc-gtest-host-resources";
+  write_file(host_resources / "assets/message.txt", "from shared");
+  std::filesystem::remove(relocated / "assets/message.txt");
+  EXPECT_EQ(command_exit_code(command + " --distribution " + shell_arg(host_resources) +
+                              " > " + shell_arg(log) + " 2>&1"), 7);
 }
 
 TEST(RoocGenerator, built_distribution_relocates_native_package_libraries)

@@ -167,7 +167,8 @@ namespace Rooc
         throw Roo::RooException("Distribution resource is not a regular file: " +
                                 source.string());
       }
-      if (destination == "." || destination == ".rooc-distribution" ||
+      if (destination == "." || within(destination, ".rooc-distribution") ||
+          within(destination, ".rooc-resources") ||
           within(destination, "bin") || within(destination, "lib") ||
           within(destination, "share/roo/pkg") || within("share/roo/pkg", destination))
       {
