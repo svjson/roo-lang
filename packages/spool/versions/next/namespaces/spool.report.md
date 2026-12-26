@@ -8,6 +8,7 @@ title: spool.report
 <a class="namespace-link active" href="spool.report.html">spool.report</a>
 <ol>
 <li><a href="spool.report/append-context-lines-bang.html">append-context-lines!</a></li>
+<li><a href="spool.report/format-duration.html">format-duration</a></li>
 <li><a href="spool.report/lines.html">lines</a></li>
 <li><a href="spool.report/project-context.html">project-context</a></li>
 <li><a href="spool.report/project-contexts.html">project-contexts</a></li>
@@ -36,6 +37,7 @@ title: spool.report
 | Symbol                                                                 | Summary                                                         |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------- |
 | [`append-context-lines!`](spool.report/append-context-lines-bang.html) | Append rendered context lines depth-first.                      |
+| [`format-duration`](spool.report/format-duration.html)                 | Render elapsed milliseconds at the requested decimal precision. |
 | [`lines`](spool.report/lines.html)                                     | Render a report tree as text lines.                             |
 | [`project-context`](spool.report/project-context.html)                 | Apply report selection and collapsing options to one context.   |
 | [`project-contexts`](spool.report/project-contexts.html)               | Apply report selection and collapsing options to context nodes. |

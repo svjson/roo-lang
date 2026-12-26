@@ -24,5 +24,5 @@ Frame-scoped context timing reports for Roo programs.
 | Namespace                                      | Symbols |
 | ---------------------------------------------- | ------- |
 | [spool](namespaces/spool.html)                 | 6       |
-| [spool.context](namespaces/spool.context.html) | 7       |
-| [spool.report](namespaces/spool.report.html)   | 4       |
+| [spool.context](namespaces/spool.context.html) | 4       |
+| [spool.report](namespaces/spool.report.html)   | 5       |

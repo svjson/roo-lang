@@ -8,6 +8,7 @@ title: spool.report/lines
 <a class="namespace-link" href="../spool.report.html">spool.report</a>
 <ol>
 <li><a href="append-context-lines-bang.html">append-context-lines!</a></li>
+<li><a href="format-duration.html">format-duration</a></li>
 <li><a class="active" href="lines.html">lines</a></li>
 <li><a href="project-context.html">project-context</a></li>
 <li><a href="project-contexts.html">project-contexts</a></li>
@@ -54,10 +55,10 @@ Render a report tree as text lines.
 (lines tree & options)
 ```
 
-| Arg     | Description                                |
-| ------- | ------------------------------------------ |
-| tree    | Report tree containing `:contexts`.        |
-| options | Optional selection and collapsing options. |
+| Arg     | Description                                              |
+| ------- | -------------------------------------------------------- |
+| tree    | Report tree containing `:contexts`.                      |
+| options | Optional selection, collapsing, and `:decimals` options. |
 
 ### Returns:
 

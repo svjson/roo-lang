@@ -125,6 +125,7 @@ title: roo
 <li><a href="roo/min.html">min</a></li>
 <li><a href="roo/mod.html">mod</a></li>
 <li><a href="roo/module.html">module</a></li>
+<li><a href="roo/monotonic-ms.html">monotonic-ms</a></li>
 <li><a href="roo/move-nth.html">move-nth</a></li>
 <li><a href="roo/move-nth-bang.html">move-nth!</a></li>
 <li><a href="roo/name.html">name</a></li>
@@ -341,6 +342,7 @@ title: roo
 | [`min`](roo/min.html)                                    | Return the smallest numeric argument.                                                                                                                                                                           |
 | [`mod`](roo/mod.html)                                    | Returns the floor-division modulo of a dividend and divisor.                                                                                                                                                    |
 | [`module`](roo/module.html)                              | Return a map-like view of a namespace's local bindings.                                                                                                                                                         |
+| [`monotonic-ms`](roo/monotonic-ms.html)                  | Get monotonic time as fractional milliseconds.                                                                                                                                                                  |
 | [`move-nth`](roo/move-nth.html)                          | Move an element by index, returning a new vector.                                                                                                                                                               |
 | [`move-nth!`](roo/move-nth-bang.html)                    | Move an element by index by mutating a sequence.                                                                                                                                                                |
 | [`name`](roo/name.html)                                  | Extracts the name part of a qualified identifier as a string.                                                                                                                                                   |

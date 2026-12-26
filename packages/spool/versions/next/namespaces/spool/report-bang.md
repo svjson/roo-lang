@@ -50,6 +50,11 @@ Return the collected context tree and optionally print it.
 
 <hr class="signature-divider">
 
+Printed durations round to whole milliseconds by default. An options map
+may supply `:decimals` from zero through six for finer display.
+
+<hr class="signature-divider">
+
 ## Signature:
 
 ```roo

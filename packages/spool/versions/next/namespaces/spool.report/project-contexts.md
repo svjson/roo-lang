@@ -8,6 +8,7 @@ title: spool.report/project-contexts
 <a class="namespace-link" href="../spool.report.html">spool.report</a>
 <ol>
 <li><a href="append-context-lines-bang.html">append-context-lines!</a></li>
+<li><a href="format-duration.html">format-duration</a></li>
 <li><a href="lines.html">lines</a></li>
 <li><a href="project-context.html">project-context</a></li>
 <li><a class="active" href="project-contexts.html">project-contexts</a></li>

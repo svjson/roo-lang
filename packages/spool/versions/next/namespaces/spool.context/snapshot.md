@@ -7,13 +7,10 @@ title: spool.context/snapshot
 <nav class="reference-sidebar">
 <a class="namespace-link" href="../spool.context.html">spool.context</a>
 <ol>
-<li><a href="add-child-at-path.html">add-child-at-path</a></li>
-<li><a href="child-count-at-path.html">child-count-at-path</a></li>
+<li><a href="copy-node.html">copy-node</a></li>
 <li><a href="metadata-map.html">metadata-map</a></li>
-<li><a href="node-at-path.html">node-at-path</a></li>
 <li><a class="active" href="snapshot.html">snapshot</a></li>
 <li><a href="state.html">state</a></li>
-<li><a href="update-node-at-path.html">update-node-at-path</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">
@@ -41,7 +38,7 @@ title: spool.context/snapshot
 <h1><code>snapshot</code></h1>
 </header>
 
-Return the collected context tree.
+Return an independent copy of the collected context tree.
 
 <hr class="signature-divider">
 
@@ -53,7 +50,7 @@ Return the collected context tree.
 
 ### Returns:
 
-A map containing all root contexts.
+Map containing all root contexts.
 
 <hr class="signature-divider">
 
@@ -65,7 +62,7 @@ A map containing all root contexts.
 
 ### Returns:
 
-A map containing all root contexts.
+Map containing all root contexts.
 
 </main>
 </div>

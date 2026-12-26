@@ -9,6 +9,7 @@ title: roo.io/copy-file!
 <ol>
 <li><a href="absolute-path-bang.html">absolute-path!</a></li>
 <li><a href="basename.html">basename</a></li>
+<li><a href="close-bang.html">close!</a></li>
 <li><a class="active" href="copy-file-bang.html">copy-file!</a></li>
 <li><a href="current-directory-bang.html">current-directory!</a></li>
 <li><a href="directory-p.html">directory?</a></li>
@@ -22,14 +23,18 @@ title: roo.io/copy-file!
 <li><a href="mkdir-bang.html">mkdir!</a></li>
 <li><a href="mkdirs-bang.html">mkdirs!</a></li>
 <li><a href="normalize-path.html">normalize-path</a></li>
+<li><a href="open-read-bang.html">open-read!</a></li>
 <li><a href="parent-path.html">parent-path</a></li>
+<li><a href="read-bytes-bang.html">read-bytes!</a></li>
 <li><a href="read-link-bang.html">read-link!</a></li>
 <li><a href="remove-tree-bang.html">remove-tree!</a></li>
+<li><a href="seek-bang.html">seek!</a></li>
 <li><a href="slurp-bang.html">slurp!</a></li>
 <li><a href="slurp-edn-bang.html">slurp-edn!</a></li>
 <li><a href="spit-bang.html">spit!</a></li>
 <li><a href="spit-edn-bang.html">spit-edn!</a></li>
 <li><a href="stat-bang.html">stat!</a></li>
+<li><a href="stream-size-bang.html">stream-size!</a></li>
 <li><a href="symlink-bang.html">symlink!</a></li>
 <li><a href="symlink-p.html">symlink?</a></li>
 <li><a href="tmp-dir-bang.html">tmp-dir!</a></li>

@@ -7,13 +7,10 @@ title: spool.context
 <nav class="reference-sidebar">
 <a class="namespace-link active" href="spool.context.html">spool.context</a>
 <ol>
-<li><a href="spool.context/add-child-at-path.html">add-child-at-path</a></li>
-<li><a href="spool.context/child-count-at-path.html">child-count-at-path</a></li>
+<li><a href="spool.context/copy-node.html">copy-node</a></li>
 <li><a href="spool.context/metadata-map.html">metadata-map</a></li>
-<li><a href="spool.context/node-at-path.html">node-at-path</a></li>
 <li><a href="spool.context/snapshot.html">snapshot</a></li>
 <li><a href="spool.context/state.html">state</a></li>
-<li><a href="spool.context/update-node-at-path.html">update-node-at-path</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">
@@ -36,15 +33,12 @@ title: spool.context
 </div>
 # spool.context
 
-| Symbol                                                          | Summary                                             |
-| --------------------------------------------------------------- | --------------------------------------------------- |
-| [`add-child-at-path`](spool.context/add-child-at-path.html)     | Append a context below a path in a context tree.    |
-| [`child-count-at-path`](spool.context/child-count-at-path.html) | Return the number of children below a context path. |
-| [`metadata-map`](spool.context/metadata-map.html)               | Merge optional context metadata maps.               |
-| [`node-at-path`](spool.context/node-at-path.html)               | Return the context node at a path.                  |
-| [`snapshot`](spool.context/snapshot.html)                       | Return the collected context tree.                  |
-| [`state`](spool.context/state.html)                             | Mutable context collection state.                   |
-| [`update-node-at-path`](spool.context/update-node-at-path.html) | Update a context node at a path.                    |
+| Symbol                                            | Summary                                                     |
+| ------------------------------------------------- | ----------------------------------------------------------- |
+| [`copy-node`](spool.context/copy-node.html)       | Copy a recorded context for an independent report snapshot. |
+| [`metadata-map`](spool.context/metadata-map.html) | Merge optional context metadata maps.                       |
+| [`snapshot`](spool.context/snapshot.html)         | Return an independent copy of the collected context tree.   |
+| [`state`](spool.context/state.html)               | Mutable context collection state.                           |
 
 </main>
 </div>

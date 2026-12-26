@@ -8,6 +8,7 @@ title: spool.report/append-context-lines!
 <a class="namespace-link" href="../spool.report.html">spool.report</a>
 <ol>
 <li><a class="active" href="append-context-lines-bang.html">append-context-lines!</a></li>
+<li><a href="format-duration.html">format-duration</a></li>
 <li><a href="lines.html">lines</a></li>
 <li><a href="project-context.html">project-context</a></li>
 <li><a href="project-contexts.html">project-contexts</a></li>
@@ -43,7 +44,7 @@ Append rendered context lines depth-first.
 <hr class="signature-divider">
 
 ```roo
-(append-context-lines! lines contexts prefix)
+(append-context-lines! lines contexts prefix options)
 ```
 
 <hr class="signature-divider">
@@ -51,7 +52,7 @@ Append rendered context lines depth-first.
 ## Signature:
 
 ```roo
-(append-context-lines! lines contexts prefix)
+(append-context-lines! lines contexts prefix options)
 ```
 
 | Arg      | Description                                      |
@@ -59,6 +60,7 @@ Append rendered context lines depth-first.
 | lines    | Mutable output line vector.                      |
 | contexts | Context nodes at the current tree level.         |
 | prefix   | Tree indentation inherited from parent contexts. |
+| options  | Report rendering options.                        |
 
 ### Returns:
 

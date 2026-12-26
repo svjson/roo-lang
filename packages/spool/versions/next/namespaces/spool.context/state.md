@@ -7,13 +7,10 @@ title: spool.context/state
 <nav class="reference-sidebar">
 <a class="namespace-link" href="../spool.context.html">spool.context</a>
 <ol>
-<li><a href="add-child-at-path.html">add-child-at-path</a></li>
-<li><a href="child-count-at-path.html">child-count-at-path</a></li>
+<li><a href="copy-node.html">copy-node</a></li>
 <li><a href="metadata-map.html">metadata-map</a></li>
-<li><a href="node-at-path.html">node-at-path</a></li>
 <li><a href="snapshot.html">snapshot</a></li>
 <li><a class="active" href="state.html">state</a></li>
-<li><a href="update-node-at-path.html">update-node-at-path</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">
@@ -46,7 +43,7 @@ Mutable context collection state.
 
 
 `:roots` contains recorded root contexts.
-`:stack` contains paths to open contexts, with the current context first.
+`:stack` contains open context nodes and paths, with the current first.
 `:metadata` contains metadata recorded since the last `reset!`
 
 

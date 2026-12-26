@@ -21,9 +21,9 @@ title: roo next
 
 | Namespace                                | Symbols |
 | ---------------------------------------- | ------- |
-| [roo](namespaces/roo.html)               | 192     |
+| [roo](namespaces/roo.html)               | 193     |
 | [roo.ast](namespaces/roo.ast.html)       | 2       |
-| [roo.io](namespaces/roo.io.html)         | 27      |
+| [roo.io](namespaces/roo.io.html)         | 32      |
 | [roo.math](namespaces/roo.math.html)     | 12      |
 | [roo.string](namespaces/roo.string.html) | 4       |
 | [roo.tty](namespaces/roo.tty.html)       | 2       |

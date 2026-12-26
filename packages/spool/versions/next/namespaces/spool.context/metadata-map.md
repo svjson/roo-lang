@@ -7,13 +7,10 @@ title: spool.context/metadata-map
 <nav class="reference-sidebar">
 <a class="namespace-link" href="../spool.context.html">spool.context</a>
 <ol>
-<li><a href="add-child-at-path.html">add-child-at-path</a></li>
-<li><a href="child-count-at-path.html">child-count-at-path</a></li>
+<li><a href="copy-node.html">copy-node</a></li>
 <li><a class="active" href="metadata-map.html">metadata-map</a></li>
-<li><a href="node-at-path.html">node-at-path</a></li>
 <li><a href="snapshot.html">snapshot</a></li>
 <li><a href="state.html">state</a></li>
-<li><a href="update-node-at-path.html">update-node-at-path</a></li>
 </ol>
 </nav>
 <main class="reference-content" markdown="block">
